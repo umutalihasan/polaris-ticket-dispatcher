@@ -1,0 +1,26 @@
+sequenceDiagram
+    participant UI as React UI
+    participant C as Core API
+    participant DB as PostgreSQL
+    participant ML as ML service
+    UI->>C: POST /tickets (subject, text, key)
+    C->>DB: Validate and insert ticket, commit
+    DB-->>C: ticket_id
+    C-->>UI: 201 + ticket_id
+    UI->>C: POST /tickets/id/predict (key)
+    C->>DB: Read ticket, create running operation, commit
+    DB-->>C: operation_id
+    Note over C,ML: No open DB transaction
+    C->>ML: subject, text + remaining budget
+    ML-->>C: department, priority, scores, bundle version
+    C->>DB: Conditional finalize + insert prediction, commit
+    DB-->>C: prediction_id
+    C-->>UI: Stored recommendation
+    UI->>C: PUT /tickets/id/decision (key, expected_version, decision)
+    C->>DB: Version check, insert revision, update pointer, commit
+    DB-->>C: decision_id, version
+    C-->>UI: 200 + saved decision
+    UI->>C: GET /tickets/id
+    C->>DB: Read projection
+    DB-->>C: Ticket, prediction, decision
+    C-->>UI: Current saved state

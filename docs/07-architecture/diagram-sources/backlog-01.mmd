@@ -1,0 +1,12 @@
+flowchart LR
+    A[№8: API + storage + UI] --> C[№10: create/get/decide]
+    B[№9: model experiments] --> D[ML endpoint]
+    C --> E[Predict / recovery]
+    D --> E
+    E --> F[Integrated workspace / demo]
+    F --> G[№11–12: build and tests]
+    B --> H[№13: final test]
+    G --> I[№14: reproducible deploy]
+    H --> J[№15–16: docs and rehearsal]
+    I --> J
+    I -.-> K[P1/P2 operational extensions]

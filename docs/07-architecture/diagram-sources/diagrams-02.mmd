@@ -1,0 +1,13 @@
+flowchart TB
+    O[Оператор] <-->|Интерфейс| UI[React SPA / XState / Query]
+    UI <-->|REST JSON| CORE[Core FastAPI / модульный монолит]
+    CORE <-->|SQL / UoW| DB[(PostgreSQL)]
+    CORE <-->|HTTP / JSON| ML[ML FastAPI / inference graph]
+    B[(Версионные model bundles)] -->|Проверка и загрузка| ML
+    TR[Offline training] -->|Пакет двух моделей| B
+    CORE -.->|Логи и spans| OBS[Optional OTel / monitoring]
+    ML -.->|Логи и spans| OBS
+    DB -.->|Метрики| OBS
+    DB -->|Logical backup / physical + WAL| BACK[(Независимое хранилище резервных копий)]
+    B -->|Копии артефактов| BACK
+    BACK -.->|Проверяемое восстановление| RESTORE[Изолированная среда восстановления]

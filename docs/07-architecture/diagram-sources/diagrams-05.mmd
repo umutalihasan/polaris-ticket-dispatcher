@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant UI as Operator UI
+    participant C as Core API
+    participant DB as PostgreSQL
+    participant ML as ML service
+    UI->>C: Predict saved ticket
+    C->>DB: Persist running operation
+    C->>ML: Inference (bounded deadline)
+    ML--xC: Failure / timeout
+    C->>DB: Conditional terminal update
+    C-->>UI: 503 + typed error, ticket preserved
+    Note over UI: Manual handling enabled
+    UI->>C: Save manual decision (no prediction_id)
+    C->>DB: Insert decision revision, commit
+    C-->>UI: Saved decision

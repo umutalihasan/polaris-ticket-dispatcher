@@ -1,0 +1,12 @@
+flowchart TD
+    A[ML API / validation] --> B[Admission / compute limits]
+    B --> C[Canonical text preparation]
+    C --> S[Coordinator / execution strategy]
+    S --> D[Department port / fitted pipeline]
+    S --> P[Priority port / fitted pipeline]
+    D --> R[All-or-Nothing aggregator]
+    P --> R
+    R -->|Valid both| E[Response + bundle version]
+    R -->|Any failure| F[Typed error]
+    V[(Verified read-only bundle)] -.-> D
+    V -.-> P

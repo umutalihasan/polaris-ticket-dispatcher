@@ -1,0 +1,8 @@
+flowchart TD
+    BOOT[Composition root] --> API[HTTP inbound adapters]
+    BOOT --> AD[SQLAlchemy / HTTP outbound adapters]
+    API --> SL[Vertical slices / handlers]
+    SL --> PO[Use-case-specific ports / UoW]
+    AD --> PO
+    SL --> DOM[Domain rules]
+    PO --> DOM

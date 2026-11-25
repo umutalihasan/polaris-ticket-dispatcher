@@ -1,0 +1,39 @@
+erDiagram
+    TICKETS ||--o{ PREDICTION_OPERATIONS : has
+    TICKETS ||--o{ PREDICTIONS : has
+    PREDICTION_OPERATIONS ||--o| PREDICTIONS : produces
+    TICKETS ||--o{ DECISIONS : has
+    PREDICTIONS o|--o{ DECISIONS : referenced_by
+    TICKETS {
+        string id PK
+        string subject
+        string text
+        int decision_version
+        string current_decision_id FK
+    }
+    PREDICTION_OPERATIONS {
+        string id PK
+        string ticket_id FK
+        string status
+        datetime deadline_at
+        string error_code
+    }
+    PREDICTIONS {
+        string id PK
+        string ticket_id FK
+        string operation_id FK
+        string department
+        string priority
+        float department_confidence
+        float priority_confidence
+        string model_version
+    }
+    DECISIONS {
+        string id PK
+        string ticket_id FK
+        string prediction_id FK
+        string department
+        string priority
+        string operator_id
+        int revision
+    }

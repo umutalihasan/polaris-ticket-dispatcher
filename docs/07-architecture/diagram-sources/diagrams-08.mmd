@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> running: Initial commit
+    running --> succeeded: Atomic result commit before deadline
+    running --> failed: Confirmed failure
+    running --> timed_out: Deadline / reconciliation
+    succeeded --> [*]
+    failed --> [*]
+    timed_out --> [*]
