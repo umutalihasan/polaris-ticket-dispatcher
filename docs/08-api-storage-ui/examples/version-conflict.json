@@ -1,0 +1,13 @@
+{
+  "type": "urn:polaris:problem:version-conflict",
+  "title": "VERSION_CONFLICT",
+  "status": 409,
+  "code": "VERSION_CONFLICT",
+  "detail": "Решение изменено.",
+  "effect_status": "not_applied",
+  "recovery_action": "review_and_resubmit",
+  "correlation_id": "019b0000-0000-7000-8000-000000000099",
+  "command_status": "failed",
+  "expected_version": "1",
+  "current_version": "2"
+}

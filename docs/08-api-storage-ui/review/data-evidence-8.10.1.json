@@ -1,0 +1,49 @@
+{
+  "source": "Author supplied local script output; not independently re-read here",
+  "split_counts": {
+    "train": 16153,
+    "validation": 4000
+  },
+  "id_overlap": 0,
+  "combined": {
+    "subject": {
+      "n": 20153,
+      "p50": 17,
+      "p95": 33,
+      "p99": 40,
+      "max": 69,
+      "empty": 8194
+    },
+    "text": {
+      "n": 20153,
+      "p50": 185,
+      "p95": 1064,
+      "p99": 1272,
+      "max": 1752,
+      "empty": 0
+    },
+    "canonical_json_bytes": {
+      "n": 20153,
+      "p50": 223,
+      "p95": 1126,
+      "p99": 1336,
+      "max": 1813,
+      "empty": 0
+    }
+  },
+  "approved_limits": {
+    "max_subject_chars": 128,
+    "max_text_chars": 2048,
+    "max_request_bytes": 32768
+  },
+  "train_example": {
+    "csv_data_row": 40,
+    "source_id": "TCK-000054",
+    "subject": "Scheduled report didn't send",
+    "text": "My daily report for our GA4 account is missing again. This is the second time this week it hasn't come through. Can you guys fix this?",
+    "department": "engineering",
+    "priority": "medium"
+  },
+  "holdout_used": false,
+  "split_provenance": "Existing fixed split artifacts must be checked locally; counts and ID disjointness are not proof of provenance."
+}

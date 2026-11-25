@@ -56,3 +56,9 @@ Progressive Architecture: сначала короткий работающий �
 
 - [Архитектурные альтернативы и SWOT](alternatives.md)
 - [Полный визуальный индекс SVG](visual-index.md)
+
+<!-- POLARIS-08-9:BEGIN -->
+## Уточнение архитектуры после практикума №8
+
+Исходные ADR-01–13 сохранены. При реализации применять согласованный [baseline 8.8](../08-api-storage-ui/baseline.md) и [дополнение к ADR №7](contract-review-addendum.md). [23 поправки](../08-api-storage-ui/review/corrections.md) уточняют границы транзакций, recovery, безопасность и P0/P1/P2; не являются результатами runtime-тестирования. [Реестр 81 ADR](../08-api-storage-ui/adr-index.md).
+<!-- POLARIS-08-9:END -->

@@ -1,0 +1,13 @@
+# ADR-80 · Scope-Aware Session Coordinator
+
+**Статус:** принято на уровне проектирования. Восстановленная карточка, не оригинальный ADR.
+
+**Решение:** Scope-Aware Session Coordinator.
+
+**Ревизия 8.8:**
+
+- CR-14: Restore: stop writers, rotate epoch, invalidate sessions.
+- CR-15: Session bootstrap, CSRF, no-store.
+- CR-22: Session expiry/logout/epoch — разные события.
+
+**Проверка:** см. [baseline](../baseline.md), [реестр поправок](../review/corrections.md) и [fitness functions](../review/fitness-functions.md). Исходные альтернативы, оценки и точные последствия следует перенести из первоначального ADR при слиянии.

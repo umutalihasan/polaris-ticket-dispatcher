@@ -1,0 +1,8 @@
+# Design System Polaris
+
+Midnight Navy & Champagne Gold — основная идентичность. Muted Amethyst — модель/AI. Light #F3F2EF, surface #FFFFFF, text #1C2940, accent #152641, gold #9B782D, model #674A9A. Dark #0B1426, surface #16243B, text #EDF0F6, gold #D8BE84, model #AC96DF. Semantic status independently: critical #AD3044 / #F28E99, warning #985023 / #F0B38C, success #287653 / #83CDA4. Never communicate only by color. Responsive layouts, keyboard focus, visible labels, no auto-copy prediction. Full WCAG audit pending.
+
+[Интерактивный прототип](prototypes/operator-workspace/index.html) · [Light](assets/32-ui-create-light.svg) · [Dark](assets/35-ui-create-dark.svg)
+
+## 8.10.1
+Счётчики subject 128/text 2048 по Unicode code points; не использовать HTML maxlength (UTF-16) как единственное ограничение. Поля не усекаются. Пример из train; числовые model scores отсутствуют.

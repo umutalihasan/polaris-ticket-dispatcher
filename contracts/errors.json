@@ -1,0 +1,119 @@
+{
+  "note": "effect_status относится к исходной команде, если она известна; отказ новой попытки не завершает исходную команду. MODEL_TIMEOUT: not_applied только при подтвержденной terminalization. ACCESS_DENIED не доказывает outcome ранее отправленной команды. 413: текущая попытка отвергнута до admission; исход прежней команды неизвестен, автоматический новый key запрещён. Internal 413 при корректном public input — ошибка интеграции, не ошибка пользователя.",
+  "errors": [
+    {
+      "status": 400,
+      "code": "IDEMPOTENCY_KEY_REQUIRED",
+      "recovery_action": "correct_input",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 401,
+      "code": "AUTHENTICATION_REQUIRED",
+      "recovery_action": "authenticate",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 403,
+      "code": "CSRF_VALIDATION_FAILED",
+      "recovery_action": "authenticate",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 404,
+      "code": "TICKET_NOT_FOUND",
+      "recovery_action": "review_resource",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 404,
+      "code": "COMMAND_NOT_FOUND",
+      "recovery_action": "reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 409,
+      "code": "VERSION_CONFLICT",
+      "recovery_action": "review_and_resubmit",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 409,
+      "code": "COMMAND_IN_PROGRESS",
+      "recovery_action": "reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 409,
+      "code": "PREDICTION_IN_PROGRESS",
+      "recovery_action": "observe_operation",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 409,
+      "code": "RECOVERY_EPOCH_MISMATCH",
+      "recovery_action": "rebootstrap",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 422,
+      "code": "VALIDATION_ERROR",
+      "recovery_action": "correct_input",
+      "default_effect_status": "not_applied"
+    },
+    {
+      "status": 422,
+      "code": "IDEMPOTENCY_KEY_MISMATCH",
+      "recovery_action": "reconcile_original",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 429,
+      "code": "RATE_LIMITED",
+      "recovery_action": "bounded_wait",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 503,
+      "code": "MODEL_TIMEOUT",
+      "recovery_action": "manual_or_reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 503,
+      "code": "MODEL_UNAVAILABLE",
+      "recovery_action": "manual_or_reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 503,
+      "code": "DATABASE_UNAVAILABLE",
+      "recovery_action": "reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 503,
+      "code": "OUTCOME_UNKNOWN",
+      "recovery_action": "reconcile",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 500,
+      "code": "INTERNAL_ERROR",
+      "recovery_action": "safe_fallback",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 403,
+      "code": "ACCESS_DENIED",
+      "recovery_action": "review_resource",
+      "default_effect_status": "unknown"
+    },
+    {
+      "status": 413,
+      "code": "REQUEST_BODY_TOO_LARGE",
+      "recovery_action": "correct_input",
+      "default_effect_status": "unknown"
+    }
+  ]
+}

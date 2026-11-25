@@ -1,0 +1,10 @@
+{
+  "type": "urn:polaris:problem:request-body-too-large",
+  "title": "REQUEST_BODY_TOO_LARGE",
+  "status": 413,
+  "code": "REQUEST_BODY_TOO_LARGE",
+  "detail": "Размер HTTP body превышает 32768 байт.",
+  "effect_status": "unknown",
+  "recovery_action": "correct_input",
+  "correlation_id": "019b0000-0000-7000-8000-000000000099"
+}

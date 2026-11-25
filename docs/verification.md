@@ -15,3 +15,32 @@
 - 19 тестов и 17 подтестов прошли на локальном наборе; тест воспроизводимости сравнивает порядок ID с сохранёнными выборками. При отсутствии локального CSV этот интеграционный тест пропускается.
 - Проверены 16 153 train, 4 000 validation, 2 000 test, все классы; пересечений ID, нормализованных текстов и event_id нет.
 - Проверены SHA256 выборок. Смысловые дубликаты не исключены; качество модели и API ещё не измерялось.
+
+<!-- POLARIS-08-9:BEGIN -->
+## Проверка проектных артефактов №7–8
+
+Предыдущие результаты тестирования данных и упражнений сохраняются как исторические результаты. Проверки текущего проекта следует запускать в `.venv`; тесты обработки данных не доказывают качество моделей или работоспособность API.
+
+| Группа | Статус | Источник |
+|---|---|---|
+| Статические проверки поставки №8 | Выполнены при подготовке исходного пакета, см. ограничения | [Отчёт](08-api-storage-ui/review/package-verification.md) |
+| UI prototype | 8 локальных сценариев в Chromium; не интеграция | [Прототип](08-api-storage-ui/prototypes/operator-workspace/README.md) |
+| CF-01–25 | Запланированы; runtime не проверен | [Fitness functions](08-api-storage-ui/review/fitness-functions.md) |
+| SQL/HTTP/ML/XState integration, security, WCAG | Открыто | [Открытые задачи](08-api-storage-ui/review/open-items.md) |
+| Независимая рецензия | Не проведена | [Peer review](08-api-storage-ui/review/peer-review.md) |
+| Качество моделей | №9 validation; holdout №13 | [ML постановка](04-ml-task/README.md) |
+
+Принятые [23 поправки](08-api-storage-ui/review/corrections.md) определяют целевой контракт; их принятие не означает прохождение тестов. Перед commit выполнить `git diff --check`, проверить ссылки и запустить существующие тесты. Не открывать `data/test.csv` для проектных решений.
+<!-- POLARIS-08-9:END -->
+
+<!-- POLARIS-08-10:BEGIN -->
+## Closure 8.10
+
+Новый файл `tests/test_praktikum08_contracts.py`: в среде подготовки 54 passed, 2 skipped (full OAS validator отсутствовал). 42 SVG render; 8 браузерных проверок HTML simulation. Локальный результат пока не зафиксирован. [Отчёт](08-api-storage-ui/review/closure-8.10.md). Реальные CF-01–25, независимый peer review и PostgreSQL runtime не заявлены.
+<!-- POLARIS-08-10:END -->
+
+<!-- POLARIS-08-10-1:BEGIN -->
+## Уточнение 8.10.1
+
+Автор сообщил 75 passed, 17 subtests passed, pip check OK до патча. В среде подготовки после патча 76 passed, 2 skipped (full OAS validator absent), 42 SVG render, 12 UI boundary cases и сценарий train/override/manual. Повторить локально 78 contract tests; PostgreSQL и peer review не выполнены. [Отчёт](08-api-storage-ui/review/closure-8.10.1.md).
+<!-- POLARIS-08-10-1:END -->

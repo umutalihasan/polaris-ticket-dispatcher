@@ -1,0 +1,46 @@
+{
+  "ticket": {
+    "id": "019b0000-0000-7000-8000-000000000001",
+    "subject": "Scheduled report didn't send",
+    "text": "My daily report for our GA4 account is missing again. This is the second time this week it hasn't come through. Can you guys fix this?",
+    "created_at": "2026-11-26T10:24:00Z"
+  },
+  "latest_operation": {
+    "id": "019b0000-0000-7000-8000-000000000002",
+    "status": "succeeded",
+    "deadline_at": "2026-11-26T10:24:02Z",
+    "created_at": "2026-11-26T10:24:00Z"
+  },
+  "latest_prediction": {
+    "id": "019b0000-0000-7000-8000-000000000003",
+    "department": "engineering",
+    "priority": "medium",
+    "department_confidence": null,
+    "priority_confidence": null,
+    "score_type": "raw_class_probability",
+    "model_version": "demo-v1",
+    "taxonomy_version": "1.0.0",
+    "created_at": "2026-11-26T10:24:00Z"
+  },
+  "current_decision": {
+    "id": "019b0000-0000-7000-8000-000000000004",
+    "department": "engineering",
+    "priority": "high",
+    "prediction_id": "019b0000-0000-7000-8000-000000000003",
+    "operator_id": "019b0000-0000-7000-8000-000000000005",
+    "revision": "1",
+    "created_at": "2026-11-26T10:24:00Z"
+  },
+  "decision_basis_prediction": {
+    "id": "019b0000-0000-7000-8000-000000000003",
+    "department": "engineering",
+    "priority": "medium",
+    "department_confidence": null,
+    "priority_confidence": null,
+    "score_type": "raw_class_probability",
+    "model_version": "demo-v1",
+    "taxonomy_version": "1.0.0",
+    "created_at": "2026-11-26T10:24:00Z"
+  },
+  "decision_version": "1"
+}

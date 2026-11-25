@@ -1,0 +1,9 @@
+{
+  "department": "engineering",
+  "priority": "medium",
+  "department_confidence": null,
+  "priority_confidence": null,
+  "score_type": "raw_class_probability",
+  "model_version": "demo-v1",
+  "taxonomy_version": "1.0.0"
+}

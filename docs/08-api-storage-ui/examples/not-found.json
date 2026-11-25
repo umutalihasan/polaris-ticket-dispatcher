@@ -1,0 +1,10 @@
+{
+  "type": "urn:polaris:problem:ticket-not-found",
+  "title": "TICKET_NOT_FOUND",
+  "status": 404,
+  "code": "TICKET_NOT_FOUND",
+  "detail": "Заявка не найдена.",
+  "effect_status": "not_applied",
+  "recovery_action": "review_resource",
+  "correlation_id": "019b0000-0000-7000-8000-000000000099"
+}

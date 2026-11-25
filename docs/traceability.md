@@ -47,3 +47,32 @@
 | 17.11 (№6) | 8–10 | `06-eda/split-plan.md`, `../reports/split_metadata.json`, 5 графиков |
 
 D10: повторный body удаляем при совпадении обеих меток; исходный CSV не меняем. D11: резервируем 2 000 test, сохраняем события целиком, стратифицируем оставшиеся одиночные строки. EDA только по train + validation. Следующий этап №7.
+
+<!-- POLARIS-08-9:BEGIN -->
+## Изменения трассировки — практикум №8
+
+Ссылки дополняют исходный реестр требований; новые идентификаторы не заменяют ранее принятые требования. Источник: слайды 4–11 практикума №8.
+
+| Область | Артефакт | Связанные проверки |
+|---|---|---|
+| Domain / validation | [Domain](08-api-storage-ui/domain.md), [policy](../contracts/validation-policy.json) | CF-01–04 |
+| REST / internal ML | [Public](../contracts/public-api.openapi.yaml), [Internal](../contracts/internal-ml.openapi.yaml) | CF-01–04, 11–13, 22 |
+| Хранилище и транзакции | [DDL](08-api-storage-ui/database/schema.sql), [transactions](08-api-storage-ui/database/transactions.md) | CF-05–14 |
+| Reliability / security | [Errors](08-api-storage-ui/error-contract.md), [Security](08-api-storage-ui/security.md) | CF-08–15, 20–24 |
+| Human-in-the-loop | [UI](08-api-storage-ui/design-system.md), [statechart](08-api-storage-ui/frontend-statechart.md) | CF-15–20, 25 |
+| Сквозной сценарий | [Dry-run](08-api-storage-ui/review/dry-run.md) | Проектный walkthrough, не E2E runtime |
+
+Полные таблицы: [слайды → артефакты](08-api-storage-ui/review/requirements.md), [ADR-01–81](08-api-storage-ui/adr-index.md), [CR-01–23 → ADR](08-api-storage-ui/review/corrections.md), [CF-01–25](08-api-storage-ui/review/fitness-functions.md). Статусы проектных и runtime-проверок различаются. Открытые требования не считаются выполненными.
+<!-- POLARIS-08-9:END -->
+
+<!-- POLARIS-08-10:BEGIN -->
+## Closure 8.10
+
+[Реестр V-01–16](08-api-storage-ui/review/closure-8.10.md) связывает обнаруженные нарушения с contracts, DDL, UI и проверками. 81 ADR, CR-01–23 и CF-01–25 сохранены; [12 матриц 8.7](08-api-storage-ui/review/decision-matrices-8.7.md) восстановлены. Не считать статические проверки runtime acceptance.
+<!-- POLARIS-08-10:END -->
+
+<!-- POLARIS-08-10-1:BEGIN -->
+## Уточнение 8.10.1
+
+CR-01/02/06/13/17/18: [data evidence](08-api-storage-ui/review/data-evidence-8.10.1.json), [train](08-api-storage-ui/examples/train-example.md), [closure](08-api-storage-ui/review/closure-8.10.1.md); CF-02/03/06/17 — статические assertions, runtime остаётся открытым.
+<!-- POLARIS-08-10-1:END -->

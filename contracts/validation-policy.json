@@ -1,0 +1,79 @@
+{
+  "status": "approved design 8.10.1; train/validation report supplied by author; runtime not implemented",
+  "required": [
+    "subject",
+    "text"
+  ],
+  "types": {
+    "subject": "string",
+    "text": "string"
+  },
+  "reject": [
+    "missing",
+    "non-string",
+    "empty",
+    "Unicode whitespace-only",
+    "U+0000"
+  ],
+  "normalize": "Проверять наличие не-пробельного символа по whitespace_codepoints; сохранять исходную строку без trim и Unicode normalization. U+FEFF и управляющие разделители U+001C–001F считаются пустым вводом.",
+  "max_subject_chars": 128,
+  "max_text_chars": 2048,
+  "max_request_bytes": 32768,
+  "error": {
+    "status": 422,
+    "code": "VALIDATION_ERROR",
+    "field_errors_required": true
+  },
+  "historical_subject_may_be_empty": true,
+  "revision": {
+    "json_type": "string",
+    "pattern": "^(?:0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)(?![\\s\\S])",
+    "maximum_decimal": "9223372036854775807",
+    "positive_only_fields": [
+      "Decision.revision",
+      "DecisionReceipt.decision_version"
+    ]
+  },
+  "whitespace_codepoints": [
+    "U+0009",
+    "U+000A",
+    "U+000B",
+    "U+000C",
+    "U+000D",
+    "U+001C",
+    "U+001D",
+    "U+001E",
+    "U+001F",
+    "U+0020",
+    "U+0085",
+    "U+00A0",
+    "U+1680",
+    "U+2000",
+    "U+2001",
+    "U+2002",
+    "U+2003",
+    "U+2004",
+    "U+2005",
+    "U+2006",
+    "U+2007",
+    "U+2008",
+    "U+2009",
+    "U+200A",
+    "U+2028",
+    "U+2029",
+    "U+202F",
+    "U+205F",
+    "U+3000",
+    "U+FEFF"
+  ],
+  "character_unit": "Unicode scalar value / code point; reject unpaired surrogates before persistence",
+  "transport": {
+    "encoding": "UTF-8",
+    "content_encoding": "identity",
+    "max_request_bytes": 32768,
+    "scope": "Public POST /tickets, PUT /tickets/{id}/decision; internal POST /predict; count actual body octets before JSON parsing and command admission",
+    "oversize_status": 413,
+    "oversize_code": "REQUEST_BODY_TOO_LARGE",
+    "note": "Streamed body also bounded; do not trust Content-Length alone; arbitrary whitespace counts. Unsupported content coding rejected; no decompression in P0."
+  }
+}

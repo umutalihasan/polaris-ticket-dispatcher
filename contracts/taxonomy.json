@@ -1,0 +1,21 @@
+{
+  "version": "1.0.0",
+  "department": {
+    "kb_autoresolve": "Первая линия / база знаний",
+    "engineering": "Технический отдел",
+    "sales_success": "Продажи и сопровождение клиентов",
+    "retention": "Удержание клиентов",
+    "security_incident": "Информационная безопасность"
+  },
+  "priority": {
+    "low": "Низкий",
+    "medium": "Средний",
+    "high": "Высокий",
+    "critical": "Критический"
+  },
+  "source_mapping": {
+    "body": "text",
+    "routing": "department"
+  },
+  "notes": "kb_autoresolve не означает автоматическое закрытие заявки"
+}

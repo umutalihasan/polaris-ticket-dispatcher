@@ -18,3 +18,17 @@ Get-FileHash data/polaris_tickets_v2.csv -Algorithm SHA256
 ```
 
 Сохранить хеш и ревизию источника при №5. Не изменять исходный CSV. Если ссылка изменится, скачать CSV через вкладку Files карточки. На этапе №5–6 файл проанализирован, хеш и результаты в [паспорте](../docs/05-data-quality/data-card.md). `python -m scripts.prepare_data` создаёт локальные `data/cleaned.csv`, `data/removed_duplicates.csv`, `data/train.csv`, `data/validation.csv`, `data/test.csv`. Не добавлять данные, метки теста и модели в Git.
+
+<!-- POLARIS-08-9:BEGIN -->
+## Связь с контрактами №8
+
+Runtime `subject` и `text` обязательны; исторический пустой subject допустим в training preprocessing. `body` отображается в `text`, `routing` — в `department`. ID исходного набора не является runtime UUID. [Domain](../docs/08-api-storage-ui/domain.md), [валидация](../contracts/validation-policy.json), [taxonomy](../contracts/taxonomy.json).
+
+Не менять утверждённое разбиение 16 153 / 4 000 / 2 000. Для обезличенного примера использовать только существующий train; границы длины изучать только по train/validation. Не читать или использовать holdout до №13. Числовые лимиты утверждены в 8.10.1.
+<!-- POLARIS-08-9:END -->
+
+<!-- POLARIS-08-10-1:BEGIN -->
+## Уточнение 8.10.1
+
+Лимиты утверждены: subject 128, text 2048 Unicode code points, body 32768 bytes. Пример TCK-000054 выбран из предоставленного отчёта train. [Data evidence](../docs/08-api-storage-ui/review/data-evidence-8.10.1.json). Holdout не открывать; provenance сверить с артефактами №6.
+<!-- POLARIS-08-10-1:END -->

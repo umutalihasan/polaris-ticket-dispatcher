@@ -1,0 +1,4 @@
+# Design-contract checks; separate from application runtime dependencies.
+PyYAML>=6,<7
+jsonschema[format]>=4.23,<5
+openapi-spec-validator>=0.7,<0.9

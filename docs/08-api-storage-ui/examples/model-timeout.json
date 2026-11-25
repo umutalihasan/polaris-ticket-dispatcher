@@ -1,0 +1,11 @@
+{
+  "type": "urn:polaris:problem:model-timeout",
+  "title": "MODEL_TIMEOUT",
+  "status": 503,
+  "code": "MODEL_TIMEOUT",
+  "detail": "Прогноз недоступен. Заявка сохранена.",
+  "effect_status": "not_applied",
+  "recovery_action": "manual_or_reconcile",
+  "correlation_id": "019b0000-0000-7000-8000-000000000099",
+  "command_status": "failed"
+}
