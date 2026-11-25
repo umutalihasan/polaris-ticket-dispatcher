@@ -22,3 +22,11 @@
 | R13 | Небезопасный joblib | 2 | 5 | 10 | Доверенное происхождение, least privilege | Artifact review |
 | R16 | Holdout leakage | 2 | 5 | 10 | Отдельный test до №13 | FF-21 |
 | R14 | Parallel медленнее sequential | 3 | 3 | 9 | Benchmark-gated strategy | PERF sequential/parallel |
+
+## Визуальные материалы
+
+### Architecture Risk Heatmap
+
+![Architecture Risk Heatmap](assets/quality-review/risk-heatmap.svg)
+
+[Открыть SVG](assets/quality-review/risk-heatmap.svg)

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1025" viewBox="0 0 1000 1025" role="img" aria-label="Resilient Hybrid ASGI"><title>Resilient Hybrid ASGI</title><desc>Async I/O в Core; блокирующие ML вычисления вне event loop</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Resilient Hybrid ASGI</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Async I/O в Core; блокирующие ML вычисления вне event loop</text><g transform="translate(97.70,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 552.8)">
+<title>G</title>
+<!-- browser&#45;&gt;asgi -->
+<g id="edge1" class="edge">
+<title>browser&#45;&gt;asgi</title>
+<path fill="none" stroke="#a6b5c8" d="M243,-505.91C243,-497.79 243,-487.81 243,-478.33"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="245.45,-478.23 243,-471.23 240.55,-478.23 245.45,-478.23"/>
+</g>
+<!-- asgi&#45;&gt;route -->
+<g id="edge2" class="edge">
+<title>asgi&#45;&gt;route</title>
+<path fill="none" stroke="#a6b5c8" d="M243,-418.96C243,-410.3 243,-400.48 243,-391.32"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="245.45,-391.16 243,-384.16 240.55,-391.16 245.45,-391.16"/>
+</g>
+<!-- route&#45;&gt;handlers -->
+<g id="edge3" class="edge">
+<title>route&#45;&gt;handlers</title>
+<path fill="none" stroke="#a6b5c8" d="M243,-331.96C243,-323.3 243,-313.48 243,-304.32"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="245.45,-304.16 243,-297.16 240.55,-304.16 245.45,-304.16"/>
+</g>
+<!-- handlers&#45;&gt;dbio -->
+<g id="edge4" class="edge">
+<title>handlers&#45;&gt;dbio</title>
+<path fill="none" stroke="#a6b5c8" d="M204.99,-244.96C190.3,-235.27 173.38,-224.13 158.15,-214.09"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="159.37,-211.96 152.18,-210.16 156.68,-216.06 159.37,-211.96"/>
+</g>
+<!-- handlers&#45;&gt;http -->
+<g id="edge5" class="edge">
+<title>handlers&#45;&gt;http</title>
+<path fill="none" stroke="#a6b5c8" d="M281.3,-244.96C296.11,-235.27 313.16,-224.13 328.51,-214.09"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="330.01,-216.04 334.52,-210.16 327.32,-211.94 330.01,-216.04"/>
+</g>
+<!-- dbio&#45;&gt;db -->
+<g id="edge6" class="edge">
+<title>dbio&#45;&gt;db</title>
+<path fill="none" stroke="#a6b5c8" d="M114,-157.79C114,-149.02 114,-139.19 114,-130.48"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="116.45,-130.47 114,-123.47 111.55,-130.47 116.45,-130.47"/>
+</g>
+<!-- http&#45;&gt;ml -->
+<g id="edge7" class="edge">
+<title>http&#45;&gt;ml</title>
+<path fill="none" stroke="#a6b5c8" d="M373,-157.79C373,-149.02 373,-139.19 373,-130.48"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="375.45,-130.47 373,-123.47 370.55,-130.47 375.45,-130.47"/>
+</g>
+<!-- ml&#45;&gt;pool -->
+<g id="edge8" class="edge">
+<title>ml&#45;&gt;pool</title>
+<path fill="none" stroke="#a6b5c8" d="M373,-86.91C373,-78.79 373,-68.81 373,-59.33"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="375.45,-59.23 373,-52.23 370.55,-59.23 375.45,-59.23"/>
+</g>
+<!-- browser -->
+<g id="node1" class="node">
+<title>browser</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M282,-542C282,-542 204,-542 204,-542 198,-542 192,-536 192,-530 192,-530 192,-518 192,-518 192,-512 198,-506 204,-506 204,-506 282,-506 282,-506 288,-506 294,-512 294,-518 294,-518 294,-530 294,-530 294,-536 288,-542 282,-542"/>
+<text text-anchor="middle" x="243" y="-520.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">React SPA</text>
+</g>
+<!-- asgi -->
+<g id="node2" class="node">
+<title>asgi</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M309,-471C309,-471 177,-471 177,-471 171,-471 165,-465 165,-459 165,-459 165,-431 165,-431 165,-425 171,-419 177,-419 177,-419 309,-419 309,-419 315,-419 321,-425 321,-431 321,-431 321,-459 321,-459 321,-465 315,-471 309,-471"/>
+<text text-anchor="middle" x="243" y="-450" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Uvicorn / FastAPI</text>
+<text text-anchor="middle" x="243" y="-433" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Async event loop</text>
+</g>
+<!-- route -->
+<g id="node3" class="node">
+<title>route</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M357,-384C357,-384 129,-384 129,-384 123,-384 117,-378 117,-372 117,-372 117,-344 117,-344 117,-338 123,-332 129,-332 129,-332 357,-332 357,-332 363,-332 369,-338 369,-344 369,-344 369,-372 369,-372 369,-378 363,-384 357,-384"/>
+<text text-anchor="middle" x="243" y="-363" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Pydantic validation / Depends</text>
+<text text-anchor="middle" x="243" y="-346" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Composition Root</text>
+</g>
+<!-- handlers -->
+<g id="node4" class="node">
+<title>handlers</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M336,-297C336,-297 150,-297 150,-297 144,-297 138,-291 138,-285 138,-285 138,-257 138,-257 138,-251 144,-245 150,-245 150,-245 336,-245 336,-245 342,-245 348,-251 348,-257 348,-257 348,-285 348,-285 348,-291 342,-297 336,-297"/>
+<text text-anchor="middle" x="243" y="-276" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Application / handlers</text>
+<text text-anchor="middle" x="243" y="-259" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Framework&#45;independent</text>
+</g>
+<!-- dbio -->
+<g id="node5" class="node">
+<title>dbio</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M216,-210C216,-210 12,-210 12,-210 6,-210 0,-204 0,-198 0,-198 0,-170 0,-170 0,-164 6,-158 12,-158 12,-158 216,-158 216,-158 222,-158 228,-164 228,-170 228,-170 228,-198 228,-198 228,-204 222,-210 216,-210"/>
+<text text-anchor="middle" x="114" y="-189" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Async UoW / AsyncSession</text>
+<text text-anchor="middle" x="114" y="-172" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Session per task</text>
+</g>
+<!-- http -->
+<g id="node6" class="node">
+<title>http</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M485.5,-210C485.5,-210 260.5,-210 260.5,-210 254.5,-210 248.5,-204 248.5,-198 248.5,-198 248.5,-170 248.5,-170 248.5,-164 254.5,-158 260.5,-158 260.5,-158 485.5,-158 485.5,-158 491.5,-158 497.5,-164 497.5,-170 497.5,-170 497.5,-198 497.5,-198 497.5,-204 491.5,-210 485.5,-210"/>
+<text text-anchor="middle" x="373" y="-189" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">HTTPX AsyncClient</text>
+<text text-anchor="middle" x="373" y="-172" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Deadline / breaker / bulkhead</text>
+</g>
+<!-- db -->
+<g id="node7" class="node">
+<title>db</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M176.5,-123C176.5,-123 51.5,-123 51.5,-123 45.5,-123 39.5,-117 39.5,-111 39.5,-111 39.5,-99 39.5,-99 39.5,-93 45.5,-87 51.5,-87 51.5,-87 176.5,-87 176.5,-87 182.5,-87 188.5,-93 188.5,-99 188.5,-99 188.5,-111 188.5,-111 188.5,-117 182.5,-123 176.5,-123"/>
+<text text-anchor="middle" x="114" y="-101.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">PostgreSQL pool</text>
+</g>
+<!-- ml -->
+<g id="node8" class="node">
+<title>ml</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M450,-123C450,-123 296,-123 296,-123 290,-123 284,-117 284,-111 284,-111 284,-99 284,-99 284,-93 290,-87 296,-87 296,-87 450,-87 450,-87 456,-87 462,-93 462,-99 462,-99 462,-111 462,-111 462,-117 456,-123 450,-123"/>
+<text text-anchor="middle" x="373" y="-101.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">ML ASGI / admission</text>
+</g>
+<!-- pool -->
+<g id="node9" class="node">
+<title>pool</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M461.5,-52C461.5,-52 284.5,-52 284.5,-52 278.5,-52 272.5,-46 272.5,-40 272.5,-40 272.5,-12 272.5,-12 272.5,-6 278.5,0 284.5,0 284.5,0 461.5,0 461.5,0 467.5,0 473.5,-6 473.5,-12 473.5,-12 473.5,-40 473.5,-40 473.5,-46 467.5,-52 461.5,-52"/>
+<text text-anchor="middle" x="373" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Bounded compute pool</text>
+<text text-anchor="middle" x="373" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Sequential default</text>
+</g>
+</g>
+</g><text x="26" y="1009" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

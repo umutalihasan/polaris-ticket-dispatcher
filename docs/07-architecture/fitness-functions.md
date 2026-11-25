@@ -28,3 +28,17 @@
 | FF-22 | Backup восстанавливается; старые запросы не воспроизводятся после PITR | Isolated restore, consistency, epoch verification |
 
 Проверки импортов не доказывают отсутствие всех runtime зависимостей. Статическая проверка holdout дополняется контролем экспериментов, а не заменяет его. Дополнительные acceptance tests: invalid input 422; отсутствующий ID 404; failed DB commit не показывается как success; потерянный ответ повторно выдаёт тот же ID; ML startup без одного файла не ready; rollback восстанавливает совместимый runtime; некорректные label/score не сохраняются; draft сохраняется при 409/503; поздний ответ не перезаписывает решение.
+
+## Визуальные материалы
+
+### Hexagonal + Vertical Slice
+
+![Hexagonal + Vertical Slice](assets/architecture/hexagonal-vertical-slice.svg)
+
+[Открыть SVG](assets/architecture/hexagonal-vertical-slice.svg)
+
+### Architecture Fitness Functions
+
+![Architecture Fitness Functions](assets/quality-review/fitness-gates.svg)
+
+[Открыть SVG](assets/quality-review/fitness-gates.svg)

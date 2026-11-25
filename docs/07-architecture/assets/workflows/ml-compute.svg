@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="622" viewBox="0 0 1000 622" role="img" aria-label="Bounded Compute / Admission"><title>Bounded Compute / Admission</title><desc>Timeout не освобождает capacity до фактического завершения задачи</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Bounded Compute / Admission</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Timeout не освобождает capacity до фактического завершения задачи</text><g transform="translate(56.23,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 292.8)">
+<title>G</title>
+<!-- a&#45;&gt;ev -->
+<g id="edge1" class="edge">
+<title>a&#45;&gt;ev</title>
+<path fill="none" stroke="#a6b5c8" d="M285.22,-245.99C302.3,-236.06 323.99,-223.43 342.1,-212.89"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="343.78,-214.75 348.59,-209.11 341.31,-210.52 343.78,-214.75"/>
+</g>
+<!-- b&#45;&gt;ev -->
+<g id="edge2" class="edge">
+<title>b&#45;&gt;ev</title>
+<path fill="none" stroke="#a6b5c8" d="M378,-245.81C378,-236.92 378,-225.91 378,-216.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="380.45,-216.03 378,-209.03 375.55,-216.03 380.45,-216.03"/>
+</g>
+<!-- c&#45;&gt;ev -->
+<g id="edge3" class="edge">
+<title>c&#45;&gt;ev</title>
+<path fill="none" stroke="#a6b5c8" d="M470.78,-245.99C453.7,-236.06 432.01,-223.43 413.9,-212.89"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="414.69,-210.52 407.41,-209.11 412.22,-214.75 414.69,-210.52"/>
+</g>
+<!-- ev&#45;&gt;ad -->
+<g id="edge4" class="edge">
+<title>ev&#45;&gt;ad</title>
+<path fill="none" stroke="#a6b5c8" d="M378,-172.81C378,-163.92 378,-152.91 378,-143.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="380.45,-143.03 378,-136.03 375.55,-143.03 380.45,-143.03"/>
+</g>
+<!-- ad&#45;&gt;s1 -->
+<g id="edge5" class="edge">
+<title>ad&#45;&gt;s1</title>
+<path fill="none" stroke="#a6b5c8" d="M357.56,-99.65C343.29,-87.53 323.88,-71.05 307.16,-56.85"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="308.52,-54.79 301.6,-52.13 305.35,-58.53 308.52,-54.79"/>
+</g>
+<!-- ad&#45;&gt;s2 -->
+<g id="edge6" class="edge">
+<title>ad&#45;&gt;s2</title>
+<path fill="none" stroke="#a6b5c8" d="M327.47,-99.97C288.28,-86.76 233.29,-68.22 188.55,-53.14"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.16,-50.76 181.74,-50.84 187.59,-55.4 189.16,-50.76"/>
+</g>
+<!-- ad&#45;&gt;r -->
+<g id="edge7" class="edge">
+<title>ad&#45;&gt;r</title>
+<path fill="none" stroke="#a6b5c8" d="M387.25,-99.65C394.69,-85.7 405.21,-65.97 413.42,-50.59"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="415.64,-51.63 416.77,-44.3 411.32,-49.32 415.64,-51.63"/>
+<text text-anchor="middle" x="410.5" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">full</text>
+</g>
+<!-- bun&#45;&gt;s1 -->
+<g id="edge8" class="edge">
+<title>bun&#45;&gt;s1</title>
+<path fill="none" stroke="#a6b5c8" stroke-dasharray="5,2" d="M141.66,-99.86C164.04,-87.35 194.9,-70.1 220.98,-55.52"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="222.23,-57.63 227.15,-52.07 219.84,-53.35 222.23,-57.63"/>
+<text text-anchor="middle" x="204.5" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">read</text>
+</g>
+<!-- bun&#45;&gt;s2 -->
+<g id="edge9" class="edge">
+<title>bun&#45;&gt;s2</title>
+<path fill="none" stroke="#a6b5c8" stroke-dasharray="5,2" d="M111,-99.65C111,-88.27 111,-73.04 111,-59.47"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="113.45,-59.13 111,-52.13 108.55,-59.13 113.45,-59.13"/>
+<text text-anchor="middle" x="123.5" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">read</text>
+</g>
+<!-- a -->
+<g id="node1" class="node">
+<title>a</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M295,-282C295,-282 217,-282 217,-282 211,-282 205,-276 205,-270 205,-270 205,-258 205,-258 205,-252 211,-246 217,-246 217,-246 295,-246 295,-246 301,-246 307,-252 307,-258 307,-258 307,-270 307,-270 307,-276 301,-282 295,-282"/>
+<text text-anchor="middle" x="256" y="-260.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Request A</text>
+</g>
+<!-- b -->
+<g id="node2" class="node">
+<title>b</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M417,-282C417,-282 339,-282 339,-282 333,-282 327,-276 327,-270 327,-270 327,-258 327,-258 327,-252 333,-246 339,-246 339,-246 417,-246 417,-246 423,-246 429,-252 429,-258 429,-258 429,-270 429,-270 429,-276 423,-282 417,-282"/>
+<text text-anchor="middle" x="378" y="-260.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Request B</text>
+</g>
+<!-- c -->
+<g id="node3" class="node">
+<title>c</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M539,-282C539,-282 461,-282 461,-282 455,-282 449,-276 449,-270 449,-270 449,-258 449,-258 449,-252 455,-246 461,-246 461,-246 539,-246 539,-246 545,-246 551,-252 551,-258 551,-258 551,-270 551,-270 551,-276 545,-282 539,-282"/>
+<text text-anchor="middle" x="500" y="-260.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Request C</text>
+</g>
+<!-- ev -->
+<g id="node4" class="node">
+<title>ev</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M439.5,-209C439.5,-209 316.5,-209 316.5,-209 310.5,-209 304.5,-203 304.5,-197 304.5,-197 304.5,-185 304.5,-185 304.5,-179 310.5,-173 316.5,-173 316.5,-173 439.5,-173 439.5,-173 445.5,-173 451.5,-179 451.5,-185 451.5,-185 451.5,-197 451.5,-197 451.5,-203 445.5,-209 439.5,-209"/>
+<text text-anchor="middle" x="378" y="-187.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">ASGI event loop</text>
+</g>
+<!-- ad -->
+<g id="node5" class="node">
+<title>ad</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M502,-136C502,-136 254,-136 254,-136 248,-136 242,-130 242,-124 242,-124 242,-112 242,-112 242,-106 248,-100 254,-100 254,-100 502,-100 502,-100 508,-100 514,-106 514,-112 514,-112 514,-124 514,-124 514,-130 508,-136 502,-136"/>
+<text text-anchor="middle" x="378" y="-114.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Admission / finite wait / deadline</text>
+</g>
+<!-- s1 -->
+<g id="node6" class="node">
+<title>s1</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M330.5,-52C330.5,-52 213.5,-52 213.5,-52 207.5,-52 201.5,-46 201.5,-40 201.5,-40 201.5,-12 201.5,-12 201.5,-6 207.5,0 213.5,0 213.5,0 330.5,0 330.5,0 336.5,0 342.5,-6 342.5,-12 342.5,-12 342.5,-40 342.5,-40 342.5,-46 336.5,-52 330.5,-52"/>
+<text text-anchor="middle" x="272" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Compute slot A</text>
+<text text-anchor="middle" x="272" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Dept → Priority</text>
+</g>
+<!-- s2 -->
+<g id="node7" class="node">
+<title>s2</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M169.5,-52C169.5,-52 52.5,-52 52.5,-52 46.5,-52 40.5,-46 40.5,-40 40.5,-40 40.5,-12 40.5,-12 40.5,-6 46.5,0 52.5,0 52.5,0 169.5,0 169.5,0 175.5,0 181.5,-6 181.5,-12 181.5,-12 181.5,-40 181.5,-40 181.5,-46 175.5,-52 169.5,-52"/>
+<text text-anchor="middle" x="111" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Compute slot B</text>
+<text text-anchor="middle" x="111" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Dept → Priority</text>
+</g>
+<!-- r -->
+<g id="node8" class="node">
+<title>r</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M477,-44C477,-44 375,-44 375,-44 369,-44 363,-38 363,-32 363,-32 363,-20 363,-20 363,-14 369,-8 375,-8 375,-8 477,-8 477,-8 483,-8 489,-14 489,-20 489,-20 489,-32 489,-32 489,-38 483,-44 477,-44"/>
+<text text-anchor="middle" x="426" y="-22.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">503 overload</text>
+</g>
+<!-- bun -->
+<g id="node9" class="node">
+<title>bun</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M210,-136C210,-136 12,-136 12,-136 6,-136 0,-130 0,-124 0,-124 0,-112 0,-112 0,-106 6,-100 12,-100 12,-100 210,-100 210,-100 216,-100 222,-106 222,-112 222,-112 222,-124 222,-124 222,-130 216,-136 210,-136"/>
+<text text-anchor="middle" x="111" y="-114.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Shared immutable bundle</text>
+</g>
+</g>
+</g><text x="26" y="606" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

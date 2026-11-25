@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="795" viewBox="0 0 1000 795" role="img" aria-label="Multi-Layered Backup &amp; Recovery"><title>Multi-Layered Backup &amp; Recovery</title><desc>P1 logical restore; P2 physical backup / WAL / PITR; без автоматического failover</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Multi-Layered Backup &amp; Recovery</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">P1 logical restore; P2 physical backup / WAL / PITR; без автоматического failover</text><g transform="translate(26.00,108) scale(1.2931)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 486.8)">
+<title>G</title>
+<!-- db&#45;&gt;l -->
+<g id="edge1" class="edge">
+<title>db&#45;&gt;l</title>
+<path fill="none" stroke="#a6b5c8" d="M214.19,-439.99C194.67,-429.88 169.8,-416.99 149.25,-406.34"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="150.36,-404.16 143.02,-403.11 148.11,-408.51 150.36,-404.16"/>
+</g>
+<!-- db&#45;&gt;p -->
+<g id="edge2" class="edge">
+<title>db&#45;&gt;p</title>
+<path fill="none" stroke="#a6b5c8" d="M274.78,-439.99C291.02,-430.06 311.64,-417.43 328.86,-406.89"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="330.35,-408.86 335.04,-403.11 327.79,-404.68 330.35,-408.86"/>
+</g>
+<!-- reg&#45;&gt;a -->
+<g id="edge3" class="edge">
+<title>reg&#45;&gt;a</title>
+<path fill="none" stroke="#a6b5c8" d="M577,-439.81C577,-430.92 577,-419.91 577,-410.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="579.45,-410.03 577,-403.03 574.55,-410.03 579.45,-410.03"/>
+</g>
+<!-- l&#45;&gt;repo -->
+<g id="edge4" class="edge">
+<title>l&#45;&gt;repo</title>
+<path fill="none" stroke="#a6b5c8" d="M164.59,-366.96C197,-356.84 238.84,-343.77 275.74,-332.25"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="276.61,-334.54 282.56,-330.12 275.15,-329.86 276.61,-334.54"/>
+</g>
+<!-- p&#45;&gt;repo -->
+<g id="edge5" class="edge">
+<title>p&#45;&gt;repo</title>
+<path fill="none" stroke="#a6b5c8" d="M363,-366.86C363,-358.24 363,-347.51 363,-337.41"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="365.45,-337.21 363,-330.21 360.55,-337.21 365.45,-337.21"/>
+</g>
+<!-- a&#45;&gt;repo -->
+<g id="edge6" class="edge">
+<title>a&#45;&gt;repo</title>
+<path fill="none" stroke="#a6b5c8" d="M530.83,-366.96C503.76,-356.96 468.9,-344.1 437.98,-332.68"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="438.45,-330.24 431.04,-330.12 436.75,-334.84 438.45,-330.24"/>
+</g>
+<!-- repo&#45;&gt;restore -->
+<g id="edge7" class="edge">
+<title>repo&#45;&gt;restore</title>
+<path fill="none" stroke="#a6b5c8" d="M363,-277.84C363,-268.64 363,-258.1 363,-248.36"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="365.45,-248.11 363,-241.11 360.55,-248.11 365.45,-248.11"/>
+</g>
+<!-- restore&#45;&gt;verify -->
+<g id="edge8" class="edge">
+<title>restore&#45;&gt;verify</title>
+<path fill="none" stroke="#a6b5c8" d="M363,-188.84C363,-179.64 363,-169.1 363,-159.36"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="365.45,-159.11 363,-152.11 360.55,-159.11 365.45,-159.11"/>
+</g>
+<!-- verify&#45;&gt;ready -->
+<g id="edge9" class="edge">
+<title>verify&#45;&gt;ready</title>
+<path fill="none" stroke="#a6b5c8" d="M329.52,-99.76C312.08,-86.62 290.65,-70.46 272.42,-56.71"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="273.43,-54.41 266.36,-52.15 270.48,-58.32 273.43,-54.41"/>
+<text text-anchor="middle" x="326" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">passed</text>
+</g>
+<!-- verify&#45;&gt;fail -->
+<g id="edge10" class="edge">
+<title>verify&#45;&gt;fail</title>
+<path fill="none" stroke="#a6b5c8" d="M396.74,-99.76C417.99,-83.86 445.12,-63.56 465.33,-48.45"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="466.96,-50.28 471.1,-44.13 464.03,-46.36 466.96,-50.28"/>
+<text text-anchor="middle" x="452.5" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">failed</text>
+</g>
+<!-- db -->
+<g id="node1" class="node">
+<title>db</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M365.5,-476C365.5,-476 128.5,-476 128.5,-476 122.5,-476 116.5,-470 116.5,-464 116.5,-464 116.5,-452 116.5,-452 116.5,-446 122.5,-440 128.5,-440 128.5,-440 365.5,-440 365.5,-440 371.5,-440 377.5,-446 377.5,-452 377.5,-452 377.5,-464 377.5,-464 377.5,-470 371.5,-476 365.5,-476"/>
+<text text-anchor="middle" x="247" y="-454.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">PostgreSQL / persistent volume</text>
+</g>
+<!-- reg -->
+<g id="node2" class="node">
+<title>reg</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M699.5,-476C699.5,-476 454.5,-476 454.5,-476 448.5,-476 442.5,-470 442.5,-464 442.5,-464 442.5,-452 442.5,-452 442.5,-446 448.5,-440 454.5,-440 454.5,-440 699.5,-440 699.5,-440 705.5,-440 711.5,-446 711.5,-452 711.5,-452 711.5,-464 711.5,-464 711.5,-470 705.5,-476 699.5,-476"/>
+<text text-anchor="middle" x="577" y="-454.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Versioned artifacts / locks / code</text>
+</g>
+<!-- l -->
+<g id="node3" class="node">
+<title>l</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M208,-403C208,-403 12,-403 12,-403 6,-403 0,-397 0,-391 0,-391 0,-379 0,-379 0,-373 6,-367 12,-367 12,-367 208,-367 208,-367 214,-367 220,-373 220,-379 220,-379 220,-391 220,-391 220,-397 214,-403 208,-403"/>
+<text text-anchor="middle" x="110" y="-381.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">pg_dump / logical backup</text>
+</g>
+<!-- p -->
+<g id="node4" class="node">
+<title>p</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M474,-403C474,-403 252,-403 252,-403 246,-403 240,-397 240,-391 240,-391 240,-379 240,-379 240,-373 246,-367 252,-367 252,-367 474,-367 474,-367 480,-367 486,-373 486,-379 486,-379 486,-391 486,-391 486,-397 480,-403 474,-403"/>
+<text text-anchor="middle" x="363" y="-381.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">pgBackRest / physical + WAL</text>
+</g>
+<!-- a -->
+<g id="node5" class="node">
+<title>a</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M635.5,-403C635.5,-403 518.5,-403 518.5,-403 512.5,-403 506.5,-397 506.5,-391 506.5,-391 506.5,-379 506.5,-379 506.5,-373 512.5,-367 518.5,-367 518.5,-367 635.5,-367 635.5,-367 641.5,-367 647.5,-373 647.5,-379 647.5,-379 647.5,-391 647.5,-391 647.5,-397 641.5,-403 635.5,-403"/>
+<text text-anchor="middle" x="577" y="-381.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Artifact backup</text>
+</g>
+<!-- repo -->
+<g id="node6" class="node">
+<title>repo</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M493,-330C493,-330 233,-330 233,-330 227,-330 221,-324 221,-318 221,-318 221,-290 221,-290 221,-284 227,-278 233,-278 233,-278 493,-278 493,-278 499,-278 505,-284 505,-290 505,-290 505,-318 505,-318 505,-324 499,-330 493,-330"/>
+<text text-anchor="middle" x="363" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Independent encrypted repository</text>
+<text text-anchor="middle" x="363" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Retention / verify chains</text>
+</g>
+<!-- restore -->
+<g id="node7" class="node">
+<title>restore</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M490.5,-241C490.5,-241 235.5,-241 235.5,-241 229.5,-241 223.5,-235 223.5,-229 223.5,-229 223.5,-201 223.5,-201 223.5,-195 229.5,-189 235.5,-189 235.5,-189 490.5,-189 490.5,-189 496.5,-189 502.5,-195 502.5,-201 502.5,-201 502.5,-229 502.5,-229 502.5,-235 496.5,-241 490.5,-241"/>
+<text text-anchor="middle" x="363" y="-220" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Isolated recovery environment</text>
+<text text-anchor="middle" x="363" y="-203" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Restore DB + compatible runtime</text>
+</g>
+<!-- verify -->
+<g id="node8" class="node">
+<title>verify</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M469.5,-152C469.5,-152 256.5,-152 256.5,-152 250.5,-152 244.5,-146 244.5,-140 244.5,-140 244.5,-112 244.5,-112 244.5,-106 250.5,-100 256.5,-100 256.5,-100 469.5,-100 469.5,-100 475.5,-100 481.5,-106 481.5,-112 481.5,-112 481.5,-140 481.5,-140 481.5,-146 475.5,-152 469.5,-152"/>
+<text text-anchor="middle" x="363" y="-131" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Schema / FK / roles / smoke</text>
+<text text-anchor="middle" x="363" y="-114" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Recovery Epoch + reconcile</text>
+</g>
+<!-- ready -->
+<g id="node9" class="node">
+<title>ready</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M324.5,-52C324.5,-52 141.5,-52 141.5,-52 135.5,-52 129.5,-46 129.5,-40 129.5,-40 129.5,-12 129.5,-12 129.5,-6 135.5,0 141.5,0 141.5,0 324.5,0 324.5,0 330.5,0 336.5,-6 336.5,-12 336.5,-12 336.5,-40 336.5,-40 336.5,-46 330.5,-52 324.5,-52"/>
+<text text-anchor="middle" x="233" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Controlled reopening</text>
+<text text-anchor="middle" x="233" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Manual first; ML if ready</text>
+</g>
+<!-- fail -->
+<g id="node10" class="node">
+<title>fail</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M619,-44C619,-44 369,-44 369,-44 363,-44 357,-38 357,-32 357,-32 357,-20 357,-20 357,-14 363,-8 369,-8 369,-8 619,-8 619,-8 625,-8 631,-14 631,-20 631,-20 631,-32 631,-32 631,-38 625,-44 619,-44"/>
+<text text-anchor="middle" x="494" y="-22.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Remain closed if verification fails</text>
+</g>
+</g>
+</g><text x="26" y="779" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

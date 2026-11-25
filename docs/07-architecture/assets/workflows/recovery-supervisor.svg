@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-label="Startup / Periodic Reconciliation"><title>Startup / Periodic Reconciliation</title><desc>Supervisor не запускает новый inference; terminal state неизменяем</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Startup / Periodic Reconciliation</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Supervisor не запускает новый inference; terminal state неизменяем</text><g transform="translate(163.96,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 381.8)">
+<title>G</title>
+<!-- s&#45;&gt;sup -->
+<g id="edge1" class="edge">
+<title>s&#45;&gt;sup</title>
+<path fill="none" stroke="#a6b5c8" d="M159.48,-334.81C168.31,-325.31 179.39,-313.39 188.88,-303.19"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="190.7,-304.82 193.67,-298.03 187.11,-301.49 190.7,-304.82"/>
+</g>
+<!-- p&#45;&gt;sup -->
+<g id="edge2" class="edge">
+<title>p&#45;&gt;sup</title>
+<path fill="none" stroke="#a6b5c8" d="M259.52,-334.81C250.69,-325.31 239.61,-313.39 230.12,-303.19"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="231.89,-301.49 225.33,-298.03 228.3,-304.82 231.89,-301.49"/>
+</g>
+<!-- sup&#45;&gt;db -->
+<g id="edge3" class="edge">
+<title>sup&#45;&gt;db</title>
+<path fill="none" stroke="#a6b5c8" d="M209.5,-261.86C209.5,-253.24 209.5,-242.51 209.5,-232.41"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="211.95,-232.21 209.5,-225.21 207.05,-232.21 211.95,-232.21"/>
+</g>
+<!-- db&#45;&gt;cas -->
+<g id="edge4" class="edge">
+<title>db&#45;&gt;cas</title>
+<path fill="none" stroke="#a6b5c8" d="M209.5,-172.84C209.5,-163.64 209.5,-153.1 209.5,-143.36"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="211.95,-143.11 209.5,-136.11 207.05,-143.11 211.95,-143.11"/>
+</g>
+<!-- cas&#45;&gt;ok -->
+<g id="edge5" class="edge">
+<title>cas&#45;&gt;ok</title>
+<path fill="none" stroke="#a6b5c8" d="M179.42,-83.93C163.18,-70.4 143.34,-53.87 127.74,-40.87"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="129.15,-38.85 122.2,-36.25 126.01,-42.61 129.15,-38.85"/>
+<text text-anchor="middle" x="178.5" y="-57.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">updated</text>
+</g>
+<!-- cas&#45;&gt;skip -->
+<g id="edge6" class="edge">
+<title>cas&#45;&gt;skip</title>
+<path fill="none" stroke="#a6b5c8" d="M239.58,-83.93C255.82,-70.4 275.66,-53.87 291.26,-40.87"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="292.99,-42.61 296.8,-36.25 289.85,-38.85 292.99,-42.61"/>
+<text text-anchor="middle" x="298.5" y="-57.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">no match</text>
+</g>
+<!-- s -->
+<g id="node1" class="node">
+<title>s</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M173,-371C173,-371 114,-371 114,-371 108,-371 102,-365 102,-359 102,-359 102,-347 102,-347 102,-341 108,-335 114,-335 114,-335 173,-335 173,-335 179,-335 185,-341 185,-347 185,-347 185,-359 185,-359 185,-365 179,-371 173,-371"/>
+<text text-anchor="middle" x="143.5" y="-349.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Startup</text>
+</g>
+<!-- p -->
+<g id="node2" class="node">
+<title>p</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M334,-371C334,-371 217,-371 217,-371 211,-371 205,-365 205,-359 205,-359 205,-347 205,-347 205,-341 211,-335 217,-335 217,-335 334,-335 334,-335 340,-335 346,-341 346,-347 346,-347 346,-359 346,-359 346,-365 340,-371 334,-371"/>
+<text text-anchor="middle" x="275.5" y="-349.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Periodic trigger</text>
+</g>
+<!-- sup -->
+<g id="node3" class="node">
+<title>sup</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M321.5,-298C321.5,-298 97.5,-298 97.5,-298 91.5,-298 85.5,-292 85.5,-286 85.5,-286 85.5,-274 85.5,-274 85.5,-268 91.5,-262 97.5,-262 97.5,-262 321.5,-262 321.5,-262 327.5,-262 333.5,-268 333.5,-274 333.5,-274 333.5,-286 333.5,-286 333.5,-292 327.5,-298 321.5,-298"/>
+<text text-anchor="middle" x="209.5" y="-276.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Bounded reconciliation batch</text>
+</g>
+<!-- db -->
+<g id="node4" class="node">
+<title>db</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M304.5,-225C304.5,-225 114.5,-225 114.5,-225 108.5,-225 102.5,-219 102.5,-213 102.5,-213 102.5,-185 102.5,-185 102.5,-179 108.5,-173 114.5,-173 114.5,-173 304.5,-173 304.5,-173 310.5,-173 316.5,-179 316.5,-185 316.5,-185 316.5,-213 316.5,-213 316.5,-219 310.5,-225 304.5,-225"/>
+<text text-anchor="middle" x="209.5" y="-204" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Find expired running</text>
+<text text-anchor="middle" x="209.5" y="-187" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">DB clock / indexed query</text>
+</g>
+<!-- cas -->
+<g id="node5" class="node">
+<title>cas</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M313.5,-136C313.5,-136 105.5,-136 105.5,-136 99.5,-136 93.5,-130 93.5,-124 93.5,-124 93.5,-96 93.5,-96 93.5,-90 99.5,-84 105.5,-84 105.5,-84 313.5,-84 313.5,-84 319.5,-84 325.5,-90 325.5,-96 325.5,-96 325.5,-124 325.5,-124 325.5,-130 319.5,-136 313.5,-136"/>
+<text text-anchor="middle" x="209.5" y="-115" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Conditional atomic update</text>
+<text text-anchor="middle" x="209.5" y="-98" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">status = running + expired</text>
+</g>
+<!-- ok -->
+<g id="node6" class="node">
+<title>ok</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M191,-36C191,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 191,0 191,0 197,0 203,-6 203,-12 203,-12 203,-24 203,-24 203,-30 197,-36 191,-36"/>
+<text text-anchor="middle" x="101.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Commit timed_out / log</text>
+</g>
+<!-- skip -->
+<g id="node7" class="node">
+<title>skip</title>
+<path fill="#182437" stroke="#a6b5c8" stroke-width="1.4" d="M400,-36C400,-36 235,-36 235,-36 229,-36 223,-30 223,-24 223,-24 223,-12 223,-12 223,-6 229,0 235,0 235,0 400,0 400,0 406,0 412,-6 412,-12 412,-12 412,-24 412,-24 412,-30 406,-36 400,-36"/>
+<text text-anchor="middle" x="317.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Skip already finalized</text>
+</g>
+</g>
+</g><text x="26" y="744" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

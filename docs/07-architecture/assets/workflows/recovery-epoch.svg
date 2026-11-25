@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="681" viewBox="0 0 1000 681" role="img" aria-label="Recovery Epoch / после PITR"><title>Recovery Epoch / после PITR</title><desc>Обычный restart не меняет epoch; после restore проверяются все write paths</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Recovery Epoch / после PITR</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Обычный restart не меняет epoch; после restore проверяются все write paths</text><g transform="translate(50.81,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 330.8)">
+<title>G</title>
+<!-- restore&#45;&gt;epoch -->
+<g id="edge1" class="edge">
+<title>restore&#45;&gt;epoch</title>
+<path fill="none" stroke="#a6b5c8" d="M281,-283.94C281,-275.63 281,-265.48 281,-256.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="283.45,-256.34 281,-249.34 278.55,-256.34 283.45,-256.34"/>
+</g>
+<!-- epoch&#45;&gt;check -->
+<g id="edge2" class="edge">
+<title>epoch&#45;&gt;check</title>
+<path fill="none" stroke="#a6b5c8" d="M281,-212.94C281,-204.63 281,-194.48 281,-185.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="283.45,-185.34 281,-178.34 278.55,-185.34 283.45,-185.34"/>
+</g>
+<!-- check&#45;&gt;old -->
+<g id="edge3" class="edge">
+<title>check&#45;&gt;old</title>
+<path fill="none" stroke="#a6b5c8" d="M245.9,-141.94C226.1,-132.32 201.25,-120.25 180.49,-110.16"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="181.56,-107.95 174.19,-107.1 179.41,-112.36 181.56,-107.95"/>
+</g>
+<!-- check&#45;&gt;new -->
+<g id="edge4" class="edge">
+<title>check&#45;&gt;new</title>
+<path fill="none" stroke="#a6b5c8" d="M316.1,-141.94C335.9,-132.32 360.75,-120.25 381.51,-110.16"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="382.59,-112.36 387.81,-107.1 380.44,-107.95 382.59,-112.36"/>
+</g>
+<!-- old&#45;&gt;manual -->
+<g id="edge5" class="edge">
+<title>old&#45;&gt;manual</title>
+<path fill="none" stroke="#a6b5c8" d="M139,-70.94C139,-62.63 139,-52.48 139,-43.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="141.45,-43.34 139,-36.34 136.55,-43.34 141.45,-43.34"/>
+</g>
+<!-- new&#45;&gt;commit -->
+<g id="edge6" class="edge">
+<title>new&#45;&gt;commit</title>
+<path fill="none" stroke="#a6b5c8" d="M423.25,-70.94C423.37,-62.63 423.51,-52.48 423.65,-43.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="426.1,-43.37 423.75,-36.34 421.2,-43.3 426.1,-43.37"/>
+</g>
+<!-- restore -->
+<g id="node1" class="node">
+<title>restore</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M405,-320C405,-320 157,-320 157,-320 151,-320 145,-314 145,-308 145,-308 145,-296 145,-296 145,-290 151,-284 157,-284 157,-284 405,-284 405,-284 411,-284 417,-290 417,-296 417,-296 417,-308 417,-308 417,-314 411,-320 405,-320"/>
+<text text-anchor="middle" x="281" y="-298.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Restore database to earlier point</text>
+</g>
+<!-- epoch -->
+<g id="node2" class="node">
+<title>epoch</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M394.5,-249C394.5,-249 167.5,-249 167.5,-249 161.5,-249 155.5,-243 155.5,-237 155.5,-237 155.5,-225 155.5,-225 155.5,-219 161.5,-213 167.5,-213 167.5,-213 394.5,-213 394.5,-213 400.5,-213 406.5,-219 406.5,-225 406.5,-225 406.5,-237 406.5,-237 406.5,-243 400.5,-249 394.5,-249"/>
+<text text-anchor="middle" x="281" y="-227.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Generate new recovery epoch</text>
+</g>
+<!-- check -->
+<g id="node3" class="node">
+<title>check</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M422.5,-178C422.5,-178 139.5,-178 139.5,-178 133.5,-178 127.5,-172 127.5,-166 127.5,-166 127.5,-154 127.5,-154 127.5,-148 133.5,-142 139.5,-142 139.5,-142 422.5,-142 422.5,-142 428.5,-142 434.5,-148 434.5,-154 434.5,-154 434.5,-166 434.5,-166 434.5,-172 428.5,-178 422.5,-178"/>
+<text text-anchor="middle" x="281" y="-156.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Verify epoch on server / write request</text>
+</g>
+<!-- old -->
+<g id="node4" class="node">
+<title>old</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M256,-107C256,-107 22,-107 22,-107 16,-107 10,-101 10,-95 10,-95 10,-83 10,-83 10,-77 16,-71 22,-71 22,-71 256,-71 256,-71 262,-71 268,-77 268,-83 268,-83 268,-95 268,-95 268,-101 262,-107 256,-107"/>
+<text text-anchor="middle" x="139" y="-85.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Old epoch / pending command</text>
+</g>
+<!-- new -->
+<g id="node5" class="node">
+<title>new</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M546,-107C546,-107 300,-107 300,-107 294,-107 288,-101 288,-95 288,-95 288,-83 288,-83 288,-77 294,-71 300,-71 300,-71 546,-71 546,-71 552,-71 558,-77 558,-83 558,-83 558,-95 558,-95 558,-101 552,-107 546,-107"/>
+<text text-anchor="middle" x="423" y="-85.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">New epoch / reviewed command</text>
+</g>
+<!-- manual -->
+<g id="node6" class="node">
+<title>manual</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M266,-36C266,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 266,0 266,0 272,0 278,-6 278,-12 278,-12 278,-24 278,-24 278,-30 272,-36 266,-36"/>
+<text text-anchor="middle" x="139" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Reject / reload / manual reconcile</text>
+</g>
+<!-- commit -->
+<g id="node7" class="node">
+<title>commit</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M537.5,-36C537.5,-36 310.5,-36 310.5,-36 304.5,-36 298.5,-30 298.5,-24 298.5,-24 298.5,-12 298.5,-12 298.5,-6 304.5,0 310.5,0 310.5,0 537.5,0 537.5,0 543.5,0 549.5,-6 549.5,-12 549.5,-12 549.5,-24 549.5,-24 549.5,-30 543.5,-36 537.5,-36"/>
+<text text-anchor="middle" x="424" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Normal idempotent command</text>
+</g>
+</g>
+</g><text x="26" y="665" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

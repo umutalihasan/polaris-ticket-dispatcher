@@ -4,6 +4,10 @@ Lightweight ATAM, индивидуальная самооценка. Не явл
 
 ## Business drivers и utility tree
 
+![ATAM Utility Tree](assets/quality-review/utility-tree.svg)
+
+[Открыть SVG](assets/quality-review/utility-tree.svg)
+
 | Ветка | Сценарии | Важность / сложность |
 |---|---|---|
 | Reliability | QA-01, QA-02 | H/M, H/H |
@@ -17,6 +21,34 @@ Lightweight ATAM, индивидуальная самооценка. Не явл
 Драйверы: не пропускать critical, снизить ручную нагрузку, сохранить ручной режим и историю, получить быстрый воспроизводимый прототип, независимо менять модели. Ограничение: индивидуальная работа и сроки. H/H требуют приоритетной проверки.
 
 ## Quality attribute scenarios
+
+![Optimistic Locking + Append-Only](assets/workflows/optimistic-locking.svg)
+
+[Открыть SVG](assets/workflows/optimistic-locking.svg)
+
+![Bounded Compute / Admission](assets/workflows/ml-compute.svg)
+
+[Открыть SVG](assets/workflows/ml-compute.svg)
+
+![Отказ модели / ручная обработка](assets/workflows/failure-sequence.svg)
+
+[Открыть SVG](assets/workflows/failure-sequence.svg)
+
+![Unknown Outcome Reconciliation](assets/workflows/unknown-outcome.svg)
+
+[Открыть SVG](assets/workflows/unknown-outcome.svg)
+
+![Prediction Latency Budget](assets/quality-review/latency-budget.svg)
+
+[Открыть SVG](assets/quality-review/latency-budget.svg)
+
+![Trace Explorer / 146 ms](assets/quality-review/trace-example.svg)
+
+[Открыть SVG](assets/quality-review/trace-example.svg)
+
+![System Failure Simulator / snapshots](assets/quality-review/failure-modes.svg)
+
+[Открыть SVG](assets/quality-review/failure-modes.svg)
 
 | ID | Источник / стимул | Среда | Артефакт | Реакция | Критерий |
 |---|---|---|---|---|---|
@@ -54,6 +86,10 @@ Macro F1 отдельно для каждой модели является ст
 
 ## Согласованные исправления
 
+![Startup / Periodic Reconciliation](assets/workflows/recovery-supervisor.svg)
+
+[Открыть SVG](assets/workflows/recovery-supervisor.svg)
+
 | ID | Решение | Проверка |
 |---|---|---|
 | CR01 | Capacity до фактического завершения вычисления, без nested pool deadlock | FF-16 |
@@ -69,6 +105,50 @@ Macro F1 отдельно для каждой модели является ст
 
 ## Overengineering review
 
+![Architecture Fitness Functions](assets/quality-review/fitness-gates.svg)
+
+[Открыть SVG](assets/quality-review/fitness-gates.svg)
+
+![Progressive Architecture](assets/quality-review/progressive-roadmap.svg)
+
+[Открыть SVG](assets/quality-review/progressive-roadmap.svg)
+
+![Варианты стратегии реализации](assets/swot/implementation-options.svg)
+
+[Открыть SVG](assets/swot/implementation-options.svg)
+
+![Матрица стратегии реализации](assets/decision-matrices/implementation-matrix.svg)
+
+[Открыть SVG](assets/decision-matrices/implementation-matrix.svg)
+
+![Architecture Risk Heatmap](assets/quality-review/risk-heatmap.svg)
+
+[Открыть SVG](assets/quality-review/risk-heatmap.svg)
+
+![Weighted Implementation Decision](assets/decision-matrices/progressive-decision.svg)
+
+[Открыть SVG](assets/decision-matrices/progressive-decision.svg)
+
 Сохраняем 13 ADR, но coordinator только для прогноза, fixed graph вместо DAG engine, UoW делегирует ORM, один DB, минимальные порты, FSD по потребности, одна политика для конкретной границы, maintenance supervisor только для reconciliation. Не вводим Kafka/RabbitMQ, Redis, Temporal, Kubernetes, service mesh, physical CQRS, Event Sourcing, feature store, MLflow, microfrontends или HA в MVP. Полный monitoring и PITR по профилям. Parallel Strategy benchmark-gated. Progressive Architecture принята. P0: короткий вертикальный сценарий, integrity, manual fallback, базовые breaker/bulkhead/recovery/logs. P1: expanded fault tests, OTel monitoring, logical restore, ресурсные замеры. P2: full observability, external physical backup/WAL/PITR, Recovery Epoch. До публичного запуска необходимы security и независимая проверенная копия; P2 не является основанием откладывать эти меры.
 
 Итог: архитектура условно пригодна к реализации; нет подтверждённых независимых результатов ATAM, performance или security tests. Главный риск - объём реализации одним человеком. Открытые риски в [реестре](risks.md).
+
+## Визуальные материалы
+
+### Recovery / Finalization Race
+
+![Recovery / Finalization Race](assets/workflows/recovery-race.svg)
+
+[Открыть SVG](assets/workflows/recovery-race.svg)
+
+### Recovery Epoch / после PITR
+
+![Recovery Epoch / после PITR](assets/workflows/recovery-epoch.svg)
+
+[Открыть SVG](assets/workflows/recovery-epoch.svg)
+
+### Overengineering Analysis
+
+![Overengineering Analysis](assets/quality-review/overengineering.svg)
+
+[Открыть SVG](assets/quality-review/overengineering.svg)

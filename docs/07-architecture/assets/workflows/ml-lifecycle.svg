@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="986" viewBox="0 0 1000 986" role="img" aria-label="Restart-Based Deployment + Rollback"><title>Restart-Based Deployment + Rollback</title><desc>Доверенный bundle и совместимый runtime; manual mode при недоступном ML</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Restart-Based Deployment + Rollback</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Доверенный bundle и совместимый runtime; manual mode при недоступном ML</text><g transform="translate(178.68,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 527.8)">
+<title>G</title>
+<!-- a&#45;&gt;b -->
+<g id="edge1" class="edge">
+<title>a&#45;&gt;b</title>
+<path fill="none" stroke="#a6b5c8" d="M134.5,-480.86C134.5,-472.24 134.5,-461.51 134.5,-451.41"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="136.95,-451.21 134.5,-444.21 132.05,-451.21 136.95,-451.21"/>
+</g>
+<!-- b&#45;&gt;c -->
+<g id="edge2" class="edge">
+<title>b&#45;&gt;c</title>
+<path fill="none" stroke="#a6b5c8" d="M134.5,-391.57C134.5,-382.17 134.5,-371.56 134.5,-362.26"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="136.95,-362.15 134.5,-355.15 132.05,-362.15 136.95,-362.15"/>
+</g>
+<!-- c&#45;&gt;d -->
+<g id="edge3" class="edge">
+<title>c&#45;&gt;d</title>
+<path fill="none" stroke="#a6b5c8" d="M134.5,-318.81C134.5,-309.92 134.5,-298.91 134.5,-289.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="136.95,-289.03 134.5,-282.03 132.05,-289.03 136.95,-289.03"/>
+</g>
+<!-- d&#45;&gt;e -->
+<g id="edge4" class="edge">
+<title>d&#45;&gt;e</title>
+<path fill="none" stroke="#a6b5c8" d="M123.7,-245.65C116.43,-233.95 106.62,-218.19 98,-204.34"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="99.91,-202.78 94.14,-198.13 95.75,-205.37 99.91,-202.78"/>
+<text text-anchor="middle" x="121.5" y="-219.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">yes</text>
+</g>
+<!-- d&#45;&gt;f -->
+<g id="edge5" class="edge">
+<title>d&#45;&gt;f</title>
+<path fill="none" stroke="#a6b5c8" d="M158.5,-245.86C179.08,-231.16 208.81,-209.92 230.87,-194.16"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="232.32,-196.14 236.59,-190.08 229.47,-192.15 232.32,-196.14"/>
+<text text-anchor="middle" x="204.5" y="-219.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">no</text>
+</g>
+<!-- f&#45;&gt;g -->
+<g id="edge6" class="edge">
+<title>f&#45;&gt;g</title>
+<path fill="none" stroke="#a6b5c8" d="M260.5,-153.86C260.5,-142.88 260.5,-128.48 260.5,-116.33"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="262.95,-116.11 260.5,-109.11 258.05,-116.11 262.95,-116.11"/>
+</g>
+<!-- g&#45;&gt;h -->
+<g id="edge7" class="edge">
+<title>g&#45;&gt;h</title>
+<path fill="none" stroke="#a6b5c8" d="M260.5,-72.81C260.5,-63.92 260.5,-52.91 260.5,-43.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="262.95,-43.03 260.5,-36.03 258.05,-43.03 262.95,-43.03"/>
+</g>
+<!-- a -->
+<g id="node1" class="node">
+<title>a</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M199,-517C199,-517 70,-517 70,-517 64,-517 58,-511 58,-505 58,-505 58,-493 58,-493 58,-487 64,-481 70,-481 70,-481 199,-481 199,-481 205,-481 211,-487 211,-493 211,-493 211,-505 211,-505 211,-511 205,-517 199,-517"/>
+<text text-anchor="middle" x="134.5" y="-495.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Active bundle v1</text>
+</g>
+<!-- b -->
+<g id="node2" class="node">
+<title>b</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M257,-444C257,-444 12,-444 12,-444 6,-444 0,-438 0,-432 0,-432 0,-404 0,-404 0,-398 6,-392 12,-392 12,-392 257,-392 257,-392 263,-392 269,-398 269,-404 269,-404 269,-432 269,-432 269,-438 263,-444 257,-444"/>
+<text text-anchor="middle" x="134.5" y="-423" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Verify candidate v2</text>
+<text text-anchor="middle" x="134.5" y="-406" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">manifest / hashes / environment</text>
+</g>
+<!-- c -->
+<g id="node3" class="node">
+<title>c</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M244,-355C244,-355 25,-355 25,-355 19,-355 13,-349 13,-343 13,-343 13,-331 13,-331 13,-325 19,-319 25,-319 25,-319 244,-319 244,-319 250,-319 256,-325 256,-331 256,-331 256,-343 256,-343 256,-349 250,-355 244,-355"/>
+<text text-anchor="middle" x="134.5" y="-333.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Restart ML / smoke inference</text>
+</g>
+<!-- d -->
+<g id="node4" class="node">
+<title>d</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M178,-282C178,-282 91,-282 91,-282 85,-282 79,-276 79,-270 79,-270 79,-258 79,-258 79,-252 85,-246 91,-246 91,-246 178,-246 178,-246 184,-246 190,-252 190,-258 190,-258 190,-270 190,-270 190,-276 184,-282 178,-282"/>
+<text text-anchor="middle" x="134.5" y="-260.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Readiness?</text>
+</g>
+<!-- e -->
+<g id="node5" class="node">
+<title>e</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M114.5,-198C114.5,-198 42.5,-198 42.5,-198 36.5,-198 30.5,-192 30.5,-186 30.5,-186 30.5,-158 30.5,-158 30.5,-152 36.5,-146 42.5,-146 42.5,-146 114.5,-146 114.5,-146 120.5,-146 126.5,-152 126.5,-158 126.5,-158 126.5,-186 126.5,-186 126.5,-192 120.5,-198 114.5,-198"/>
+<text text-anchor="middle" x="78.5" y="-177" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Active v2</text>
+<text text-anchor="middle" x="78.5" y="-160" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">retain v1</text>
+</g>
+<!-- f -->
+<g id="node6" class="node">
+<title>f</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M362.5,-190C362.5,-190 158.5,-190 158.5,-190 152.5,-190 146.5,-184 146.5,-178 146.5,-178 146.5,-166 146.5,-166 146.5,-160 152.5,-154 158.5,-154 158.5,-154 362.5,-154 362.5,-154 368.5,-154 374.5,-160 374.5,-166 374.5,-166 374.5,-178 374.5,-178 374.5,-184 368.5,-190 362.5,-190"/>
+<text text-anchor="middle" x="260.5" y="-168.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Rollback bundle + runtime</text>
+</g>
+<!-- g -->
+<g id="node7" class="node">
+<title>g</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M381,-109C381,-109 140,-109 140,-109 134,-109 128,-103 128,-97 128,-97 128,-85 128,-85 128,-79 134,-73 140,-73 140,-73 381,-73 381,-73 387,-73 393,-79 393,-85 393,-85 393,-97 393,-97 393,-103 387,-109 381,-109"/>
+<text text-anchor="middle" x="260.5" y="-87.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Restart / verify previous version</text>
+</g>
+<!-- h -->
+<g id="node8" class="node">
+<title>h</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M369.5,-36C369.5,-36 151.5,-36 151.5,-36 145.5,-36 139.5,-30 139.5,-24 139.5,-24 139.5,-12 139.5,-12 139.5,-6 145.5,0 151.5,0 151.5,0 369.5,0 369.5,0 375.5,0 381.5,-6 381.5,-12 381.5,-12 381.5,-24 381.5,-24 381.5,-30 375.5,-36 369.5,-36"/>
+<text text-anchor="middle" x="260.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Ready or remain unavailable</text>
+</g>
+</g>
+</g><text x="26" y="970" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

@@ -21,3 +21,17 @@ Layered, Clean, лёгкий Hexagonal.
 FF-01, FF-02, FF-05, FF-07.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Hexagonal + Vertical Slice
+
+![Hexagonal + Vertical Slice](../assets/architecture/hexagonal-vertical-slice.svg)
+
+[Открыть SVG](../assets/architecture/hexagonal-vertical-slice.svg)
+
+### Варианты внутренней архитектуры
+
+![Варианты внутренней архитектуры](../assets/swot/internal-options.svg)
+
+[Открыть SVG](../assets/swot/internal-options.svg)

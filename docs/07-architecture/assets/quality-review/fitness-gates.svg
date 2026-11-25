@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="971" viewBox="0 0 1000 971" role="img" aria-label="Architecture Fitness Functions"><title>Architecture Fitness Functions</title><desc>Проверки по этапам: быстрые на commit, дорогие перед release</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Architecture Fitness Functions</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Проверки по этапам: быстрые на commit, дорогие перед release</text><g transform="translate(94.21,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 517.8)">
+<title>G</title>
+<!-- a&#45;&gt;b -->
+<g id="edge1" class="edge">
+<title>a&#45;&gt;b</title>
+<path fill="none" stroke="#a6b5c8" d="M351.5,-470.81C351.5,-461.92 351.5,-450.91 351.5,-441.17"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="353.95,-441.03 351.5,-434.03 349.05,-441.03 353.95,-441.03"/>
+</g>
+<!-- b&#45;&gt;c -->
+<g id="edge2" class="edge">
+<title>b&#45;&gt;c</title>
+<path fill="none" stroke="#a6b5c8" d="M335.28,-397.81C326.31,-388.31 315.06,-376.39 305.44,-366.19"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="307.16,-364.44 300.57,-361.03 303.59,-367.8 307.16,-364.44"/>
+</g>
+<!-- b&#45;&gt;x -->
+<g id="edge7" class="edge">
+<title>b&#45;&gt;x</title>
+<path fill="none" stroke="#a6b5c8" stroke-dasharray="5,2" d="M366.02,-397.81C383.78,-376.8 411.5,-344 411.5,-344 411.5,-344 411.5,-344 411.5,-101 411.5,-101 401.26,-67.42 393.89,-43.24"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="396.19,-42.37 391.8,-36.39 391.5,-43.8 396.19,-42.37"/>
+<text text-anchor="middle" x="435.5" y="-225.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">violation</text>
+</g>
+<!-- c&#45;&gt;d -->
+<g id="edge3" class="edge">
+<title>c&#45;&gt;d</title>
+<path fill="none" stroke="#a6b5c8" d="M278.93,-324.81C276.02,-315.83 272.41,-304.69 269.24,-294.89"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="271.5,-293.93 267.02,-288.03 266.84,-295.44 271.5,-293.93"/>
+</g>
+<!-- d&#45;&gt;e -->
+<g id="edge4" class="edge">
+<title>d&#45;&gt;e</title>
+<path fill="none" stroke="#a6b5c8" d="M248.78,-251.61C239.89,-239.46 227.93,-223.12 218.26,-209.91"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="220.11,-208.29 214,-204.08 216.16,-211.18 220.11,-208.29"/>
+</g>
+<!-- d&#45;&gt;x -->
+<g id="edge8" class="edge">
+<title>d&#45;&gt;x</title>
+<path fill="none" stroke="#a6b5c8" stroke-dasharray="5,2" d="M281.73,-251.92C304.54,-232.66 338.5,-204 338.5,-204 338.5,-204 367.29,-93.05 380.27,-43"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="382.68,-43.46 382.07,-36.07 377.94,-42.23 382.68,-43.46"/>
+<text text-anchor="middle" x="373" y="-141.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">failure</text>
+</g>
+<!-- e&#45;&gt;f -->
+<g id="edge5" class="edge">
+<title>e&#45;&gt;f</title>
+<path fill="none" stroke="#a6b5c8" d="M200.44,-167.61C199.73,-155.9 198.77,-140.29 197.98,-127.35"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="200.41,-126.92 197.54,-120.08 195.52,-127.22 200.41,-126.92"/>
+</g>
+<!-- f&#45;&gt;g -->
+<g id="edge6" class="edge">
+<title>f&#45;&gt;g</title>
+<path fill="none" stroke="#a6b5c8" d="M181.44,-83.61C170.83,-71.35 156.52,-54.82 145.03,-41.55"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="146.73,-39.77 140.29,-36.08 143.02,-42.98 146.73,-39.77"/>
+</g>
+<!-- f&#45;&gt;x -->
+<g id="edge9" class="edge">
+<title>f&#45;&gt;x</title>
+<path fill="none" stroke="#a6b5c8" stroke-dasharray="5,2" d="M229.25,-83.9C254.98,-70.46 286.5,-54 286.5,-54 286.5,-54 307.86,-46.52 330.84,-38.48"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="331.87,-40.71 337.67,-36.09 330.26,-36.09 331.87,-40.71"/>
+<text text-anchor="middle" x="315.5" y="-57.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">regression</text>
+</g>
+<!-- a -->
+<g id="node1" class="node">
+<title>a</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M456,-507C456,-507 247,-507 247,-507 241,-507 235,-501 235,-495 235,-495 235,-483 235,-483 235,-477 241,-471 247,-471 247,-471 456,-471 456,-471 462,-471 468,-477 468,-483 468,-483 468,-495 468,-495 468,-501 462,-507 456,-507"/>
+<text text-anchor="middle" x="351.5" y="-485.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Code changes / ADR review</text>
+</g>
+<!-- b -->
+<g id="node2" class="node">
+<title>b</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M465.5,-434C465.5,-434 237.5,-434 237.5,-434 231.5,-434 225.5,-428 225.5,-422 225.5,-422 225.5,-410 225.5,-410 225.5,-404 231.5,-398 237.5,-398 237.5,-398 465.5,-398 465.5,-398 471.5,-398 477.5,-404 477.5,-410 477.5,-410 477.5,-422 477.5,-422 477.5,-428 471.5,-434 465.5,-434"/>
+<text text-anchor="middle" x="351.5" y="-412.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Static imports / lint / TS check</text>
+</g>
+<!-- c -->
+<g id="node3" class="node">
+<title>c</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M360,-361C360,-361 209,-361 209,-361 203,-361 197,-355 197,-349 197,-349 197,-337 197,-337 197,-331 203,-325 209,-325 209,-325 360,-325 360,-325 366,-325 372,-331 372,-337 372,-337 372,-349 372,-349 372,-355 366,-361 360,-361"/>
+<text text-anchor="middle" x="284.5" y="-339.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Unit / contract tests</text>
+</g>
+<!-- d -->
+<g id="node4" class="node">
+<title>d</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M368,-288C368,-288 155,-288 155,-288 149,-288 143,-282 143,-276 143,-276 143,-264 143,-264 143,-258 149,-252 155,-252 155,-252 368,-252 368,-252 374,-252 380,-258 380,-264 380,-264 380,-276 380,-276 380,-282 374,-288 368,-288"/>
+<text text-anchor="middle" x="261.5" y="-266.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Real PostgreSQL integration</text>
+</g>
+<!-- e -->
+<g id="node5" class="node">
+<title>e</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M316.5,-204C316.5,-204 86.5,-204 86.5,-204 80.5,-204 74.5,-198 74.5,-192 74.5,-192 74.5,-180 74.5,-180 74.5,-174 80.5,-168 86.5,-168 86.5,-168 316.5,-168 316.5,-168 322.5,-168 328.5,-174 328.5,-180 328.5,-180 328.5,-192 328.5,-192 328.5,-198 322.5,-204 316.5,-204"/>
+<text text-anchor="middle" x="201.5" y="-182.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">E2E / fault injection / recovery</text>
+</g>
+<!-- f -->
+<g id="node6" class="node">
+<title>f</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M317,-120C317,-120 76,-120 76,-120 70,-120 64,-114 64,-108 64,-108 64,-96 64,-96 64,-90 70,-84 76,-84 76,-84 317,-84 317,-84 323,-84 329,-90 329,-96 329,-96 329,-108 329,-108 329,-114 323,-120 317,-120"/>
+<text text-anchor="middle" x="196.5" y="-98.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Benchmark / resources / restore</text>
+</g>
+<!-- g -->
+<g id="node7" class="node">
+<title>g</title>
+<path fill="#182437" stroke="#a6b5c8" stroke-width="1.4" d="M239,-36C239,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 239,0 239,0 245,0 251,-6 251,-12 251,-12 251,-24 251,-24 251,-30 245,-36 239,-36"/>
+<text text-anchor="middle" x="125.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Release candidate / telemetry</text>
+</g>
+<!-- x -->
+<g id="node8" class="node">
+<title>x</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M490,-36C490,-36 283,-36 283,-36 277,-36 271,-30 271,-24 271,-24 271,-12 271,-12 271,-6 277,0 283,0 283,0 490,0 490,0 496,0 502,-6 502,-12 502,-12 502,-24 502,-24 502,-30 496,-36 490,-36"/>
+<text text-anchor="middle" x="386.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Violation → reject or review</text>
+</g>
+</g>
+</g><text x="26" y="955" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

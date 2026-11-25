@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1087" viewBox="0 0 1000 1087" role="img" aria-label="Workflow-Oriented Resilient Pipeline"><title>Workflow-Oriented Resilient Pipeline</title><desc>Прогноз между двумя транзакциями; результат не изменяет решение оператора</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Workflow-Oriented Resilient Pipeline</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Прогноз между двумя транзакциями; результат не изменяет решение оператора</text><g transform="translate(88.01,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 592.8)">
+<title>G</title>
+<!-- start&#45;&gt;first -->
+<g id="edge1" class="edge">
+<title>start&#45;&gt;first</title>
+<path fill="none" stroke="#a6b5c8" d="M347.5,-545.86C347.5,-537.24 347.5,-526.51 347.5,-516.41"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="349.95,-516.21 347.5,-509.21 345.05,-516.21 349.95,-516.21"/>
+</g>
+<!-- first&#45;&gt;guard -->
+<g id="edge2" class="edge">
+<title>first&#45;&gt;guard</title>
+<path fill="none" stroke="#a6b5c8" d="M347.5,-456.57C347.5,-447.17 347.5,-436.56 347.5,-427.26"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="349.95,-427.15 347.5,-420.15 345.05,-427.15 349.95,-427.15"/>
+</g>
+<!-- guard&#45;&gt;ml -->
+<g id="edge3" class="edge">
+<title>guard&#45;&gt;ml</title>
+<path fill="none" stroke="#a6b5c8" d="M332.46,-383.65C322.14,-371.74 308.17,-355.62 296.01,-341.59"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="297.72,-339.82 291.28,-336.13 294.01,-343.02 297.72,-339.82"/>
+<text text-anchor="middle" x="337" y="-357.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">allowed</text>
+</g>
+<!-- guard&#45;&gt;fail -->
+<g id="edge4" class="edge">
+<title>guard&#45;&gt;fail</title>
+<path fill="none" stroke="#a6b5c8" d="M362.21,-383.92C378.81,-364.66 403.5,-336 403.5,-336 403.5,-336 403.5,-284 403.5,-284 403.5,-284 399.99,-205.26 397.94,-159.3"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="400.38,-159.11 397.62,-152.22 395.49,-159.33 400.38,-159.11"/>
+<text text-anchor="middle" x="426.5" y="-257.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">rejected</text>
+</g>
+<!-- ml&#45;&gt;check -->
+<g id="edge5" class="edge">
+<title>ml&#45;&gt;check</title>
+<path fill="none" stroke="#a6b5c8" d="M248.89,-283.93C238.06,-270.76 224.88,-254.73 214.33,-241.9"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="216.02,-240.1 209.68,-236.25 212.24,-243.21 216.02,-240.1"/>
+<text text-anchor="middle" x="246.5" y="-257.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">reply</text>
+</g>
+<!-- ml&#45;&gt;fail -->
+<g id="edge6" class="edge">
+<title>ml&#45;&gt;fail</title>
+<path fill="none" stroke="#a6b5c8" d="M292.21,-283.88C311.3,-262.76 335.5,-236 335.5,-236 335.5,-236 360.98,-190.46 379.01,-158.25"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="381.22,-159.31 382.51,-152.01 376.95,-156.92 381.22,-159.31"/>
+<text text-anchor="middle" x="369.5" y="-215.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">error</text>
+</g>
+<!-- check&#45;&gt;last -->
+<g id="edge7" class="edge">
+<title>check&#45;&gt;last</title>
+<path fill="none" stroke="#a6b5c8" d="M183.16,-199.65C174.77,-187.85 163.43,-171.91 153.52,-157.97"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="155.42,-156.41 149.37,-152.13 151.43,-159.25 155.42,-156.41"/>
+<text text-anchor="middle" x="183" y="-173.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">valid</text>
+</g>
+<!-- check&#45;&gt;fail -->
+<g id="edge8" class="edge">
+<title>check&#45;&gt;fail</title>
+<path fill="none" stroke="#a6b5c8" d="M233.78,-199.86C262.08,-187.19 301.23,-169.66 334.03,-154.97"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="335.12,-157.17 340.5,-152.07 333.11,-152.7 335.12,-157.17"/>
+<text text-anchor="middle" x="315" y="-173.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">invalid</text>
+</g>
+<!-- last&#45;&gt;ok -->
+<g id="edge9" class="edge">
+<title>last&#45;&gt;ok</title>
+<path fill="none" stroke="#a6b5c8" d="M131.5,-99.76C131.5,-84.89 131.5,-66.16 131.5,-51.43"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="133.95,-51.13 131.5,-44.13 129.05,-51.13 133.95,-51.13"/>
+<text text-anchor="middle" x="152.5" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">commit</text>
+</g>
+<!-- fail&#45;&gt;manual -->
+<g id="edge10" class="edge">
+<title>fail&#45;&gt;manual</title>
+<path fill="none" stroke="#a6b5c8" d="M396.5,-99.76C396.5,-87.42 396.5,-72.42 396.5,-59.25"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="398.95,-59.15 396.5,-52.15 394.05,-59.15 398.95,-59.15"/>
+</g>
+<!-- start -->
+<g id="node1" class="node">
+<title>start</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M447,-582C447,-582 248,-582 248,-582 242,-582 236,-576 236,-570 236,-570 236,-558 236,-558 236,-552 242,-546 248,-546 248,-546 447,-546 447,-546 453,-546 459,-552 459,-558 459,-558 459,-570 459,-570 459,-576 453,-582 447,-582"/>
+<text text-anchor="middle" x="347.5" y="-560.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">POST /tickets/{id}/predict</text>
+</g>
+<!-- first -->
+<g id="node2" class="node">
+<title>first</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M449,-509C449,-509 246,-509 246,-509 240,-509 234,-503 234,-497 234,-497 234,-469 234,-469 234,-463 240,-457 246,-457 246,-457 449,-457 449,-457 455,-457 461,-463 461,-469 461,-469 461,-497 461,-497 461,-503 455,-509 449,-509"/>
+<text text-anchor="middle" x="347.5" y="-488" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">UoW 1: прочитать заявку</text>
+<text text-anchor="middle" x="347.5" y="-471" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">создать running / commit</text>
+</g>
+<!-- guard -->
+<g id="node3" class="node">
+<title>guard</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M460,-420C460,-420 235,-420 235,-420 229,-420 223,-414 223,-408 223,-408 223,-396 223,-396 223,-390 229,-384 235,-384 235,-384 460,-384 460,-384 466,-384 472,-390 472,-396 472,-396 472,-408 472,-408 472,-414 466,-420 460,-420"/>
+<text text-anchor="middle" x="347.5" y="-398.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Deadline / breaker / bulkhead</text>
+</g>
+<!-- ml -->
+<g id="node4" class="node">
+<title>ml</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M382,-336C382,-336 157,-336 157,-336 151,-336 145,-330 145,-324 145,-324 145,-296 145,-296 145,-290 151,-284 157,-284 157,-284 382,-284 382,-284 388,-284 394,-290 394,-296 394,-296 394,-324 394,-324 394,-330 388,-336 382,-336"/>
+<text text-anchor="middle" x="269.5" y="-315" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">ML: subject + text</text>
+<text text-anchor="middle" x="269.5" y="-298" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">без открытой DB transaction</text>
+</g>
+<!-- check -->
+<g id="node5" class="node">
+<title>check</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M314,-236C314,-236 77,-236 77,-236 71,-236 65,-230 65,-224 65,-224 65,-212 65,-212 65,-206 71,-200 77,-200 77,-200 314,-200 314,-200 320,-200 326,-206 326,-212 326,-212 326,-224 326,-224 326,-230 320,-236 314,-236"/>
+<text text-anchor="middle" x="195.5" y="-214.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Валидация двух результатов</text>
+</g>
+<!-- last -->
+<g id="node6" class="node">
+<title>last</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M251,-152C251,-152 12,-152 12,-152 6,-152 0,-146 0,-140 0,-140 0,-112 0,-112 0,-106 6,-100 12,-100 12,-100 251,-100 251,-100 257,-100 263,-106 263,-112 263,-112 263,-140 263,-140 263,-146 257,-152 251,-152"/>
+<text text-anchor="middle" x="131.5" y="-131" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">UoW 2: conditional finalize</text>
+<text text-anchor="middle" x="131.5" y="-114" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">INSERT prediction + succeeded</text>
+</g>
+<!-- fail -->
+<g id="node7" class="node">
+<title>fail</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M498,-152C498,-152 295,-152 295,-152 289,-152 283,-146 283,-140 283,-140 283,-112 283,-112 283,-106 289,-100 295,-100 295,-100 498,-100 498,-100 504,-100 510,-106 510,-112 510,-112 510,-140 510,-140 510,-146 504,-152 498,-152"/>
+<text text-anchor="middle" x="396.5" y="-131" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Terminal failed / timed_out</text>
+<text text-anchor="middle" x="396.5" y="-114" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">при доступной БД</text>
+</g>
+<!-- ok -->
+<g id="node8" class="node">
+<title>ok</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M244.5,-44C244.5,-44 18.5,-44 18.5,-44 12.5,-44 6.5,-38 6.5,-32 6.5,-32 6.5,-20 6.5,-20 6.5,-14 12.5,-8 18.5,-8 18.5,-8 244.5,-8 244.5,-8 250.5,-8 256.5,-14 256.5,-20 256.5,-20 256.5,-32 256.5,-32 256.5,-38 250.5,-44 244.5,-44"/>
+<text text-anchor="middle" x="131.5" y="-22.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Сохранённая рекомендация</text>
+</g>
+<!-- manual -->
+<g id="node9" class="node">
+<title>manual</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M462.5,-52C462.5,-52 330.5,-52 330.5,-52 324.5,-52 318.5,-46 318.5,-40 318.5,-40 318.5,-12 318.5,-12 318.5,-6 324.5,0 330.5,0 330.5,0 462.5,0 462.5,0 468.5,0 474.5,-6 474.5,-12 474.5,-12 474.5,-40 474.5,-40 474.5,-46 468.5,-52 462.5,-52"/>
+<text text-anchor="middle" x="396.5" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Ручное решение</text>
+<text text-anchor="middle" x="396.5" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">отдельный UoW</text>
+</g>
+</g>
+</g><text x="26" y="1071" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

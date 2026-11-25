@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1011" viewBox="0 0 1000 1011" role="img" aria-label="Progressive Architecture"><title>Progressive Architecture</title><desc>P0/P1/P2: порядок реализации, не статус готовности</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Progressive Architecture</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">P0/P1/P2: порядок реализации, не статус готовности</text><g transform="translate(192.63,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 543.8)">
+<title>G</title>
+<!-- n0&#45;&gt;n1 -->
+<g id="edge1" class="edge">
+<title>n0&#45;&gt;n1</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-496.94C187.5,-488.63 187.5,-478.48 187.5,-469.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-469.34 187.5,-462.34 185.05,-469.34 189.95,-469.34"/>
+</g>
+<!-- n1&#45;&gt;n2 -->
+<g id="edge2" class="edge">
+<title>n1&#45;&gt;n2</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-425.94C187.5,-417.63 187.5,-407.48 187.5,-398.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-398.34 187.5,-391.34 185.05,-398.34 189.95,-398.34"/>
+</g>
+<!-- n2&#45;&gt;n3 -->
+<g id="edge3" class="edge">
+<title>n2&#45;&gt;n3</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-354.94C187.5,-346.63 187.5,-336.48 187.5,-327.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-327.34 187.5,-320.34 185.05,-327.34 189.95,-327.34"/>
+</g>
+<!-- n3&#45;&gt;n4 -->
+<g id="edge4" class="edge">
+<title>n3&#45;&gt;n4</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-283.94C187.5,-275.63 187.5,-265.48 187.5,-256.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-256.34 187.5,-249.34 185.05,-256.34 189.95,-256.34"/>
+</g>
+<!-- n4&#45;&gt;n5 -->
+<g id="edge5" class="edge">
+<title>n4&#45;&gt;n5</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-212.94C187.5,-204.63 187.5,-194.48 187.5,-185.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-185.34 187.5,-178.34 185.05,-185.34 189.95,-185.34"/>
+</g>
+<!-- n5&#45;&gt;n6 -->
+<g id="edge6" class="edge">
+<title>n5&#45;&gt;n6</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-141.94C187.5,-133.63 187.5,-123.48 187.5,-114.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-114.34 187.5,-107.34 185.05,-114.34 189.95,-114.34"/>
+</g>
+<!-- n6&#45;&gt;n7 -->
+<g id="edge7" class="edge">
+<title>n6&#45;&gt;n7</title>
+<path fill="none" stroke="#a6b5c8" d="M187.5,-70.94C187.5,-62.63 187.5,-52.48 187.5,-43.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="189.95,-43.34 187.5,-36.34 185.05,-43.34 189.95,-43.34"/>
+</g>
+<!-- n0 -->
+<g id="node1" class="node">
+<title>n0</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M303,-533C303,-533 72,-533 72,-533 66,-533 60,-527 60,-521 60,-521 60,-509 60,-509 60,-503 66,-497 72,-497 72,-497 303,-497 303,-497 309,-497 315,-503 315,-509 315,-509 315,-521 315,-521 315,-527 309,-533 303,-533"/>
+<text text-anchor="middle" x="187.5" y="-511.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№8: API / schema / UI contract</text>
+</g>
+<!-- n1 -->
+<g id="node2" class="node">
+<title>n1</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M297,-462C297,-462 78,-462 78,-462 72,-462 66,-456 66,-450 66,-450 66,-438 66,-438 66,-432 72,-426 78,-426 78,-426 297,-426 297,-426 303,-426 309,-432 309,-438 309,-438 309,-450 309,-450 309,-456 303,-462 297,-462"/>
+<text text-anchor="middle" x="187.5" y="-440.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№9: baseline / model bundle</text>
+</g>
+<!-- n2 -->
+<g id="node3" class="node">
+<title>n2</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M331.5,-391C331.5,-391 43.5,-391 43.5,-391 37.5,-391 31.5,-385 31.5,-379 31.5,-379 31.5,-367 31.5,-367 31.5,-361 37.5,-355 43.5,-355 43.5,-355 331.5,-355 331.5,-355 337.5,-355 343.5,-361 343.5,-367 343.5,-367 343.5,-379 343.5,-379 343.5,-385 337.5,-391 331.5,-391"/>
+<text text-anchor="middle" x="187.5" y="-369.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№10: essential vertical prototype (P0)</text>
+</g>
+<!-- n3 -->
+<g id="node4" class="node">
+<title>n3</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M341.5,-320C341.5,-320 33.5,-320 33.5,-320 27.5,-320 21.5,-314 21.5,-308 21.5,-308 21.5,-296 21.5,-296 21.5,-290 27.5,-284 33.5,-284 33.5,-284 341.5,-284 341.5,-284 347.5,-284 353.5,-290 353.5,-296 353.5,-296 353.5,-308 353.5,-308 353.5,-314 347.5,-320 341.5,-320"/>
+<text text-anchor="middle" x="187.5" y="-298.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№11–12: build / architecture / fault tests</text>
+</g>
+<!-- n4 -->
+<g id="node5" class="node">
+<title>n4</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M317.5,-249C317.5,-249 57.5,-249 57.5,-249 51.5,-249 45.5,-243 45.5,-237 45.5,-237 45.5,-225 45.5,-225 45.5,-219 51.5,-213 57.5,-213 57.5,-213 317.5,-213 317.5,-213 323.5,-213 329.5,-219 329.5,-225 329.5,-225 329.5,-237 329.5,-237 329.5,-243 323.5,-249 317.5,-249"/>
+<text text-anchor="middle" x="187.5" y="-227.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№13: final holdout / quality report</text>
+</g>
+<!-- n5 -->
+<g id="node6" class="node">
+<title>n5</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M363,-178C363,-178 12,-178 12,-178 6,-178 0,-172 0,-166 0,-166 0,-154 0,-154 0,-148 6,-142 12,-142 12,-142 363,-142 363,-142 369,-142 375,-148 375,-154 375,-154 375,-166 375,-166 375,-172 369,-178 363,-178"/>
+<text text-anchor="middle" x="187.5" y="-156.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№14: deploy / monitoring / logical restore (P1)</text>
+</g>
+<!-- n6 -->
+<g id="node7" class="node">
+<title>n6</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M354.5,-107C354.5,-107 20.5,-107 20.5,-107 14.5,-107 8.5,-101 8.5,-95 8.5,-95 8.5,-83 8.5,-83 8.5,-77 14.5,-71 20.5,-71 20.5,-71 354.5,-71 354.5,-71 360.5,-71 366.5,-77 366.5,-83 366.5,-83 366.5,-95 366.5,-95 366.5,-101 360.5,-107 354.5,-107"/>
+<text text-anchor="middle" x="187.5" y="-85.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">P2: full observability / PITR / recovery epoch</text>
+</g>
+<!-- n7 -->
+<g id="node8" class="node">
+<title>n7</title>
+<path fill="#182437" stroke="#a6b5c8" stroke-width="1.4" d="M284,-36C284,-36 91,-36 91,-36 85,-36 79,-30 79,-24 79,-24 79,-12 79,-12 79,-6 85,0 91,0 91,0 284,0 284,0 290,0 296,-6 296,-12 296,-12 296,-24 296,-24 296,-30 290,-36 284,-36"/>
+<text text-anchor="middle" x="187.5" y="-14.5" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">№15–16: docs / rehearsal</text>
+</g>
+</g>
+</g><text x="26" y="995" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

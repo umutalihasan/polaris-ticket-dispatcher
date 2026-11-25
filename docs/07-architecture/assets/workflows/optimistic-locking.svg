@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="696" viewBox="0 0 1000 696" role="img" aria-label="Optimistic Locking + Append-Only"><title>Optimistic Locking + Append-Only</title><desc>Пример: два оператора читают decision_version = 1</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Optimistic Locking + Append-Only</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">Пример: два оператора читают decision_version = 1</text><g transform="translate(153.50,108) scale(1.5500)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 340.8)">
+<title>G</title>
+<!-- a&#45;&gt;cas -->
+<g id="edge1" class="edge">
+<title>a&#45;&gt;cas</title>
+<path fill="none" stroke="#a6b5c8" d="M158.4,-277.84C166.69,-268.1 176.25,-256.86 184.93,-246.65"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="186.98,-248.03 189.64,-241.11 183.24,-244.85 186.98,-248.03"/>
+</g>
+<!-- b&#45;&gt;cas -->
+<g id="edge2" class="edge">
+<title>b&#45;&gt;cas</title>
+<path fill="none" stroke="#a6b5c8" d="M264.31,-277.84C255.91,-268.1 246.22,-256.86 237.43,-246.65"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="239.07,-244.81 232.64,-241.11 235.36,-248.01 239.07,-244.81"/>
+</g>
+<!-- cas&#45;&gt;win -->
+<g id="edge3" class="edge">
+<title>cas&#45;&gt;win</title>
+<path fill="none" stroke="#a6b5c8" d="M182.16,-188.76C167.26,-175.73 148.99,-159.74 133.37,-146.07"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="134.63,-143.92 127.75,-141.15 131.4,-147.61 134.63,-143.92"/>
+<text text-anchor="middle" x="180.5" y="-162.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">winner</text>
+</g>
+<!-- cas&#45;&gt;lose -->
+<g id="edge4" class="edge">
+<title>cas&#45;&gt;lose</title>
+<path fill="none" stroke="#a6b5c8" d="M239.59,-188.76C254.35,-175.73 272.46,-159.74 287.94,-146.07"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="289.89,-147.62 293.51,-141.15 286.64,-143.95 289.89,-147.62"/>
+<text text-anchor="middle" x="309" y="-162.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">stale version</text>
+</g>
+<!-- win&#45;&gt;hist -->
+<g id="edge5" class="edge">
+<title>win&#45;&gt;hist</title>
+<path fill="none" stroke="#a6b5c8" d="M99,-88.84C99,-79.64 99,-69.1 99,-59.36"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="101.45,-59.11 99,-52.11 96.55,-59.11 101.45,-59.11"/>
+</g>
+<!-- a -->
+<g id="node1" class="node">
+<title>a</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M189.5,-330C189.5,-330 84.5,-330 84.5,-330 78.5,-330 72.5,-324 72.5,-318 72.5,-318 72.5,-290 72.5,-290 72.5,-284 78.5,-278 84.5,-278 84.5,-278 189.5,-278 189.5,-278 195.5,-278 201.5,-284 201.5,-290 201.5,-290 201.5,-318 201.5,-318 201.5,-324 195.5,-330 189.5,-330"/>
+<text text-anchor="middle" x="137" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Operator A</text>
+<text text-anchor="middle" x="137" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">K1 / version 1</text>
+</g>
+<!-- b -->
+<g id="node2" class="node">
+<title>b</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M338.5,-330C338.5,-330 233.5,-330 233.5,-330 227.5,-330 221.5,-324 221.5,-318 221.5,-318 221.5,-290 221.5,-290 221.5,-284 227.5,-278 233.5,-278 233.5,-278 338.5,-278 338.5,-278 344.5,-278 350.5,-284 350.5,-290 350.5,-290 350.5,-318 350.5,-318 350.5,-324 344.5,-330 338.5,-330"/>
+<text text-anchor="middle" x="286" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Operator B</text>
+<text text-anchor="middle" x="286" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">K2 / version 1</text>
+</g>
+<!-- cas -->
+<g id="node3" class="node">
+<title>cas</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M350.5,-241C350.5,-241 71.5,-241 71.5,-241 65.5,-241 59.5,-235 59.5,-229 59.5,-229 59.5,-201 59.5,-201 59.5,-195 65.5,-189 71.5,-189 71.5,-189 350.5,-189 350.5,-189 356.5,-189 362.5,-195 362.5,-201 362.5,-201 362.5,-229 362.5,-229 362.5,-235 356.5,-241 350.5,-241"/>
+<text text-anchor="middle" x="211" y="-220" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Atomic conditional UPDATE</text>
+<text text-anchor="middle" x="211" y="-203" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">WHERE decision_version = expected</text>
+</g>
+<!-- win -->
+<g id="node4" class="node">
+<title>win</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M186,-141C186,-141 12,-141 12,-141 6,-141 0,-135 0,-129 0,-129 0,-101 0,-101 0,-95 6,-89 12,-89 12,-89 186,-89 186,-89 192,-89 198,-95 198,-101 198,-101 198,-129 198,-129 198,-135 192,-141 186,-141"/>
+<text text-anchor="middle" x="99" y="-120" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Commit revision 2</text>
+<text text-anchor="middle" x="99" y="-103" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">update current pointer</text>
+</g>
+<!-- lose -->
+<g id="node5" class="node">
+<title>lose</title>
+<path fill="#182437" stroke="#ee9696" stroke-width="1.4" d="M413.5,-141C413.5,-141 230.5,-141 230.5,-141 224.5,-141 218.5,-135 218.5,-129 218.5,-129 218.5,-101 218.5,-101 218.5,-95 224.5,-89 230.5,-89 230.5,-89 413.5,-89 413.5,-89 419.5,-89 425.5,-95 425.5,-101 425.5,-101 425.5,-129 425.5,-129 425.5,-135 419.5,-141 413.5,-141"/>
+<text text-anchor="middle" x="322" y="-120" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">409 Conflict</text>
+<text text-anchor="middle" x="322" y="-103" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">rollback / preserve draft</text>
+</g>
+<!-- hist -->
+<g id="node6" class="node">
+<title>hist</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M177,-52C177,-52 21,-52 21,-52 15,-52 9,-46 9,-40 9,-40 9,-12 9,-12 9,-6 15,0 21,0 21,0 177,0 177,0 183,0 189,-6 189,-12 189,-12 189,-40 189,-40 189,-46 183,-52 177,-52"/>
+<text text-anchor="middle" x="99" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Revision 1 remains</text>
+<text text-anchor="middle" x="99" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Revision 2 is current</text>
+</g>
+</g>
+</g><text x="26" y="680" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

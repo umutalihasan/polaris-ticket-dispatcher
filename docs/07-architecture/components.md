@@ -39,3 +39,11 @@
 | POST /internal/v1/predict | subject, text; technical deadline and trace headers | 200, department, priority, nullable scores, bundle version | 422, 503, 500; частичный прогноз не выдаётся |
 
 Имена расширенных полей, способ передачи ключей, status lookup и схема ошибки подлежат уточнению в №8. Идентификатор оператора выводится из проверенной идентичности, не из произвольной строки клиента. Для приватного однопользовательского демо допустим явно обозначенный локальный actor; публичный запуск без аутентификации запрещён.
+
+## Визуальные материалы
+
+### Use-Case-Specific Ports + Unit of Work
+
+![Use-Case-Specific Ports + Unit of Work](assets/architecture/ports-uow.svg)
+
+[Открыть SVG](assets/architecture/ports-uow.svg)

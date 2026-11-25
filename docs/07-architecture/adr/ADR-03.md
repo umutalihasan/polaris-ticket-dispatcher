@@ -21,3 +21,17 @@
 QA-01, QA-05, FF-10.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Workflow-Oriented Resilient Pipeline
+
+![Workflow-Oriented Resilient Pipeline](../assets/architecture/workflow-pipeline.svg)
+
+[Открыть SVG](../assets/architecture/workflow-pipeline.svg)
+
+### Варианты координации запросов
+
+![Варианты координации запросов](../assets/swot/workflow-options.svg)
+
+[Открыть SVG](../assets/swot/workflow-options.svg)

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1125" height="788" viewBox="0 0 1125 788" role="img" aria-label="Resilient Workflow-Oriented FSD"><title>Resilient Workflow-Oriented FSD</title><desc>React + TypeScript strict / XState / TanStack Query</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6b5c8"/></marker></defs><rect width="100%" height="100%" rx="15" fill="#101827"/><text x="26" y="30" fill="#77a9e5" font-family="DejaVu Sans, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">POLARIS   /   PRACTICUM 07</text><text x="26" y="62" fill="#edf2f8" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" font-weight="700" text-anchor="start">Resilient Workflow-Oriented FSD</text><text x="26" y="87" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14" font-weight="400" text-anchor="start">React + TypeScript strict / XState / TanStack Query</text><g transform="translate(26.00,108) scale(1.2021)">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 518.8)">
+<title>G</title>
+<!-- app&#45;&gt;page -->
+<g id="edge1" class="edge">
+<title>app&#45;&gt;page</title>
+<path fill="none" stroke="#a6b5c8" d="M432,-455.84C432,-446.64 432,-436.1 432,-426.36"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="434.45,-426.11 432,-419.11 429.55,-426.11 434.45,-426.11"/>
+</g>
+<!-- page&#45;&gt;features -->
+<g id="edge2" class="edge">
+<title>page&#45;&gt;features</title>
+<path fill="none" stroke="#a6b5c8" d="M345.34,-366.95C307.57,-356.04 263.22,-343.22 224.69,-332.08"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="224.97,-329.61 217.57,-330.02 223.61,-334.32 224.97,-329.61"/>
+</g>
+<!-- page&#45;&gt;xs -->
+<g id="edge5" class="edge">
+<title>page&#45;&gt;xs</title>
+<path fill="none" stroke="#a6b5c8" d="M518.66,-366.95C556.43,-356.04 600.78,-343.22 639.31,-332.08"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="640.39,-334.32 646.43,-330.02 639.03,-329.61 640.39,-334.32"/>
+</g>
+<!-- features&#45;&gt;entities -->
+<g id="edge3" class="edge">
+<title>features&#45;&gt;entities</title>
+<path fill="none" stroke="#a6b5c8" d="M164.84,-277.84C178.42,-267.74 194.18,-256.02 208.3,-245.52"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="210.08,-247.25 214.23,-241.11 207.16,-243.32 210.08,-247.25"/>
+</g>
+<!-- features&#45;&gt;q -->
+<g id="edge6" class="edge">
+<title>features&#45;&gt;q</title>
+<path fill="none" stroke="#a6b5c8" d="M262.11,-304C272.01,-304 283.29,-304 294,-304"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="294.3,-306.45 301.3,-304 294.3,-301.55 294.3,-306.45"/>
+</g>
+<!-- entities&#45;&gt;shared -->
+<g id="edge4" class="edge">
+<title>entities&#45;&gt;shared</title>
+<path fill="none" stroke="#a6b5c8" d="M272.59,-188.84C282.19,-179.01 293.29,-167.65 303.33,-157.37"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="305.33,-158.83 308.47,-152.11 301.83,-155.4 305.33,-158.83"/>
+</g>
+<!-- shared&#45;&gt;api -->
+<g id="edge8" class="edge">
+<title>shared&#45;&gt;api</title>
+<path fill="none" stroke="#a6b5c8" d="M333,-99.76C333,-87.42 333,-72.42 333,-59.25"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="335.45,-59.15 333,-52.15 330.55,-59.15 335.45,-59.15"/>
+<text text-anchor="middle" x="347" y="-73.2" font-family="DejaVu Sans" font-size="11.00" fill="#a6b5c8">REST</text>
+</g>
+<!-- q&#45;&gt;shared -->
+<g id="edge7" class="edge">
+<title>q&#45;&gt;shared</title>
+<path fill="none" stroke="#a6b5c8" d="M424.83,-277.98C407.17,-244.42 378,-189 378,-189 378,-189 366.71,-173.44 355.43,-157.91"/>
+<polygon fill="#a6b5c8" stroke="#a6b5c8" points="357.4,-156.44 351.3,-152.22 353.43,-159.32 357.4,-156.44"/>
+</g>
+<!-- app -->
+<g id="node1" class="node">
+<title>app</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M561.5,-508C561.5,-508 302.5,-508 302.5,-508 296.5,-508 290.5,-502 290.5,-496 290.5,-496 290.5,-468 290.5,-468 290.5,-462 296.5,-456 302.5,-456 302.5,-456 561.5,-456 561.5,-456 567.5,-456 573.5,-462 573.5,-468 573.5,-468 573.5,-496 573.5,-496 573.5,-502 567.5,-508 561.5,-508"/>
+<text text-anchor="middle" x="432" y="-487" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">App</text>
+<text text-anchor="middle" x="432" y="-470" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Providers / router / error boundary</text>
+</g>
+<!-- page -->
+<g id="node2" class="node">
+<title>page</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M547.5,-419C547.5,-419 316.5,-419 316.5,-419 310.5,-419 304.5,-413 304.5,-407 304.5,-407 304.5,-379 304.5,-379 304.5,-373 310.5,-367 316.5,-367 316.5,-367 547.5,-367 547.5,-367 553.5,-367 559.5,-373 559.5,-379 559.5,-379 559.5,-407 559.5,-407 559.5,-413 553.5,-419 547.5,-419"/>
+<text text-anchor="middle" x="432" y="-398" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Pages / ticket workspace</text>
+<text text-anchor="middle" x="432" y="-381" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Parallel hierarchical statechart</text>
+</g>
+<!-- features -->
+<g id="node3" class="node">
+<title>features</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M250,-330C250,-330 12,-330 12,-330 6,-330 0,-324 0,-318 0,-318 0,-290 0,-290 0,-284 6,-278 12,-278 12,-278 250,-278 250,-278 256,-278 262,-284 262,-290 262,-290 262,-318 262,-318 262,-324 256,-330 250,-330"/>
+<text text-anchor="middle" x="131" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Features</text>
+<text text-anchor="middle" x="131" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Create / Predict / Save Decision</text>
+</g>
+<!-- entities -->
+<g id="node4" class="node">
+<title>entities</title>
+<path fill="#182437" stroke="#77a9e5" stroke-width="1.4" d="M356,-241C356,-241 140,-241 140,-241 134,-241 128,-235 128,-229 128,-229 128,-201 128,-201 128,-195 134,-189 140,-189 140,-189 356,-189 356,-189 362,-189 368,-195 368,-201 368,-201 368,-229 368,-229 368,-235 362,-241 356,-241"/>
+<text text-anchor="middle" x="248" y="-220" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Entities</text>
+<text text-anchor="middle" x="248" y="-203" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Ticket / Prediction / Decision</text>
+</g>
+<!-- shared -->
+<g id="node5" class="node">
+<title>shared</title>
+<path fill="#182437" stroke="#a6b5c8" stroke-width="1.4" d="M440,-152C440,-152 226,-152 226,-152 220,-152 214,-146 214,-140 214,-140 214,-112 214,-112 214,-106 220,-100 226,-100 226,-100 440,-100 440,-100 446,-100 452,-106 452,-112 452,-112 452,-140 452,-140 452,-146 446,-152 440,-152"/>
+<text text-anchor="middle" x="333" y="-131" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Shared</text>
+<text text-anchor="middle" x="333" y="-114" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Typed API / UI / config / i18n</text>
+</g>
+<!-- xs -->
+<g id="node6" class="node">
+<title>xs</title>
+<path fill="#182437" stroke="#b6a1eb" stroke-width="1.4" d="M859,-330C859,-330 607,-330 607,-330 601,-330 595,-324 595,-318 595,-318 595,-290 595,-290 595,-284 601,-278 607,-278 607,-278 859,-278 859,-278 865,-278 871,-284 871,-290 871,-290 871,-318 871,-318 871,-324 865,-330 859,-330"/>
+<text text-anchor="middle" x="733" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">XState</text>
+<text text-anchor="middle" x="733" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Workflow / draft / allowed actions</text>
+</g>
+<!-- q -->
+<g id="node7" class="node">
+<title>q</title>
+<path fill="#182437" stroke="#72c5a6" stroke-width="1.4" d="M562.5,-330C562.5,-330 313.5,-330 313.5,-330 307.5,-330 301.5,-324 301.5,-318 301.5,-318 301.5,-290 301.5,-290 301.5,-284 307.5,-278 313.5,-278 313.5,-278 562.5,-278 562.5,-278 568.5,-278 574.5,-284 574.5,-290 574.5,-290 574.5,-318 574.5,-318 574.5,-324 568.5,-330 562.5,-330"/>
+<text text-anchor="middle" x="438" y="-309" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">TanStack Query</text>
+<text text-anchor="middle" x="438" y="-292" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Server cache / mutation lifecycle</text>
+</g>
+<!-- api -->
+<g id="node8" class="node">
+<title>api</title>
+<path fill="#182437" stroke="#e0b777" stroke-width="1.4" d="M405,-52C405,-52 261,-52 261,-52 255,-52 249,-46 249,-40 249,-40 249,-12 249,-12 249,-6 255,0 261,0 261,0 405,0 405,0 411,0 417,-6 417,-12 417,-12 417,-40 417,-40 417,-46 411,-52 405,-52"/>
+<text text-anchor="middle" x="333" y="-31" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Core API</text>
+<text text-anchor="middle" x="333" y="-14" font-family="DejaVu Sans" font-size="15.00" fill="#edf2f8">Authoritative state</text>
+</g>
+</g>
+</g><text x="26" y="772" fill="#a6b5c8" font-family="DejaVu Sans, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="start">Проектная схема • не результат испытаний</text></svg>

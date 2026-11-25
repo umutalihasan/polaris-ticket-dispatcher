@@ -21,3 +21,23 @@ Workflow FSD без расширенной recovery, другие state stores.
 QA-12, FF-06; UI tests.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Resilient Workflow-Oriented FSD
+
+![Resilient Workflow-Oriented FSD](../assets/architecture/frontend-fsd.svg)
+
+[Открыть SVG](../assets/architecture/frontend-fsd.svg)
+
+### Parallel Hierarchical Statechart
+
+![Parallel Hierarchical Statechart](../assets/architecture/frontend-statechart.svg)
+
+[Открыть SVG](../assets/architecture/frontend-statechart.svg)
+
+### Варианты frontend architecture
+
+![Варианты frontend architecture](../assets/swot/frontend-options.svg)
+
+[Открыть SVG](../assets/swot/frontend-options.svg)

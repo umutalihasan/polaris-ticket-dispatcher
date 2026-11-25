@@ -21,3 +21,29 @@ Manual only, backoff only, deferred retries.
 QA-03, FF-11.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Transaction-Aware Adaptive Retry
+
+![Transaction-Aware Adaptive Retry](../assets/workflows/retry-policy.svg)
+
+[Открыть SVG](../assets/workflows/retry-policy.svg)
+
+### Варианты retry architecture
+
+![Варианты retry architecture](../assets/swot/retry-options.svg)
+
+[Открыть SVG](../assets/swot/retry-options.svg)
+
+### Unknown Outcome Reconciliation
+
+![Unknown Outcome Reconciliation](../assets/workflows/unknown-outcome.svg)
+
+[Открыть SVG](../assets/workflows/unknown-outcome.svg)
+
+### Retry amplification / snapshot
+
+![Retry amplification / snapshot](../assets/quality-review/retry-amplification.svg)
+
+[Открыть SVG](../assets/quality-review/retry-amplification.svg)

@@ -21,3 +21,17 @@ FastAPI, async I/O, blocking compute вне event loop, явная capacity.
 QA-05–06, FF-16.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Resilient Hybrid ASGI
+
+![Resilient Hybrid ASGI](../assets/architecture/backend-asgi.svg)
+
+[Открыть SVG](../assets/architecture/backend-asgi.svg)
+
+### Варианты ASGI backend
+
+![Варианты ASGI backend](../assets/swot/backend-options.svg)
+
+[Открыть SVG](../assets/swot/backend-options.svg)

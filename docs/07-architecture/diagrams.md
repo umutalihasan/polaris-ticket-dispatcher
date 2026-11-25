@@ -4,6 +4,18 @@
 
 ## Контейнеры и эксплуатационные границы
 
+![Hybrid Architecture](assets/architecture/system-overview.svg)
+
+[Открыть SVG](assets/architecture/system-overview.svg)
+
+![Multi-Layered Recovery-Oriented Resilience](assets/architecture/resilience-system.svg)
+
+[Открыть SVG](assets/architecture/resilience-system.svg)
+
+![Физическое размещение](assets/architecture/deployment.svg)
+
+[Открыть SVG](assets/architecture/deployment.svg)
+
 ```mermaid
 flowchart TB
     O[Оператор] <-->|Интерфейс| UI[React SPA / XState / Query]
@@ -24,6 +36,10 @@ Core, PostgreSQL и ML могут размещаться на одном хос�
 
 ## Границы зависимостей Core (исходный код)
 
+![Hexagonal + Vertical Slice](assets/architecture/hexagonal-vertical-slice.svg)
+
+[Открыть SVG](assets/architecture/hexagonal-vertical-slice.svg)
+
 ```mermaid
 flowchart TD
     BOOT[Composition root] --> API[HTTP inbound adapters]
@@ -38,6 +54,10 @@ flowchart TD
 Стрелки означают импорт или зависимость от контракта, не порядок исполнения. Runtime-вызов через порт направляется к адаптеру. Domain не импортирует инфраструктуру. Допускаются общие нейтральные типы и публичные контракты; прямой импорт внутренних модулей другого slice запрещён.
 
 ## Успешный сквозной сценарий
+
+![Успешный сквозной сценарий](assets/workflows/success-sequence.svg)
+
+[Открыть SVG](assets/workflows/success-sequence.svg)
 
 ```mermaid
 sequenceDiagram
@@ -72,6 +92,10 @@ sequenceDiagram
 
 ## Отказ модели
 
+![Отказ модели / ручная обработка](assets/workflows/failure-sequence.svg)
+
+[Открыть SVG](assets/workflows/failure-sequence.svg)
+
 ```mermaid
 sequenceDiagram
     participant UI as Operator UI
@@ -94,6 +118,10 @@ sequenceDiagram
 
 ## ML: логическая схема
 
+![Versioned Hexagonal Inference Graph](assets/architecture/ml-graph.svg)
+
+[Открыть SVG](assets/architecture/ml-graph.svg)
+
 ```mermaid
 flowchart TD
     A[ML API / validation] --> B[Admission / compute limits]
@@ -112,6 +140,14 @@ flowchart TD
 Два независимых классификатора; отдельные обученные TF-IDF. Последовательное выполнение по умолчанию, параллельное только после измерения. Нет обучения во время обработки запросов.
 
 ## Логическая модель хранения
+
+![Transactional CQRS + Versioned History](assets/architecture/database-cqrs.svg)
+
+[Открыть SVG](assets/architecture/database-cqrs.svg)
+
+![Логическая ER-модель](assets/architecture/database-er.svg)
+
+[Открыть SVG](assets/architecture/database-er.svg)
 
 ```mermaid
 erDiagram
@@ -158,6 +194,18 @@ erDiagram
 Типы условные. В №8 определить физические типы, timestamps, fingerprints, ключи идемпотентности и область уникальности. Текущий указатель допускает NULL и должен ссылаться на ревизию той же заявки и версии. Бизнес-история неизменяема для runtime-ролей. Операции изменяемы только через допустимые переходы. Составные FK и ограничения предотвращают ссылки на чужую заявку.
 
 ## Состояние операции
+
+![Workflow-Oriented Resilient Pipeline](assets/architecture/workflow-pipeline.svg)
+
+[Открыть SVG](assets/architecture/workflow-pipeline.svg)
+
+![Parallel Hierarchical Statechart](assets/architecture/frontend-statechart.svg)
+
+[Открыть SVG](assets/architecture/frontend-statechart.svg)
+
+![Durable Operation State](assets/workflows/operation-state.svg)
+
+[Открыть SVG](assets/workflows/operation-state.svg)
 
 ```mermaid
 stateDiagram-v2

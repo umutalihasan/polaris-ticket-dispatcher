@@ -21,3 +21,29 @@ Local logs only, обязательный full stack.
 QA-13, FF-17.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Progressive OpenTelemetry-Native Observability
+
+![Progressive OpenTelemetry-Native Observability](../assets/architecture/observability.svg)
+
+[Открыть SVG](../assets/architecture/observability.svg)
+
+### Варианты observability architecture
+
+![Варианты observability architecture](../assets/swot/observability-options.svg)
+
+[Открыть SVG](../assets/swot/observability-options.svg)
+
+### Матрица observability architecture
+
+![Матрица observability architecture](../assets/decision-matrices/observability-matrix.svg)
+
+[Открыть SVG](../assets/decision-matrices/observability-matrix.svg)
+
+### Deployment profiles
+
+![Deployment profiles](../assets/architecture/monitoring-profiles.svg)
+
+[Открыть SVG](../assets/architecture/monitoring-profiles.svg)

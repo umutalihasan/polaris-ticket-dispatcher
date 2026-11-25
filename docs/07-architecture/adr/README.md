@@ -17,3 +17,7 @@
 | [ADR-11](ADR-11.md) | Transaction-Aware Adaptive Retry | Принято, проверка впереди |
 | [ADR-12](ADR-12.md) | Progressive OpenTelemetry-Native Observability | Принято, проверка впереди |
 | [ADR-13](ADR-13.md) | Multi-Layered Backup & Recovery | Принято, проверка впереди |
+
+## Визуальные сравнения
+
+[Все альтернативы и SWOT](../alternatives.md) · [Индекс SVG](../visual-index.md)

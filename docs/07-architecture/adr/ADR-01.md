@@ -21,3 +21,17 @@
 QA-01, FF-03, FF-04; согласование гибрида с преподавателем открыто.
 
 См. [техническую архитектуру](../design.md), [надёжность](../resilience.md) и [план качества](../quality-review.md).
+
+## Визуальные материалы
+
+### Hybrid Architecture
+
+![Hybrid Architecture](../assets/architecture/system-overview.svg)
+
+[Открыть SVG](../assets/architecture/system-overview.svg)
+
+### Варианты системной архитектуры
+
+![Варианты системной архитектуры](../assets/swot/system-options.svg)
+
+[Открыть SVG](../assets/swot/system-options.svg)
