@@ -1,0 +1,99 @@
+{
+  "rows": 23994,
+  "columns": 15,
+  "sha256": "540b4badc75fefc9b7dbf67014187e489d0bfda9c55daa69931087ab0b0567f7",
+  "schema": {
+    "ticket_id": "str",
+    "created_at": "str",
+    "channel": "str",
+    "plan": "str",
+    "user_role": "str",
+    "reported_category": "str",
+    "topic": "str",
+    "type": "str",
+    "priority": "str",
+    "routing": "str",
+    "sentiment": "str",
+    "event_id": "str",
+    "event_type": "str",
+    "subject": "str",
+    "body": "str"
+  },
+  "blank": {
+    "ticket_id": 0,
+    "created_at": 0,
+    "channel": 0,
+    "plan": 0,
+    "user_role": 0,
+    "reported_category": 0,
+    "topic": 0,
+    "type": 0,
+    "priority": 0,
+    "routing": 0,
+    "sentiment": 0,
+    "event_id": 17994,
+    "event_type": 17994,
+    "subject": 10764,
+    "body": 0
+  },
+  "duplicate_id_extra": 0,
+  "duplicate_rows_extra": 0,
+  "duplicate_input_extra": 1781,
+  "duplicate_body_extra": 1841,
+  "duplicate_body_groups": 500,
+  "conflicting_body_groups": 0,
+  "conflicting_body_rows": 0,
+  "short_body_lt_10_chars": 0,
+  "min_body_chars": 23,
+  "invalid_priority": 0,
+  "invalid_route": 0,
+  "invalid_date": 0,
+  "event_inconsistent": 0,
+  "date_min": "2024-01-01T00:20:58",
+  "date_max": "2026-06-30T23:37:30",
+  "subject_missing_by_channel": {
+    "chat": 8403,
+    "email": 0,
+    "in_app": 2361
+  },
+  "channel_counts": {
+    "email": 11964,
+    "chat": 8404,
+    "in_app": 3626
+  },
+  "raw_priority": {
+    "low": 14116,
+    "medium": 5935,
+    "high": 3051,
+    "critical": 892
+  },
+  "raw_route": {
+    "kb_autoresolve": 14089,
+    "engineering": 7645,
+    "sales_success": 1924,
+    "retention": 259,
+    "security_incident": 77
+  },
+  "clean_rows": 22153,
+  "removed_rows": 1841,
+  "removed_by_priority": {
+    "low": 1686,
+    "medium": 134,
+    "high": 15,
+    "critical": 6
+  },
+  "clean_priority": {
+    "low": 12430,
+    "medium": 5801,
+    "high": 3036,
+    "critical": 886
+  },
+  "clean_route": {
+    "kb_autoresolve": 12498,
+    "engineering": 7480,
+    "sales_success": 1841,
+    "retention": 257,
+    "security_incident": 77
+  },
+  "clean_blank_subject": 8968
+}

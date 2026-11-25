@@ -1,0 +1,84 @@
+{
+  "seed": 42,
+  "method": "event groups + joint stratification of singletons",
+  "group_search_trials": 12000,
+  "minimum_expected_critical": {
+    "validation": 100,
+    "test": 60
+  },
+  "group_balance_score": 115.19105679642851,
+  "sizes": {
+    "train": 16153,
+    "validation": 4000,
+    "test": 2000
+  },
+  "versions": {
+    "python": "3.15.2",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "classes": {
+    "train": {
+      "department": {
+        "kb_autoresolve": 9102,
+        "engineering": 5425,
+        "sales_success": 1376,
+        "retention": 192,
+        "security_incident": 58
+      },
+      "priority": {
+        "low": 8977,
+        "medium": 4402,
+        "high": 2214,
+        "critical": 560
+      },
+      "event_groups": 8
+    },
+    "validation": {
+      "department": {
+        "kb_autoresolve": 2216,
+        "engineering": 1418,
+        "sales_success": 310,
+        "retention": 43,
+        "security_incident": 13
+      },
+      "priority": {
+        "low": 2236,
+        "medium": 963,
+        "high": 587,
+        "critical": 214
+      },
+      "event_groups": 3
+    },
+    "test": {
+      "department": {
+        "kb_autoresolve": 1180,
+        "engineering": 637,
+        "sales_success": 155,
+        "retention": 22,
+        "security_incident": 6
+      },
+      "priority": {
+        "low": 1217,
+        "medium": 436,
+        "high": 235,
+        "critical": 112
+      },
+      "event_groups": 2
+    }
+  },
+  "checks": {
+    "id_overlap": 0,
+    "normalized_body_overlap": 0,
+    "normalized_input_overlap": 0,
+    "event_overlap": 0,
+    "all_classes_present": true
+  },
+  "sha256": {
+    "train": "5961d63c3b532e8a28c0748a8def9b3f03d9cc7349435c0750ba9da44a639e8d",
+    "validation": "2c44d23ba97bd6f9d64faba81c92ce4b4116503c10be1c234266c8f8f146dfcd",
+    "test": "47ef7c57d392f37fcd18e023ea0066bc8f2c088c6b7e6241db8ba7884e69be69"
+  }
+}

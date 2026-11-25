@@ -1,0 +1,73 @@
+{
+  "rows": 20153,
+  "department": {
+    "kb_autoresolve": 11318,
+    "engineering": 6843,
+    "sales_success": 1686,
+    "retention": 235,
+    "security_incident": 71
+  },
+  "priority": {
+    "low": 11213,
+    "medium": 5365,
+    "high": 2801,
+    "critical": 774
+  },
+  "priority_by_department": {
+    "kb_autoresolve": {
+      "low": 8191,
+      "medium": 3127,
+      "high": 0,
+      "critical": 0
+    },
+    "engineering": {
+      "low": 1914,
+      "medium": 2238,
+      "high": 1988,
+      "critical": 703
+    },
+    "sales_success": {
+      "low": 1108,
+      "medium": 0,
+      "high": 578,
+      "critical": 0
+    },
+    "retention": {
+      "low": 0,
+      "medium": 0,
+      "high": 235,
+      "critical": 0
+    },
+    "security_incident": {
+      "low": 0,
+      "medium": 0,
+      "high": 0,
+      "critical": 71
+    }
+  },
+  "length_median": {
+    "low": 202.0,
+    "medium": 196.0,
+    "high": 199.0,
+    "critical": 193.0
+  },
+  "length_min": 23,
+  "length_max": 1774,
+  "critical_word_document_frequency": {
+    "dashboards": 655,
+    "completely": 596,
+    "blocking": 556,
+    "metrics": 547,
+    "blank": 428,
+    "data": 417,
+    "reporting": 283,
+    "team": 281,
+    "fixed": 279,
+    "need": 275,
+    "polaris": 251,
+    "going": 234
+  },
+  "blank_subject": 8194,
+  "blank_text": 0,
+  "duplicate_body": 0
+}
