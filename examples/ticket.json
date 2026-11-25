@@ -1,0 +1,7 @@
+{
+  "id": "example-001",
+  "subject": "Unexpected subscription charge",
+  "text": "Our account was charged twice this month. Please check the invoice.",
+  "department": "sales_success",
+  "priority": "high"
+}
