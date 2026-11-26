@@ -1,5 +1,11 @@
 # Проверка версии 0.1
 
+<!-- POLARIS-9.6-IMP:BEGIN -->
+
+**9.6.IMP (актуальный план и состояние).** 9.6.IMP: synthetic tests и локальная проверка разделены. [V01-V18](09-ml-prototype/verification-9.6.md). Не заявлять новые результаты до локального запуска.
+
+<!-- POLARIS-9.6-IMP:END -->
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог 8R.8](08-api-storage-ui/dual-profile/closure-8R8.md). Исторические результаты ниже сохранены.
@@ -58,3 +64,17 @@
 
 Локально сообщены 97 passed, 17 subtests passed, 8.92 s и pip check OK до последнего обновления; повторный запуск необходим. SQL smoke не подтверждает конкурентные транзакции и полноценный API. [Отчёт](08-api-storage-ui/review/final-review-8.10.2.md) · [Доказательства](08-api-storage-ui/review/local-evidence-8.10.2.json).
 <!-- POLARIS-08-10-2-evidence:END -->
+
+<!-- 96-closure-start -->
+
+## ?????? ????? 9.6.IMP
+
+??????? ???????????? ? ????????? ???????? ?????????.
+????????? ????: 9.7 Controlled Optimization.
+
+?????????? ? ??????????? ????????? ?
+`docs/09-ml-prototype/verification-9.6.md`.
+
+????????????? ????? ??????? ??? ?? ????????.
+
+<!-- 96-closure-end -->

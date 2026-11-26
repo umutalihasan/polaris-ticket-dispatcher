@@ -1,5 +1,11 @@
 # Интеллектуальный диспетчер заявок
 
+<!-- POLARIS-9.6-IMP:BEGIN -->
+
+**9.6.IMP (актуальный план и состояние).** 48 решений 9.1R-9.6 согласованы. Пакет 9.6.IMP добавляет шесть baseline runner fit и evaluation; локальные измерения ещё не подтверждены. [Контракт](docs/09-ml-prototype/baseline-contract-9.6.md), [реестр](docs/09-ml-prototype/decision-register-9.6.md). Оптимизация 9.7 после измерений.
+
+<!-- POLARIS-9.6-IMP:END -->
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13.
@@ -19,7 +25,7 @@
 | Преподаватель | Понятова Анастасия Романовна |
 | Предметная область | Поддержка SaaS-платформы: технические проблемы, платежи, подписки, безопасность |
 | Версия | 0.4 - Dual-profile design и первый ML baseline (№1-9.5R) |
-| Текущая задача | Практикум №9.6: priority, ticket type, conditional urgency |
+| Текущая задача | №9.6.IMP: локальная проверка и шесть baseline fit |
 
 ## О проекте
 
@@ -161,3 +167,17 @@ python -m pytest -q
 
 [Итоговый контроль](docs/08-api-storage-ui/review/final-review-8.10.2.md) · [Локальные доказательства](docs/08-api-storage-ui/review/local-evidence-8.10.2.json) · [Обоснования ADR](docs/08-api-storage-ui/review/adr-rationale-8.10.2.md) · [Форма независимого рецензента](docs/08-api-storage-ui/review/peer-review-form.md).
 <!-- POLARIS-08-10-2-links:END -->
+
+<!-- 96-closure-start -->
+
+## ?????? ????? 9.6.IMP
+
+??????? ???????????? ? ????????? ???????? ?????????.
+????????? ????: 9.7 Controlled Optimization.
+
+?????????? ? ??????????? ????????? ?
+`docs/09-ml-prototype/verification-9.6.md`.
+
+????????????? ????? ??????? ??? ?? ????????.
+
+<!-- 96-closure-end -->

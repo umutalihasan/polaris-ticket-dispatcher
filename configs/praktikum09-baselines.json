@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "preprocessing": "text-join-v1",
+  "features": [
+    "subject",
+    "text"
+  ],
+  "seed": 42,
+  "max_iter": 500,
+  "threads": 1,
+  "candidates": [
+    "P01",
+    "P02",
+    "T01",
+    "T02",
+    "U01",
+    "U02"
+  ],
+  "reference_runs": {
+    "frequency": "runs/p09-frequency-20261126T091341Z-45852df7",
+    "department": "runs/p09-department-20261126T091344Z-872dfc04",
+    "endava": "data/external/endava-real/runs/e09-20261126T091357Z-3c14fabf"
+  },
+  "development_sha256": {
+    "polaris-support-v1": {
+      "train": "5961d63c3b532e8a28c0748a8def9b3f03d9cc7349435c0750ba9da44a639e8d",
+      "validation": "2c44d23ba97bd6f9d64faba81c92ce4b4116503c10be1c234266c8f8f146dfcd"
+    },
+    "endava-native-v1": {
+      "train": "4f493b1f2d95b5420fc14d72b463a2ff3bef3c780adfe812fba89248991357d9",
+      "validation": "b3d2dd6241444effbc1fd2ea062829ad4296a74a9ca9646f6dd84c0e3645b054"
+    }
+  }
+}

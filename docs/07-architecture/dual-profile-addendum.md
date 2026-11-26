@@ -1,5 +1,11 @@
 # 7R: двухпрофильная архитектура
 
+<!-- POLARIS-9.6-IMP:BEGIN -->
+
+**9.6.IMP (актуальный план и состояние).** Офлайн ML: [48 решений](../09-ml-prototype/decision-register-9.6.md). Hard gate и отдельные pipeline сохранены; runtime не реализуется в 9.6.IMP.
+
+<!-- POLARIS-9.6-IMP:END -->
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** Статус: целевая архитектура и контракты приняты, runtime implementation предстоит в №10. [Локальная проверка 8R.8](../08-api-storage-ui/dual-profile/closure-8R8.md).

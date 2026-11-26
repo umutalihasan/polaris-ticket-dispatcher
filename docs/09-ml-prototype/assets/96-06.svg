@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340" role="img">
+<title>Baseline experiment graph</title>
+<rect width="760" height="340" rx="12" fill="#F3F2EF"/>
+<text x="32" y="38" font-family="sans-serif" font-size="22" font-weight="bold" fill="#16243B">Baseline experiment graph</text>
+<rect x="32" y="60" width="696" height="46" rx="6" fill="#16243B"/>
+<text x="380" y="89" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#FFFFFF">P01/P02; T01/T02; U01/U02</text>
+<path d="M380 106V125" stroke="#674A9A" stroke-width="2"/>
+<rect x="32" y="125" width="696" height="46" rx="6" fill="#16243B"/>
+<text x="380" y="154" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#FFFFFF">Verified historical predictions</text>
+<path d="M380 171V190" stroke="#674A9A" stroke-width="2"/>
+<rect x="32" y="190" width="696" height="46" rx="6" fill="#16243B"/>
+<text x="380" y="219" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#FFFFFF">5 chains / 14 joints</text>
+<path d="M380 236V255" stroke="#674A9A" stroke-width="2"/>
+<rect x="32" y="255" width="696" height="46" rx="6" fill="#16243B"/>
+<text x="380" y="284" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#FFFFFF">No selection</text>
+</svg>

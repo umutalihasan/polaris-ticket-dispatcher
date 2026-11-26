@@ -1,5 +1,11 @@
 # Endava-real: независимый контур данных и runtime профиль
 
+<!-- POLARIS-9.6-IMP:BEGIN -->
+
+**9.6.IMP (актуальный план и состояние).** В 9.6.IMP добавлены runner Type и conditional urgency, два веса на задачу. Oracle 2763; predicted gate на всех 9704. Метрики ещё не измерены. [Контракт](../baseline-contract-9.6.md).
+
+<!-- POLARIS-9.6-IMP:END -->
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** Актуальная цель: полноценный второй workspace в общем runtime, а не research-only. 9.6: ticket_type standard/balanced, conditional urgency standard/balanced и predicted-gate evaluation; 9.7-9.12: selection и bundle. Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог](../../08-api-storage-ui/dual-profile/closure-8R8.md).
@@ -39,3 +45,17 @@ python -m scripts.audit_endava_real --run-id <ID_из_вывода>
 ## Контрольный запуск
 
 reference-evidence.json содержит фактические агрегаты предоставленного CSV, разбиение, результаты и аудит в изолированной среде Linux (Python 3.13.5, sklearn 1.8.0). Category: macro F1 0.082490 / 0.465827 / 0.520844; weighted F1 0.579060 / 0.852025 / 0.824190. Это не результаты локальной Windows-среды пользователя. Локальные метрики и exact replay подтверждены 26.11.2026.
+
+<!-- 96-closure-start -->
+
+## ?????? ????? 9.6.IMP
+
+??????? ???????????? ? ????????? ???????? ?????????.
+????????? ????: 9.7 Controlled Optimization.
+
+?????????? ? ??????????? ????????? ?
+`docs/09-ml-prototype/verification-9.6.md`.
+
+????????????? ????? ??????? ??? ?? ????????.
+
+<!-- 96-closure-end -->

@@ -1,5 +1,11 @@
 # Источник данных
 
+<!-- POLARIS-9.6-IMP:BEGIN -->
+
+**9.6.IMP (актуальный план и состояние).** 9.6.IMP использует только четыре pinned development CSV. Не запускать подготовку, не читать или хешировать закрытые split. [Контракт](../docs/09-ml-prototype/baseline-contract-9.6.md).
+
+<!-- POLARIS-9.6-IMP:END -->
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** Два независимых frozen split: Polaris 16153/4000/2000 и Endava 33995/9704/4850 (размеры final из исторических метаданных). Endava category train eligible 33986; 9 редких записей остаются в train для других задач. Не запускать повторную подготовку. Только train/validation в development, оба final закрыты до №13; не читать и не хешировать. CSV, runs, joblib вне Git. Runtime tickets создаются независимо от training records. [Endava](../docs/09-ml-prototype/endava-real/README.md).
