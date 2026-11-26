@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** 9.6.IMP использует только четыре pinned development CSV. Не запускать подготовку, не читать или хешировать закрытые split. [Контракт](../docs/09-ml-prototype/baseline-contract-9.6.md).
+**9.6.IMP (актуальный статус).** 9.6.IMP использует только четыре pinned development CSV. Не запускать подготовку, не читать или хешировать закрытые split. [Контракт](../docs/09-ml-prototype/baseline-contract-9.6.md). [Локальная проверка](../docs/09-ml-prototype/verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** Два независимых frozen split: Polaris 16153/4000/2000 и Endava 33995/9704/4850 (размеры final из исторических метаданных). Endava category train eligible 33986; 9 редких записей остаются в train для других задач. Не запускать повторную подготовку. Только train/validation в development, оба final закрыты до №13; не читать и не хешировать. CSV, runs, joblib вне Git. Runtime tickets создаются независимо от training records. [Endava](../docs/09-ml-prototype/endava-real/README.md).
+**История 8R.8 (26.11.2026, до 9.6.IMP).** Два независимых frozen split: Polaris 16153/4000/2000 и Endava 33995/9704/4850 (размеры final из исторических метаданных). Endava category train eligible 33986; 9 редких записей остаются в train для других задач. Не запускать повторную подготовку. Только train/validation в development, оба final закрыты до №13; не читать и не хешировать. CSV, runs, joblib вне Git. Runtime tickets создаются независимо от training records. [Endava](../docs/09-ml-prototype/endava-real/README.md).
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 
@@ -20,7 +20,9 @@ V. Marinovich, *Polaris Support Tickets - Synthetic Dataset (v2)*, 2026.
 
 По карточке: 23 994 строки, 15 полей, английский язык, имитация работы вымышленного сервиса. Разметка синтетическая, не исторические решения реальных операторов. Набор включает несколько каналов, не только email. Пригодность для курса: выбираем весь набор как источник кандидатов и после проверки оставляем не менее 12 000 пригодных записей, если это возможно.
 
-## Получение файла (PowerShell)
+## Историческое получение файла (PowerShell, №5)
+
+Не выполнять команды подготовки и полного хеширования на текущем этапе 9.7. Использовать только зафиксированные development split.
 
 Из корня репозитория:
 

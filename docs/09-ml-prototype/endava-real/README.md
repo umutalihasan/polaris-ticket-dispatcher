@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** В 9.6.IMP добавлены runner Type и conditional urgency, два веса на задачу. Oracle 2763; predicted gate на всех 9704. Метрики ещё не измерены. [Контракт](../baseline-contract-9.6.md).
+**9.6.IMP (актуальный статус).** T01/T02 и U01/U02 выполнены; oracle 2763, predicted gate 9704. [Контракт](../baseline-contract-9.6.md). [Локальная проверка](../verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** Актуальная цель: полноценный второй workspace в общем runtime, а не research-only. 9.6: ticket_type standard/balanced, conditional urgency standard/balanced и predicted-gate evaluation; 9.7-9.12: selection и bundle. Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог](../../08-api-storage-ui/dual-profile/closure-8R8.md).
+**История 8R.8 (26.11.2026, до 9.6.IMP).** Актуальная цель: полноценный второй workspace в общем runtime, а не research-only. 9.6: ticket_type standard/balanced, conditional urgency standard/balanced и predicted-gate evaluation; 9.7-9.12: selection и bundle. Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог](../../08-api-storage-ui/dual-profile/closure-8R8.md).
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 
@@ -28,7 +28,7 @@
 - Отдельный аудит: повтор balanced, train-only vocabulary, две перестановки меток, word cosine ближайших соседей. Это не полноценная проверка семантических шаблонов. Выбор окончательной модели отложен.
 - В 9.5R runtime не изменялся. В 8R.8 приняты v2 API, целевая SQL схема и UI для обоих профилей; реализация №10. Основная таксономия Polaris не меняется. Не читаем Polaris raw/train/validation/holdout. Endava test создается при разбиении; последующие скрипты читают только train/validation и метаданные.
 
-## Запуск из корня
+## Исторический запуск 9.5R из корня
 
 ```powershell
 python -m pytest tests/test_endava_real.py -v
@@ -36,11 +36,11 @@ python -m scripts.run_endava_real
 python -m scripts.audit_endava_real --run-id <ID_из_вывода>
 ```
 
-Подготовка отказывается перезаписывать существующий prepared. Каждый запуск создает новый каталог. CSV и runs исключены из Git локальным .gitignore. Архив не копируется в репозиторий. В Git следует хранить код, конфигурацию и обезличенные агрегаты, а не исходные тексты. Не добавлять автоматически predictions и ID ошибок. Модели пока не сериализуются. Исторические результаты 9.4/9.5 сохранены; общий ML core refactored в 8R.8, exact replay подтверждён.
+Подготовка отказывается перезаписывать существующий prepared. Каждый запуск создает новый каталог. CSV и runs исключены из Git локальным .gitignore. Архив не копируется в репозиторий. В Git следует хранить код, конфигурацию и обезличенные агрегаты, а не исходные тексты. Не добавлять автоматически predictions и ID ошибок. В 9.5R модели не сериализовались; в 9.6.IMP сохранены локальные baseline candidates, не bundles для deployment. Исторические результаты 9.4/9.5 сохранены; общий ML core refactored в 8R.8, exact replay подтверждён.
 
 ## Следующий этап
 
-Проверить реальные локальные метрики и аудит, затем 9.6: conditional urgency text/balanced. Результаты разных таксономий нельзя считать сопоставимыми напрямую. Согласованы v1 Polaris и v2 dual-profile; runtime интеграция №10.
+9.6.IMP завершён. Следующий этап: согласование контролируемой оптимизации 9.7, прежде всего category и conditional urgency. Результаты разных таксономий нельзя считать сопоставимыми напрямую. Согласованы v1 Polaris и v2 dual-profile; runtime интеграция №10.
 
 ## Контрольный запуск
 
@@ -48,14 +48,10 @@ reference-evidence.json содержит фактические агрегаты
 
 <!-- 96-closure-start -->
 
-## ?????? ????? 9.6.IMP
+## Статус этапа 9.6.IMP
 
-??????? ???????????? ? ????????? ???????? ?????????.
-????????? ????: 9.7 Controlled Optimization.
+Базовые эксперименты и локальная проверка завершены: 15 методов для пяти задач, 5 conditional chains, 14 joint evaluations. Следующий этап: 9.7 Controlled Optimization.
 
-?????????? ? ??????????? ????????? ?
-`docs/09-ml-prototype/verification-9.6.md`.
-
-????????????? ????? ??????? ??? ?? ????????.
+[Результаты и ограничения](../verification-9.6.md). Окончательный выбор моделей, итоговые bundles, runtime и финальная оценка ещё не выполнены.
 
 <!-- 96-closure-end -->

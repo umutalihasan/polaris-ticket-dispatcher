@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** ML baseline согласован в 48 решениях, без изменения архитектуры runtime. [Реестр](../09-ml-prototype/decision-register-9.6.md).
+**9.6.IMP (актуальный статус).** ML baseline согласован в 48 решениях, без изменения архитектуры runtime. [Реестр](../09-ml-prototype/decision-register-9.6.md). [Локальная проверка](../09-ml-prototype/verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13. [7R: актуальные AR01..12](dual-profile-addendum.md). Предыдущие схемы описывают исходный Polaris baseline; ADR-08 расширен для двух типизированных графов.
+**История 8R.8 (26.11.2026, до 9.6.IMP).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13. [7R: актуальные AR01..12](dual-profile-addendum.md). Предыдущие схемы описывают исходный Polaris baseline; ADR-08 расширен для двух типизированных графов.
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 

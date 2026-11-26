@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** Актуальный [контракт 9.6.IMP](baseline-contract-9.6.md) и [48 решений](decision-register-9.6.md) имеют приоритет над историческими планами ниже. Два профиля, независимые pipeline, только шесть новых fit; feature optimization отложена.
+**9.6.IMP (актуальный статус).** [Контракт 9.6.IMP](baseline-contract-9.6.md) и [48 решений](decision-register-9.6.md) имеют приоритет над историческим протоколом ниже. Шесть новых fit завершены; feature optimization не начиналась. [Локальная проверка](verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** Исходный обязательный протокол №9 Polaris сохранён. Теперь оба профиля развиваются параллельно: 2 + 3 задачи, общие classifiers.py/classification_metrics.py/profiles.py; независимые split и metrics. Endava oracle urgency и predicted gate отдельно; никакого mapping к critical. Group robustness и normalized partial weighting в 9.7. [Endava](endava-real/README.md), [8R.8](../08-api-storage-ui/dual-profile/README.md).
+**История 8R.8 (26.11.2026, до 9.6.IMP).** Исходный обязательный протокол №9 Polaris сохранён. Теперь оба профиля развиваются параллельно: 2 + 3 задачи, общие classifiers.py/classification_metrics.py/profiles.py; независимые split и metrics. Endava oracle urgency и predicted gate отдельно; никакого mapping к critical. Group robustness и normalized partial weighting в 9.7. [Endava](endava-real/README.md), [8R.8](../08-api-storage-ui/dual-profile/README.md).
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 

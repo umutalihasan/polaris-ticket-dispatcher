@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** 9.6.IMP: MA01-MA09, PP01-PP08, FE01-FE09, FB01-FB06, RC01-RC07, PU01-PU09. [Реестр](09-ml-prototype/decision-register-9.6.md), [verification V01-V18](09-ml-prototype/verification-9.6.md).
+**9.6.IMP (актуальный статус).** 9.6.IMP: MA01-MA09, PP01-PP08, FE01-FE09, FB01-FB06, RC01-RC07, PU01-PU09. [Реестр](09-ml-prototype/decision-register-9.6.md), [verification V01-V18](09-ml-prototype/verification-9.6.md). [Локальная проверка](09-ml-prototype/verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** Актуальная трассировка: [AR01..12](07-architecture/dual-profile-addendum.md), [DP-CT01..20](08-api-storage-ui/dual-profile/README.md), [68 ADR impact](08-api-storage-ui/dual-profile/adr-impact.md), [AF/CF/EF/DP verification](08-api-storage-ui/dual-profile/verification.md), [локальные доказательства](08-api-storage-ui/dual-profile/closure-8R8.md). CR01..23 и CF01..25 сохраняются; новые проверки не заменяют прежние. Старые строки относятся к v1.
+**История 8R.8 (26.11.2026, до 9.6.IMP).** Актуальная трассировка: [AR01..12](07-architecture/dual-profile-addendum.md), [DP-CT01..20](08-api-storage-ui/dual-profile/README.md), [68 ADR impact](08-api-storage-ui/dual-profile/adr-impact.md), [AF/CF/EF/DP verification](08-api-storage-ui/dual-profile/verification.md), [локальные доказательства](08-api-storage-ui/dual-profile/closure-8R8.md). CR01..23 и CF01..25 сохраняются; новые проверки не заменяют прежние. Старые строки относятся к v1.
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 

@@ -2,13 +2,13 @@
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (актуальный план и состояние).** 9.6.IMP: synthetic tests и локальная проверка разделены. [V01-V18](09-ml-prototype/verification-9.6.md). Не заявлять новые результаты до локального запуска.
+**9.6.IMP (актуальный статус).** Защищённая регрессия: 159 passed, 1 deselected, 17 subtests. Оба notebook исполнены в локальных копиях; финальная проверка не проведена. [Локальная проверка](09-ml-prototype/verification-9.6.md).
 
 <!-- POLARIS-9.6-IMP:END -->
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
-**Актуализация 8R.8 (26.11.2026).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог 8R.8](08-api-storage-ui/dual-profile/closure-8R8.md). Исторические результаты ниже сохранены.
+**История 8R.8 (26.11.2026, до 9.6.IMP).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог 8R.8](08-api-storage-ui/dual-profile/closure-8R8.md). Исторические результаты ниже сохранены.
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
 
@@ -67,14 +67,10 @@
 
 <!-- 96-closure-start -->
 
-## ?????? ????? 9.6.IMP
+## Статус этапа 9.6.IMP
 
-??????? ???????????? ? ????????? ???????? ?????????.
-????????? ????: 9.7 Controlled Optimization.
+Базовые эксперименты и локальная проверка завершены: 15 методов для пяти задач, 5 conditional chains, 14 joint evaluations. Следующий этап: 9.7 Controlled Optimization.
 
-?????????? ? ??????????? ????????? ?
-`docs/09-ml-prototype/verification-9.6.md`.
-
-????????????? ????? ??????? ??? ?? ????????.
+[Результаты и ограничения](09-ml-prototype/verification-9.6.md). Окончательный выбор моделей, итоговые bundles, runtime и финальная оценка ещё не выполнены.
 
 <!-- 96-closure-end -->
