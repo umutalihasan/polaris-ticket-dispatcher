@@ -1,0 +1,68 @@
+{
+  "kind": "reported_local_evidence",
+  "date": "2026-11-26",
+  "pytest": {
+    "passed": 144,
+    "subtests": 17,
+    "seconds": 6.14,
+    "targeted_passed": 25,
+    "targeted_seconds": 2.42
+  },
+  "pip_check": "OK",
+  "openapi": {
+    "public_v1": "OK",
+    "internal_v1": "OK",
+    "public_v2": "OK",
+    "internal_v2": "OK"
+  },
+  "postgresql": {
+    "version_major": 17,
+    "schema_commit": true,
+    "smoke_rollback": true,
+    "exit_code": 0
+  },
+  "prediction_parity": [
+    {
+      "experiment": "Polaris Frequency",
+      "old_run": "runs/p09-frequency-20261126T060854Z-7863af1d",
+      "new_run": "runs/p09-frequency-20261126T091341Z-45852df7",
+      "old_rows": 4000,
+      "new_rows": 4000,
+      "schema_match": true,
+      "different_rows": 0,
+      "exact_parity": true
+    },
+    {
+      "experiment": "Polaris Department",
+      "old_run": "runs/p09-department-20261126T063213Z-509d597c",
+      "new_run": "runs/p09-department-20261126T091344Z-872dfc04",
+      "old_rows": 4000,
+      "new_rows": 4000,
+      "schema_match": true,
+      "different_rows": 0,
+      "exact_parity": true
+    },
+    {
+      "experiment": "Endava-real",
+      "old_run": "data/external/endava-real/runs/e09-20261126T073603Z-2d4f3f56",
+      "new_run": "data/external/endava-real/runs/e09-20261126T091357Z-3c14fabf",
+      "old_rows": 41579,
+      "new_rows": 41579,
+      "schema_match": true,
+      "different_rows": 0,
+      "exact_parity": true
+    }
+  ],
+  "overall_parity": true,
+  "total_output_rows": 49579,
+  "aggregate_metrics_match": 9,
+  "git_runs_ignored": true,
+  "holdout_access_reported": false,
+  "endava_test_access_reported": false,
+  "limitations": [
+    "Reported Windows output, not independently rerun here",
+    "Output rows are not unique tickets",
+    "No HTTP, concurrency or production resource tests",
+    "Commit/push not yet verified"
+  ]
+}

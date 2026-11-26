@@ -1,5 +1,11 @@
 # Error & Reliability
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Ниже legacy error semantics. [V2 error catalog](../../contracts/errors-v2.json) добавляет workspace scope; NOT_APPLICABLE является допустимым semantic outcome, не ошибкой. [Транзакции](dual-profile/transactions.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 [Каталог](../../contracts/errors.json). RFC 9457 `application/problem+json`, code/action machine-readable, русские сообщения. 422 содержит errors с field/code/message. Request failure не обязательно завершает original command. Durable status running/succeeded/failed; unknown - знание клиента. `COMMAND_NOT_FOUND` не доказывает rollback. `MODEL_TIMEOUT` с not_applied только если terminalization подтверждена. 503 OUTCOME_UNKNOWN при неопределённом commit. Replay сохраняет immutable result и исходный HTTP status, не подменяет current projection.
 
 HMAC: version, key_id, API major, kind, canonical target, canonical validated payload (expected_version + basis included). Transport metadata excluded. Old key material retained for existing entries. P0 без автоматического TTL purge, retention revisited. Browser/core ML retry=0; read ≤1; safe rolled-back DB retry≤1 within budget; unknown commit=0. Core budget design 2000ms, ML≤1300ms, reserve finalization 400ms, browser wait 3000ms; no hard RT guarantee. Circuit breaker separate from compute bulkhead. Startup/periodic reconciliation. ML outage does not disable manual save if DB/session healthy.

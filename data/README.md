@@ -1,5 +1,11 @@
 # Источник данных
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Два независимых frozen split: Polaris 16153/4000/2000 и Endava 33995/9704/4850 (размеры final из исторических метаданных). Endava category train eligible 33986; 9 редких записей остаются в train для других задач. Не запускать повторную подготовку. Только train/validation в development, оба final закрыты до №13; не читать и не хешировать. CSV, runs, joblib вне Git. Runtime tickets создаются независимо от training records. [Endava](../docs/09-ml-prototype/endava-real/README.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 V. Marinovich, *Polaris Support Tickets - Synthetic Dataset (v2)*, 2026.
 - [Карточка](https://huggingface.co/datasets/VladislavMarinovich/polaris-support-tickets-v2)
 - [CSV](https://huggingface.co/datasets/VladislavMarinovich/polaris-support-tickets-v2/resolve/main/polaris_tickets_v2.csv)

@@ -1,5 +1,11 @@
 # Практикум №8 - API, хранилище и интерфейс
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13. [Актуальные контракты и схема](dual-profile/README.md), [проверки](dual-profile/closure-8R8.md), [новый прототип](dual-profile/prototype/index.html). Ниже исторические ссылки v1.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 POLARIS · проектная документация (8.9 + 8.10 + 8.10.1). Оператор может изменить подразделение и приоритет, а система сохраняет исходный прогноз и итоговое решение как отдельные записи. Исходный прогноз находится в `predictions`, связанном через `decisions.prediction_id`; GET detail показывает basis отдельно.
 
 ![Architecture](assets/01-system.svg)

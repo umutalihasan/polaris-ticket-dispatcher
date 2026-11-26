@@ -1,5 +1,11 @@
 # Инвентарь поставки
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Исходная инвентаризация №8 сохранена. [Дополнительные артефакты 8R.8](dual-profile/README.md), [8 SVG](dual-profile/assets/README.md), [проверки](dual-profile/closure-8R8.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Служебные `MERGE.md`, `apply_delivery.py` и `integration/` не копируются в целевой репозиторий. Они обновляют его существующие README, backlog, traceability, verification и data README.
 
 - `MERGE.md`

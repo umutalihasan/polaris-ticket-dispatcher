@@ -1,5 +1,11 @@
 # Domain & Data Contract
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Ниже domain Polaris v1. [Два native profile](../../contracts/domain-profiles.json): immutable ticket binding; Endava category/type/conditional urgency. Type 0 требует urgency 0/1/2, type 1 требует null. Исторический код 3 сохраняется только offline. Общие admission limits неизменны. [8R.8](dual-profile/README.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 CSV: ticket_id → historical source ID only; subject → subject; body → text; routing → department; priority → priority. Runtime UUID независимо от source ID. Исторический subject может быть пустым, новая заявка не может. `subject` и `text` обязательны, строки, не только пробелы; NUL запрещён. Лимиты 8.10.1: subject 128, text 2048 Unicode code points; HTTP body 32768 байт. Исторические тексты не усекаются. ID, actor, history и label не входят в inference input. Канонические enum: [taxonomy](../../contracts/taxonomy.json). Revision - decimal string 0..9223372036854775807, без ведущего нуля, int/BIGINT внутри. Domain/HTTP validation использует ту же политику; PostgreSQL - дополнительная защита. Версии API major, taxonomy, fingerprint и model bundle независимы.
 
 ![Mapping](assets/02-domain-mapping.svg)

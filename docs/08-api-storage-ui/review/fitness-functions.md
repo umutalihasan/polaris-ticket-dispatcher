@@ -1,5 +1,11 @@
 # 25 функций пригодности
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** CF01..25 сохраняются. [DP/AF/EF verification](../dual-profile/verification.md) дополняет их. SQL smoke и schema validation не равны прохождению всех runtime fitness functions.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 | ID | Инвариант | Метод | Статус |
 | --- | --- | --- | --- |
 | CF-01 | Public/internal taxonomy match | Contract | Не выполнено на реальной системе |

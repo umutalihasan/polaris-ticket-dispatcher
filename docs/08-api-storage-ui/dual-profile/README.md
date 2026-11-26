@@ -1,6 +1,12 @@
 # 8R.8: итоговый контракт двух профилей
 
-Статус: решения приняты, спецификации и локальные контрактные проверки; не реализованный HTTP runtime. Предыдущие v1 OpenAPI и schema.sql сохраняются как исторический baseline; новая целевая схема для пустой БД находится в database/schema-v2.sql. Не применять к рабочей БД. Migration после introspection в №10. Не дублировать Core use cases.
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Закрытие 8R.8](closure-8R8.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
+Статус: решения приняты, спецификации и локальные контрактные проверки; не реализованный HTTP runtime. Предыдущие v1 OpenAPI сохраняются как действующие legacy контракты; schema.sql сохраняется как исторический baseline; новая целевая схема для пустой БД находится в database/schema-v2.sql. Не применять к рабочей БД. Migration после introspection в №10. Не дублировать Core use cases.
 
 | DP-CT | Принятое решение |
 |---|---|

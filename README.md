@@ -1,5 +1,15 @@
 # Интеллектуальный диспетчер заявок
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13.
+
+[Текущая архитектура](docs/07-architecture/dual-profile-addendum.md) | [Контракты v2](docs/08-api-storage-ui/dual-profile/README.md) | [ML-протокол](docs/09-ml-prototype/experiment-protocol.md) | [Endava](docs/09-ml-prototype/endava-real/README.md) | [Проверка](docs/08-api-storage-ui/dual-profile/closure-8R8.md).
+
+Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. Следующий этап: 9.6, priority Polaris; ticket_type и conditional urgency Endava. Два комплекта моделей (2 + 3 задачи) пока не финализированы.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Учебный проект НИ ТГУ в рамках IT-практикума «Разработка интеллектуального программного продукта».
 
 | Сведения о проекте | |
@@ -8,8 +18,8 @@
 | Формат работы | Индивидуальный проект |
 | Преподаватель | Понятова Анастасия Романовна |
 | Предметная область | Поддержка SaaS-платформы: технические проблемы, платежи, подписки, безопасность |
-| Версия | 0.3 - архитектура и API-контракты, практикумы № 1–8 (проектирование) |
-| Текущая задача | Практикум №9: первый ML-прототип; независимая рецензия №8 открыта |
+| Версия | 0.4 - Dual-profile design и первый ML baseline (№1-9.5R) |
+| Текущая задача | Практикум №9.6: priority, ticket type, conditional urgency |
 
 ## О проекте
 
@@ -44,9 +54,9 @@
 | 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/04-ml-task/README.md) |
 | 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/05-data-quality/data-card.md), [отчёт](docs/05-data-quality/quality-report.md), [дефекты](docs/05-data-quality/defects.md), [план очистки](docs/05-data-quality/cleaning-plan.md) |
 | 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
-| 7 | Архитектура | Выполнено: [архитектура системы](docs/07-architecture/) |
-| 8 | API, хранилище и интерфейс | Подготовлены [проектные артефакты](docs/08-api-storage-ui/README.md); технические проверки пройдены; независимая рецензия открыта |
-| 9 | Первый ML-прототип | Следующий этап: baseline, две модели и validation-метрики |
+| 7 | Архитектура | Dual-profile target принят: [7R](docs/07-architecture/dual-profile-addendum.md) |
+| 8 | API, хранилище и интерфейс | 8R.8 локально проверен: [итог](docs/08-api-storage-ui/dual-profile/closure-8R8.md) |
+| 9 | Первый ML-прототип | 9.4/9.5 baseline готовы, 9.6 следующий |
 | 10 | Интеграция | Запланировано: рабочий вертикальный прототип |
 | 11 | Git, ревью и сборка | Запланировано: проверка репозитория и инструкция запуска |
 | 12 | Тестирование | Запланировано: тест-кейсы и реестр дефектов |
@@ -55,12 +65,12 @@
 | 15 | Документация | Запланировано: техническая и пользовательская документация |
 | 16 | Генеральная репетиция | Запланировано: проверка готовности к защите |
 
-Статусы отражают готовность артефактов в репозитории, а не факт присутствия на занятиях или приёмку преподавателем. Артефакты № 1–7 подготовлены; проектные артефакты № 8 подготовлены, остаются открытые проверки. ML-модели и рабочее приложение пока не реализованы.
+Статусы отражают готовность артефактов и локальных проверок, не приёмку преподавателем. ML baseline двух профилей выполнен; финальные модели и рабочее приложение ещё не реализованы.
 
 <!-- POLARIS-08-9:BEGIN -->
 ## Архитектура системы и контракты
 
-![Архитектура Polaris](docs/08-api-storage-ui/assets/01-system.svg)
+![Dual-profile target](docs/08-api-storage-ui/dual-profile/assets/01-system.svg)
 
 Целевая архитектура: гибридный модульный монолит Core и отдельный ML-сервис. Решения согласованы на этапе проектирования; реализация и проверка работающей системы предстоят.
 
@@ -69,18 +79,18 @@
 | Core | FastAPI, Hexagonal Architecture + Vertical Slice, Unit of Work |
 | Frontend | React, TypeScript, Feature-Sliced Design, XState, TanStack Query |
 | Хранилище | PostgreSQL, Transactional CQRS, append-only history, revision CAS |
-| ML | Два классификатора, Versioned Hexagonal Graph, immutable model bundle |
+| ML | Два графа: Polaris department/priority и Endava category/type/conditional urgency; отдельные immutable bundles |
 | Надёжность | Transactional idempotency, bounded deadlines, durable reconciliation |
 | Интерфейс | Navy & Gold, Muted Amethyst, светлая и тёмная темы |
 
 - [Практикум №7 - архитектура](docs/07-architecture/) и [поправки 8.8 к решениям №7](docs/07-architecture/contract-review-addendum.md).
 - [Практикум №8 - API, хранилище и интерфейс](docs/08-api-storage-ui/README.md).
 - [Реестр 81 ADR](docs/08-api-storage-ui/adr-index.md), [23 поправки](docs/08-api-storage-ui/review/corrections.md), [25 fitness functions](docs/08-api-storage-ui/review/fitness-functions.md).
-- [Public API](contracts/public-api.openapi.yaml), [Internal ML API](contracts/internal-ml.openapi.yaml), [taxonomy](contracts/taxonomy.json), [валидация](contracts/validation-policy.json), [каталог ошибок](contracts/errors.json).
-- [Проект схемы PostgreSQL](docs/08-api-storage-ui/database/schema.sql), [42 SVG](docs/08-api-storage-ui/svg-index.md), [макет рабочего места](docs/08-api-storage-ui/prototypes/operator-workspace/README.md).
+- [Public v1](contracts/public-api.openapi.yaml), [Internal v1](contracts/internal-ml.openapi.yaml), [Public v2](contracts/public-api-v2.openapi.yaml), [Internal v2](contracts/internal-ml-v2.openapi.yaml), [taxonomy](contracts/taxonomy.json), [валидация](contracts/validation-policy.json), [каталог ошибок](contracts/errors.json).
+- [Legacy DDL](docs/08-api-storage-ui/database/schema.sql), [целевой DDL v2](docs/08-api-storage-ui/dual-profile/database/schema-v2.sql), [42 legacy SVG](docs/08-api-storage-ui/svg-index.md), [8 dual-profile SVG](docs/08-api-storage-ui/dual-profile/assets/README.md), [макет рабочего места](docs/08-api-storage-ui/prototypes/operator-workspace/README.md).
 - [Проверки пакета](docs/08-api-storage-ui/review/package-verification.md), [открытые задачи](docs/08-api-storage-ui/review/open-items.md).
 
-Оператор может изменить предложенные подразделение и приоритет. Исходный прогноз и решение сохраняются отдельно; ручное решение возможно без прогноза. Прототип интерфейса моделирует сценарии локально, без реального API и БД. Исходные ADR №7 сохраняются, 68 карточек №8 являются краткими реконструкциями. Пример train, лимиты и исторические SHA-256 подтверждены; независимая оценка остаётся открытой.
+Оператор может изменить рекомендации своего профиля: department/priority или category/type/conditional urgency. Исходный прогноз и решение сохраняются отдельно; ручное решение возможно без прогноза. Прототип интерфейса моделирует сценарии локально, без реального API и БД. Исходные ADR №7 сохраняются, 68 карточек №8 являются краткими реконструкциями. Пример train, лимиты и исторические SHA-256 подтверждены; независимая оценка остаётся открытой.
 - [Итоговая проверка 8.10](docs/08-api-storage-ui/review/closure-8.10.md) - исправления контрактов, автоматические тесты и открытые проверки.
 - [8.10.1 - Final Data Contract Integration](docs/08-api-storage-ui/review/closure-8.10.1.md).
 <!-- POLARIS-08-9:END -->

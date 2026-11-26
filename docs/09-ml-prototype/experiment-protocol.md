@@ -1,5 +1,11 @@
 # Практикум №9: протокол экспериментов
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Исходный обязательный протокол №9 Polaris сохранён. Теперь оба профиля развиваются параллельно: 2 + 3 задачи, общие classifiers.py/classification_metrics.py/profiles.py; независимые split и metrics. Endava oracle urgency и predicted gate отдельно; никакого mapping к critical. Group robustness и normalized partial weighting в 9.7. [Endava](endava-real/README.md), [8R.8](../08-api-storage-ui/dual-profile/README.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 ## Принятые решения 9.1-9.3
 
 Исполняемый notebook и общие модули Python; CLI использует те же функции. Независимые pipeline для department и priority, общий `src/text.py`. Версионированная JSON-конфигурация с проверкой типов, отдельный каталог каждого запуска, fingerprint условий, проверяемый комплект из двух выбранных моделей на следующем этапе. Воспроизводимость данных, среды, конфигурации и прогнозов.

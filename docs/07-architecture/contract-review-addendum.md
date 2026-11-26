@@ -1,5 +1,11 @@
 # Дополнение к ADR-01–13 после review 8.8
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Исторические CR01..23 сохраняются. Актуальные расширения: [7R](dual-profile-addendum.md), [DP-CT01..20](../08-api-storage-ui/dual-profile/README.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Согласованные уточнения вступают в силу для реализации, не заменяя исходные тексты ADR. Оригиналы №7 сохраняются; названия ADR-03 (Workflow-Oriented Resilient Pipeline) и ADR-09 (Policy-Based Recovery-Oriented Resilience) восстановлены из прежнего списка решений; оригинальные тексты и история альтернатив требуют сверки. При расхождении в деталях действует [baseline 8.8](../08-api-storage-ui/baseline.md) и [полный реестр поправок](../08-api-storage-ui/review/corrections.md).
 
 | ADR №7 | Уточнение |

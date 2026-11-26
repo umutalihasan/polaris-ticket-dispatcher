@@ -1,5 +1,11 @@
 # Public API Contract
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Ниже frozen Polaris v1. Для двух workspace актуален [Public API v2](../../contracts/public-api-v2.openapi.yaml); route-owned profile, shared use cases, typed DTO, global principal/epoch/key. V1 не возвращает Endava. [8R.8](dual-profile/README.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 [OpenAPI 3.1](../../contracts/public-api.openapi.yaml), [примеры](examples/). API prefix `/api/v1`. POST tickets → 201 ticket_id; POST predict без body → 200 operation_id + prediction; PUT decision → 201 first / 200 update/no-op; GET detail → 200 consistent projection. `prediction_id:null` означает ручную обработку. GET inbox - cursor-keyset по created_at/id; cursor opaque, параметры связываются с cursor. Точный формат cursor не фиксируется клиентом. История P1. Idempotency-Key, X-Recovery-Epoch и X-CSRF-Token обязательны для business writes; replay только после текущей авторизации. X-Recovery-Epoch проверяется и при command lookup. Не обещать global exactly-once. Пример из train, прогноз и решение имитированы.
 
 ![API](assets/05-public-api.svg)

@@ -1,5 +1,11 @@
 # Транзакционные контракты
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Ниже исходный v1. [Транзакции двух профилей](../dual-profile/transactions.md), [schema-v2](../dual-profile/database/schema-v2.sql). Scope и same-profile FK расширяют, но не заменяют CAS, replay-first и lock order. Новая схема для пустой тестовой БД, не migration.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Изоляция Read Committed; одна SQL-команда для detail projection. Не держать DB transaction во время ML HTTP. Все записи результата - после проверки текущей авторизации и epoch. Lock order: epoch gate (если нужен) → command → ticket → operation. Candidate recovery ID читается без lock, затем повторная проверка под lock.
 
 ## Create

@@ -1,5 +1,11 @@
 # Risk register & heatmap
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Исходные риски остаются. [Дополнительные dual-profile риски](../dual-profile/consistency.md): cross-profile access, bundle mismatch, conditional gate, cache scope.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Оценки субъективные, target не измерен.
 
 | ID | Риск | Initial P×I | Target P×I | Mitigation |

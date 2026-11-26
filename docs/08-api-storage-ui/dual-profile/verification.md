@@ -1,5 +1,11 @@
 # Проверка и traceability
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог](closure-8R8.md). Ниже исторические reference-environment checks, не текущие локальные ограничения.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 | Scope | Evidence | Status |
 |---|---|---|
 | 5R | full word/char audit, frozen development hashes | локально сообщено |

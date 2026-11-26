@@ -1,5 +1,11 @@
 # Проверка версии 0.1
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Итог 8R.8](08-api-storage-ui/dual-profile/closure-8R8.md). Исторические результаты ниже сохранены.
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 Выполненные локальные проверки при подготовке репозитория:
 
 - `python -m unittest discover -s tests -v`: 8 тестов, все прошли.

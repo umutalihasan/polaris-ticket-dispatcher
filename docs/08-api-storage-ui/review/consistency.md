@@ -1,5 +1,11 @@
 # Cross-layer consistency
 
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
+
+**Актуализация 8R.8 (26.11.2026).** Исходная матрица относится к Polaris v1. [Актуальная dual-profile consistency](../dual-profile/consistency.md).
+
+<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
+
 | Правило | Authority | Enforcement / presentation |
 | --- | --- | --- |
 | Taxonomy & input | Domain | API, ML, DB checks / UI |
