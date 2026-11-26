@@ -5,4 +5,4 @@ React rendering; Router navigation; Query server projection; XState draft/workfl
 ![Workspace](assets/29-workspace-statechart.svg)
 
 ## 8.10.1
-Проверка длины в форме — локальная подсказка, не authority; Unicode code points. 413 означает отказ текущей попытки до admission, не завершает уже неизвестный command; lookup исходного key при необходимости.
+Проверка длины в форме - локальная подсказка, не authority; Unicode code points. 413 означает отказ текущей попытки до admission, не завершает уже неизвестный command; lookup исходного key при необходимости.

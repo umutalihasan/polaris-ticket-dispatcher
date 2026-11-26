@@ -1,0 +1,16 @@
+{
+  "source": "Author-reported local terminal output; not an independent rerun",
+  "baseline_commit": "044dc1a",
+  "split_provenance": {
+    "prior_commit": "83ed27e0e541dc9db507c82d517fffcbba3ca981",
+    "source": "reports/split_metadata.json:sha256",
+    "train": {"sha256": "5961d63c3b532e8a28c0748a8def9b3f03d9cc7349435c0750ba9da44a639e8d", "match": true},
+    "validation": {"sha256": "2c44d23ba97bd6f9d64faba81c92ce4b4116503c10be1c234266c8f8f146dfcd", "match": true},
+    "holdout_read": false
+  },
+  "postgresql_smoke": {"version": "17.9", "platform": "x86_64-windows", "exit_code": 0, "create_table": 6, "create_index": 4, "do_blocks": 3, "rollback": true, "concurrency_verified": false},
+  "prior_pytest": {"passed": 97, "subtests_passed": 17, "seconds": 8.92, "failed": 0, "skipped": 0, "pip_check": "OK"},
+  "style_check": {"literal_u2014_occurrences_in_tracked_scope": 0, "files_to_change": 0},
+  "independent_peer_review": "pending",
+  "original_adr_archive": "incomplete"
+}

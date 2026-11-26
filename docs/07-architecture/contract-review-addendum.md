@@ -5,8 +5,8 @@
 | ADR №7 | Уточнение |
 |---|---|
 | 01–04 | Сохранить hybrid, hexagonal/vertical slice, use-case ports; P0 ограничен основным workflow. Не вводить универсальный workflow engine. |
-| 05 | Core — единственная business/auth граница; terminal outcome фиксируется транзакционно, ML отказ не блокирует ручное решение. |
-| 06 | XState управляет workflow/draft, Query — server projection; один bridge, scoped registry, fencing (CR-18–22). |
+| 05 | Core - единственная business/auth граница; terminal outcome фиксируется транзакционно, ML отказ не блокирует ручное решение. |
+| 06 | XState управляет workflow/draft, Query - server projection; один bridge, scoped registry, fencing (CR-18–22). |
 | 07 | CR-03,05,07–12: decimal string revision в API, composite FK, CAS, snapshot detail, единый lock order и atomic terminalization. |
 | 08 | CR-06,23: trusted immutable bundle, независимые raw scores, sequential default, all-or-nothing, capacity до фактического завершения. |
 | 09 | CR-13,23: outcome неизвестен при потере ответа; единый deadline/retry budget, минимальные breaker/bulkhead. |

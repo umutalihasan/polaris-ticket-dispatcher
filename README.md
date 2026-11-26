@@ -8,8 +8,8 @@
 | Формат работы | Индивидуальный проект |
 | Преподаватель | Понятова Анастасия Романовна |
 | Предметная область | Поддержка SaaS-платформы: технические проблемы, платежи, подписки, безопасность |
-| Версия | 0.3 — архитектура и API-контракты, практикумы № 1–8 (проектирование) |
-| Текущая задача | Завершение практикума № 8, подготовка к № 9 |
+| Версия | 0.3 - архитектура и API-контракты, практикумы № 1–8 (проектирование) |
+| Текущая задача | Практикум №9: первый ML-прототип; независимая рецензия №8 открыта |
 
 ## О проекте
 
@@ -45,7 +45,7 @@
 | 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/05-data-quality/data-card.md), [отчёт](docs/05-data-quality/quality-report.md), [дефекты](docs/05-data-quality/defects.md), [план очистки](docs/05-data-quality/cleaning-plan.md) |
 | 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
 | 7 | Архитектура | Выполнено: [архитектура системы](docs/07-architecture/) |
-| 8 | API, хранилище и интерфейс | Подготовлены [проектные артефакты](docs/08-api-storage-ui/README.md); открытые проверки сохраняются |
+| 8 | API, хранилище и интерфейс | Подготовлены [проектные артефакты](docs/08-api-storage-ui/README.md); технические проверки пройдены; независимая рецензия открыта |
 | 9 | Первый ML-прототип | Следующий этап: baseline, две модели и validation-метрики |
 | 10 | Интеграция | Запланировано: рабочий вертикальный прототип |
 | 11 | Git, ревью и сборка | Запланировано: проверка репозитория и инструкция запуска |
@@ -73,23 +73,23 @@
 | Надёжность | Transactional idempotency, bounded deadlines, durable reconciliation |
 | Интерфейс | Navy & Gold, Muted Amethyst, светлая и тёмная темы |
 
-- [Практикум №7 — архитектура](docs/07-architecture/) и [поправки 8.8 к решениям №7](docs/07-architecture/contract-review-addendum.md).
-- [Практикум №8 — API, хранилище и интерфейс](docs/08-api-storage-ui/README.md).
+- [Практикум №7 - архитектура](docs/07-architecture/) и [поправки 8.8 к решениям №7](docs/07-architecture/contract-review-addendum.md).
+- [Практикум №8 - API, хранилище и интерфейс](docs/08-api-storage-ui/README.md).
 - [Реестр 81 ADR](docs/08-api-storage-ui/adr-index.md), [23 поправки](docs/08-api-storage-ui/review/corrections.md), [25 fitness functions](docs/08-api-storage-ui/review/fitness-functions.md).
 - [Public API](contracts/public-api.openapi.yaml), [Internal ML API](contracts/internal-ml.openapi.yaml), [taxonomy](contracts/taxonomy.json), [валидация](contracts/validation-policy.json), [каталог ошибок](contracts/errors.json).
 - [Проект схемы PostgreSQL](docs/08-api-storage-ui/database/schema.sql), [42 SVG](docs/08-api-storage-ui/svg-index.md), [макет рабочего места](docs/08-api-storage-ui/prototypes/operator-workspace/README.md).
 - [Проверки пакета](docs/08-api-storage-ui/review/package-verification.md), [открытые задачи](docs/08-api-storage-ui/review/open-items.md).
 
-Оператор может изменить предложенные подразделение и приоритет. Исходный прогноз и решение сохраняются отдельно; ручное решение возможно без прогноза. Прототип интерфейса моделирует сценарии локально, без реального API и БД. Исходные ADR №7 сохраняются, 68 карточек №8 являются краткими реконструкциями. Пример train и лимиты утверждены; независимая оценка и сверка provenance остаются открытыми.
-- [Итоговая проверка 8.10](docs/08-api-storage-ui/review/closure-8.10.md) — исправления контрактов, автоматические тесты и открытые проверки.
-- [8.10.1 — Final Data Contract Integration](docs/08-api-storage-ui/review/closure-8.10.1.md).
+Оператор может изменить предложенные подразделение и приоритет. Исходный прогноз и решение сохраняются отдельно; ручное решение возможно без прогноза. Прототип интерфейса моделирует сценарии локально, без реального API и БД. Исходные ADR №7 сохраняются, 68 карточек №8 являются краткими реконструкциями. Пример train, лимиты и исторические SHA-256 подтверждены; независимая оценка остаётся открытой.
+- [Итоговая проверка 8.10](docs/08-api-storage-ui/review/closure-8.10.md) - исправления контрактов, автоматические тесты и открытые проверки.
+- [8.10.1 - Final Data Contract Integration](docs/08-api-storage-ui/review/closure-8.10.1.md).
 <!-- POLARIS-08-9:END -->
 
 ## Ближайшие задачи
 
 | Задача | Ответственный (роль) | Приоритет | Критерий готовности |
 |---|---|---|---|
-| P8-D03 — Завершить открытые проверки №8 | Автор / Data, архитектор | Высокий | Повтор тестов, provenance split и сверка ADR; независимая рецензия отдельно |
+| P8-D04 - Независимая проверка №8 | Независимый рецензент | Высокий | Фактическая рецензия и согласованная правка |
 | T05 - Обучить две модели | Автор / ML | Высокий | Две сохранённые модели, метрики на validation, воспроизводимость |
 
 Полный список задач и правила ведения работы: [Backlog](docs/02-initiation/backlog.md).
@@ -141,5 +141,13 @@ python -m pytest -q
 <!-- POLARIS-08-10-1:BEGIN -->
 ## Уточнение 8.10.1
 
-[Итоговый data contract](docs/08-api-storage-ui/review/closure-8.10.1.md): subject 128, text 2048 Unicode code points, body 32768 bytes; пример из train TCK-000054, прогноз имитирован. Локальный результат до патча: 75 tests + 17 subtests; повторная проверка и открытые gates — в отчёте.
+[Итоговый data contract](docs/08-api-storage-ui/review/closure-8.10.1.md): subject 128, text 2048 Unicode code points, body 32768 bytes; пример из train TCK-000054, прогноз имитирован. Локальный результат до патча: 75 tests + 17 subtests; последующие проверки - в итоговом отчёте 8.10.2.
 <!-- POLARIS-08-10-1:END -->
+
+<!-- POLARIS-08-10-2-links:BEGIN -->
+## Дополнительная проверка практикума №8
+
+Итог: исторические SHA-256 train/validation совпали с метаданными commit `83ed27e0e541dc9db507c82d517fffcbba3ca981`; PostgreSQL 17.9 DDL + smoke прошли (exit code 0). Holdout не читался. Независимый peer review и недоступные оригиналы ADR остаются открытыми.
+
+[Итоговый контроль](docs/08-api-storage-ui/review/final-review-8.10.2.md) · [Локальные доказательства](docs/08-api-storage-ui/review/local-evidence-8.10.2.json) · [Обоснования ADR](docs/08-api-storage-ui/review/adr-rationale-8.10.2.md) · [Форма независимого рецензента](docs/08-api-storage-ui/review/peer-review-form.md).
+<!-- POLARIS-08-10-2-links:END -->

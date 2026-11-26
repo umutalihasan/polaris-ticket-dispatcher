@@ -44,3 +44,11 @@
 
 Автор сообщил 75 passed, 17 subtests passed, pip check OK до патча. В среде подготовки после патча 76 passed, 2 skipped (full OAS validator absent), 42 SVG render, 12 UI boundary cases и сценарий train/override/manual. Повторить локально 78 contract tests; PostgreSQL и peer review не выполнены. [Отчёт](08-api-storage-ui/review/closure-8.10.1.md).
 <!-- POLARIS-08-10-1:END -->
+
+<!-- POLARIS-08-10-2-evidence:BEGIN -->
+## Дополнение 8.10.2
+
+Итог: исторические SHA-256 train/validation совпали с метаданными commit `83ed27e0e541dc9db507c82d517fffcbba3ca981`; PostgreSQL 17.9 DDL + smoke прошли (exit code 0). Holdout не читался. Независимый peer review и недоступные оригиналы ADR остаются открытыми.
+
+Локально сообщены 97 passed, 17 subtests passed, 8.92 s и pip check OK до последнего обновления; повторный запуск необходим. SQL smoke не подтверждает конкурентные транзакции и полноценный API. [Отчёт](08-api-storage-ui/review/final-review-8.10.2.md) · [Доказательства](08-api-storage-ui/review/local-evidence-8.10.2.json).
+<!-- POLARIS-08-10-2-evidence:END -->

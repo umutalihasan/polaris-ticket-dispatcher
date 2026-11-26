@@ -22,3 +22,11 @@
 ## 8.10.1
 
 Автор сообщил 75 passed, 17 subtests passed, pip check OK до 8.10.1. В среде подготовки после 8.10.1: 76 passed, 2 skipped (полный OAS validator не установлен), 42 SVG parse/render, 12 UI boundary cases и сценарий train/override/reload/manual. [Отчёт](closure-8.10.1.md). Повторный локальный запуск, SQL и provenance остаются открытыми.
+
+<!-- POLARIS-08-10-2-EVIDENCE:BEGIN -->
+## Последующий результат 8.10.2
+
+Итог: исторические SHA-256 train/validation совпали с метаданными commit `83ed27e0e541dc9db507c82d517fffcbba3ca981`; PostgreSQL 17.9 DDL + smoke прошли (exit code 0). Holdout не читался. Независимый peer review и недоступные оригиналы ADR остаются открытыми.
+
+Локально 97 passed + 17 subtests, без пропусков, до последнего обновления. [Итоговый отчёт](final-review-8.10.2.md).
+<!-- POLARIS-08-10-2-EVIDENCE:END -->

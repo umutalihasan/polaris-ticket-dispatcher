@@ -22,7 +22,7 @@ Get-FileHash data/polaris_tickets_v2.csv -Algorithm SHA256
 <!-- POLARIS-08-9:BEGIN -->
 ## Связь с контрактами №8
 
-Runtime `subject` и `text` обязательны; исторический пустой subject допустим в training preprocessing. `body` отображается в `text`, `routing` — в `department`. ID исходного набора не является runtime UUID. [Domain](../docs/08-api-storage-ui/domain.md), [валидация](../contracts/validation-policy.json), [taxonomy](../contracts/taxonomy.json).
+Runtime `subject` и `text` обязательны; исторический пустой subject допустим в training preprocessing. `body` отображается в `text`, `routing` - в `department`. ID исходного набора не является runtime UUID. [Domain](../docs/08-api-storage-ui/domain.md), [валидация](../contracts/validation-policy.json), [taxonomy](../contracts/taxonomy.json).
 
 Не менять утверждённое разбиение 16 153 / 4 000 / 2 000. Для обезличенного примера использовать только существующий train; границы длины изучать только по train/validation. Не читать или использовать holdout до №13. Числовые лимиты утверждены в 8.10.1.
 <!-- POLARIS-08-9:END -->
@@ -30,5 +30,11 @@ Runtime `subject` и `text` обязательны; исторический п�
 <!-- POLARIS-08-10-1:BEGIN -->
 ## Уточнение 8.10.1
 
-Лимиты утверждены: subject 128, text 2048 Unicode code points, body 32768 bytes. Пример TCK-000054 выбран из предоставленного отчёта train. [Data evidence](../docs/08-api-storage-ui/review/data-evidence-8.10.1.json). Holdout не открывать; provenance сверить с артефактами №6.
+Лимиты утверждены: subject 128, text 2048 Unicode code points, body 32768 bytes. Пример TCK-000054 выбран из предоставленного отчёта train. [Data evidence](../docs/08-api-storage-ui/review/data-evidence-8.10.1.json). Holdout не открывать; provenance train/validation подтверждён по артефактам №6 (8.10.2).
 <!-- POLARIS-08-10-1:END -->
+
+<!-- POLARIS-08-10-2-EVIDENCE:BEGIN -->
+## Историческая целостность split (8.10.2)
+
+Train и validation совпали по SHA-256 с `reports/split_metadata.json` из commit `83ed27e0e541dc9db507c82d517fffcbba3ca981`. Использовать неизменные 16153/4000 записей; seed 42 не является заменой проверки хеша. `python scripts/verify_praktikum08_split_history.py` читает только два утверждённых CSV и исторические метаданные. Holdout не проверялся и закрыт до №13. [Доказательства](../docs/08-api-storage-ui/review/local-evidence-8.10.2.json).
+<!-- POLARIS-08-10-2-EVIDENCE:END -->

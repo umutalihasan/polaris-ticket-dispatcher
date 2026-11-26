@@ -1,6 +1,6 @@
 # 23 утверждённые поправки
 
-Все три группы A/B/C приняты. Связи с ADR — рабочая карта интеграции.
+Все три группы A/B/C приняты. Связи с ADR - рабочая карта интеграции.
 
 | ID | Поправка | ADR |
 | --- | --- | --- |
@@ -25,7 +25,7 @@
 | CR-19 | Registry владеет envelope; actor хранит ref | 70, 73, 75, 79 |
 | CR-20 | Один bridge: admission до await; settle до refresh | 74, 75 |
 | CR-21 | Scope principal/epoch/key; нет global exactly-once | 27, 51, 73, 77, 79 |
-| CR-22 | Session expiry/logout/epoch — разные события | 53, 54, 79, 80 |
+| CR-22 | Session expiry/logout/epoch - разные события | 53, 54, 79, 80 |
 | CR-23 | Единый deadline/retry budget; capacity until actual completion | 11, 30, 31, 48, 49, 50, 56 |
 
 8.10.1 конкретизирует CR-01/02/06/13/17/18; новые CR не создаются. [Отчёт](closure-8.10.1.md).

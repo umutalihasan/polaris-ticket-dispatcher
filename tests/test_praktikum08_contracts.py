@@ -196,7 +196,7 @@ def test_inventory():
         assert node.tag=='{http://www.w3.org/2000/svg}svg'
         assert node.find('{http://www.w3.org/2000/svg}title') is not None
 
-# 8.10.1 — accepted limits; no CSV access in pytest.
+# 8.10.1 - accepted limits; no CSV access in pytest.
 @pytest.mark.parametrize('field,limit',[('subject',128),('text',2048)])
 @pytest.mark.parametrize('char',['a','😀','я'])
 @pytest.mark.parametrize('delta',[-1,0,1])

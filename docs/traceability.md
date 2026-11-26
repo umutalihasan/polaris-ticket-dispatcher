@@ -49,7 +49,7 @@
 D10: повторный body удаляем при совпадении обеих меток; исходный CSV не меняем. D11: резервируем 2 000 test, сохраняем события целиком, стратифицируем оставшиеся одиночные строки. EDA только по train + validation. Следующий этап №7.
 
 <!-- POLARIS-08-9:BEGIN -->
-## Изменения трассировки — практикум №8
+## Изменения трассировки - практикум №8
 
 Ссылки дополняют исходный реестр требований; новые идентификаторы не заменяют ранее принятые требования. Источник: слайды 4–11 практикума №8.
 
@@ -74,5 +74,11 @@ D10: повторный body удаляем при совпадении обеи
 <!-- POLARIS-08-10-1:BEGIN -->
 ## Уточнение 8.10.1
 
-CR-01/02/06/13/17/18: [data evidence](08-api-storage-ui/review/data-evidence-8.10.1.json), [train](08-api-storage-ui/examples/train-example.md), [closure](08-api-storage-ui/review/closure-8.10.1.md); CF-02/03/06/17 — статические assertions, runtime остаётся открытым.
+CR-01/02/06/13/17/18: [data evidence](08-api-storage-ui/review/data-evidence-8.10.1.json), [train](08-api-storage-ui/examples/train-example.md), [closure](08-api-storage-ui/review/closure-8.10.1.md); CF-02/03/06/17 - статические assertions, runtime остаётся открытым.
 <!-- POLARIS-08-10-1:END -->
+
+<!-- POLARIS-08-10-2-adr:BEGIN -->
+## Дополнение 8.10.2
+
+[Обоснования ADR-01..81](08-api-storage-ui/review/adr-rationale-8.10.2.md) являются новым пояснением, не архивом оригиналов. CR-01/02 и CF-02/03: [исторические хеши](08-api-storage-ui/review/local-evidence-8.10.2.json); проверка ограничений SQL: [smoke](08-api-storage-ui/database/smoke-check.sql), [результат](08-api-storage-ui/review/final-review-8.10.2.md). Полное выполнение CF-01–25 не заявлено.
+<!-- POLARIS-08-10-2-adr:END -->
