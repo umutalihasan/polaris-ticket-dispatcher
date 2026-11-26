@@ -1,0 +1,12 @@
+{
+  "dataset_id": "endava-real-v1",
+  "source_doi": "10.17632/7pfzrjpct7.1",
+  "source_member": "IT Incidents/all_tickets.csv",
+  "source_sha256": "26ef6f2e5c800371b4d7505070a71e15535c3a7b57c3ac0deb8a4ff8823c64c8",
+  "source_rows": 48549,
+  "seed": 42,
+  "split_percent": [70, 20, 10],
+  "category_min_support": 20,
+  "preprocessing": "text-join-v1",
+  "threads": 1
+}

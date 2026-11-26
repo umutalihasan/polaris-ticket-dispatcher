@@ -1,0 +1,33 @@
+{
+  "kind": "reported_local_evidence",
+  "source": "previous Windows 5R/6R audit outputs in conversation",
+  "development_n": 43699,
+  "full_char_validation_n": 9704,
+  "char_similarity_thresholds": {
+    "0.80": 2788,
+    "0.90": 1531,
+    "0.95": 852,
+    "0.99": 206
+  },
+  "char_category_disagreements": {
+    "0.80": 362,
+    "0.90": 175,
+    "0.95": 89,
+    "0.99": 22
+  },
+  "combined_macro_f1": 0.5208443741,
+  "random_inner_macro_f1": 0.5091715328,
+  "grouped_inner_macro_f1": 0.5005685824,
+  "random_group_overlap": 174,
+  "grouped_group_overlap": 0,
+  "previous_regression_passed": 122,
+  "previous_subtests_passed": 17,
+  "new_audit_performed": false,
+  "final_test_read": false,
+  "polaris_holdout_read": false,
+  "limitations": [
+    "Source outputs are earlier reported results, not recomputed here",
+    "One fold sensitivity",
+    "No real text or vocabulary stored"
+  ]
+}

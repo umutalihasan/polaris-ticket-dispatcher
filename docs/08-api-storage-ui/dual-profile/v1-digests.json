@@ -1,0 +1,21 @@
+{
+  "contracts/public-api.openapi.yaml": [
+    "499bdd162a5ad5b295a11c15fae03827009e047f56d88849de002ffe3d93900d"
+  ],
+  "contracts/internal-ml.openapi.yaml": [
+    "160a32992ebe277b03878d9e817eff9df5998161c7311e2c400352fb29eb9bdf"
+  ],
+  "contracts/errors.json": [
+    "4283acc450584ddc6dfb88279f72be175d655ee3e7241f4b978709449a542111",
+    "ef3d4f411c2dd5bb43c5a756812cce391c026d86183f6426db55f87a246f4a3e"
+  ],
+  "contracts/taxonomy.json": [
+    "a802211c8d86b541fe8d175781629ccf49b47ada1776e2fcc2f4138d151c2b7f"
+  ],
+  "contracts/validation-policy.json": [
+    "68bf17544d01cff3620651d7ba9a92d8b89541882af5b140906a3258fd8fb408"
+  ],
+  "docs/08-api-storage-ui/database/schema.sql": [
+    "891ed1a8cea19a5aa20ee3715a579f969262cfe4a0a05d05bf76bd1b21ee913f"
+  ]
+}

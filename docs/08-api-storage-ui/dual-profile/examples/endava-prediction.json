@@ -1,0 +1,20 @@
+{
+  "profile_id": "endava-native-v1",
+  "bundle_id": "demo-only",
+  "taxonomy_version": "1.0.0",
+  "score_type": "raw_class_probability",
+  "task_model_versions": {
+    "category": "demo",
+    "ticket_type": "demo",
+    "urgency": "demo"
+  },
+  "category": "4",
+  "category_confidence": null,
+  "ticket_type": "1",
+  "ticket_type_confidence": null,
+  "urgency": {
+    "status": "not_applicable",
+    "label": null,
+    "confidence": null
+  }
+}

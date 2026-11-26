@@ -1,0 +1,8 @@
+{
+  "experiment": "p09-frequency",
+  "random_seed": 42,
+  "train_n": 16153,
+  "validation_n": 4000,
+  "taxonomy_version": "1.0.0",
+  "preprocessing": "text-join-v1"
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 387" role="img" aria-label="Typed inference graphs"><rect width="760" height="387" fill="#F3F2EF"/><rect x="20" y="16" width="720" height="46" rx="8" fill="#101B30"/><text x="380" y="45" text-anchor="middle" font-family="Arial" font-size="20" fill="#D8BE84">Typed inference graphs</text>
+<rect x="85" y="76" width="590" height="46" rx="7" fill="#FFFFFF" stroke="#627B9C"/><text x="380" y="104" text-anchor="middle" font-family="Arial" font-size="16" fill="#1C2940">Shared subject + text</text>
+<path d="M380 122V139" stroke="#596679" stroke-width="2"/><path d="M374 132L380 139L386 132" fill="none" stroke="#596679" stroke-width="2"/>
+<rect x="85" y="139" width="590" height="46" rx="7" fill="#FFFFFF" stroke="#627B9C"/><text x="380" y="167" text-anchor="middle" font-family="Arial" font-size="16" fill="#1C2940">Polaris: department + priority</text>
+<path d="M380 185V202" stroke="#596679" stroke-width="2"/><path d="M374 195L380 202L386 195" fill="none" stroke="#596679" stroke-width="2"/>
+<rect x="85" y="202" width="590" height="46" rx="7" fill="#FFFFFF" stroke="#627B9C"/><text x="380" y="230" text-anchor="middle" font-family="Arial" font-size="16" fill="#1C2940">Endava: category + type</text>
+<path d="M380 248V265" stroke="#596679" stroke-width="2"/><path d="M374 258L380 265L386 258" fill="none" stroke="#596679" stroke-width="2"/>
+<rect x="85" y="265" width="590" height="46" rx="7" fill="#FFFFFF" stroke="#627B9C"/><text x="380" y="293" text-anchor="middle" font-family="Arial" font-size="16" fill="#1C2940">Type 0: urgency | Type 1: N/A</text>
+<path d="M380 311V328" stroke="#596679" stroke-width="2"/><path d="M374 321L380 328L386 321" fill="none" stroke="#596679" stroke-width="2"/>
+<rect x="85" y="328" width="590" height="46" rx="7" fill="#FFFFFF" stroke="#627B9C"/><text x="380" y="356" text-anchor="middle" font-family="Arial" font-size="16" fill="#1C2940">Complete typed result or technical failure</text>
+</svg>

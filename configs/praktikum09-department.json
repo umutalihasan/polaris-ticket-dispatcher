@@ -1,0 +1,8 @@
+{
+  "experiment": "p09-department",
+  "random_seed": 42,
+  "preprocessing": "text-join-v1",
+  "vectorizer": "TfidfVectorizer defaults",
+  "max_iter": 500,
+  "methods": ["freq", "text", "balanced"]
+}
