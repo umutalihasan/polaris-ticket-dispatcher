@@ -73,8 +73,8 @@ SVC confidence остаётся `null`; согласование score semantics
 | 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/04-ml-task/README.md) |
 | 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/05-data-quality/data-card.md), [отчёт](docs/05-data-quality/quality-report.md), [дефекты](docs/05-data-quality/defects.md), [план очистки](docs/05-data-quality/cleaning-plan.md) |
 | 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
-| 7 | Архитектура | Dual-profile target принят: [7R](docs/architecture.md#architecture) |
-| 8 | API, хранилище и интерфейс | 8R.8 локально проверен: [итог](docs/verification.md#history) |
+| 7 | Архитектура | Dual-profile target принят: [7R](docs/07-architecture/README.md) |
+| 8 | API, хранилище и интерфейс | [Материалы №8](docs/08-api-storage-ui/README.md); 8R.8 локально проверен: [итог](docs/verification.md#history) |
 | 9 | Первый ML-прототип | Baseline и исследования выполнены; [две Polaris модели сохранены](docs/ml.md#research). Bundle и formal validation reload открыты |
 | 10 | Интеграция | Запланировано: рабочий вертикальный прототип |
 | 11 | Git, ревью и сборка | Source checkpoint подготовлен; проверка чистой сборки и ревью остаются открытыми |
@@ -102,8 +102,8 @@ SVC confidence остаётся `null`; согласование score semantics
 | Надёжность | Transactional idempotency, bounded deadlines, durable reconciliation |
 | Интерфейс | Navy & Gold, Muted Amethyst, светлая и тёмная темы |
 
-- [Практикум №7 - архитектура](docs/architecture.md#architecture) и [поправки 8.8 к решениям №7](docs/architecture.md#architecture).
-- [Практикум №8 - API, хранилище и интерфейс](docs/architecture.md#architecture).
+- [Практикум №7 - архитектура](docs/07-architecture/README.md) и [поправки 8.8 к решениям №7](docs/architecture.md#architecture).
+- [Практикум №8 - API, хранилище и интерфейс](docs/08-api-storage-ui/README.md).
 - [Реестр 81 ADR](docs/architecture.md#adr-registry), [23 поправки](docs/architecture.md#architecture), [25 fitness functions](docs/architecture.md#architecture).
 - [Public v1](contracts/public-api.openapi.yaml), [Internal v1](contracts/internal-ml.openapi.yaml), [Public v2](contracts/public-api-v2.openapi.yaml), [Internal v2](contracts/internal-ml-v2.openapi.yaml), [taxonomy](contracts/taxonomy.json), [валидация](contracts/validation-policy.json), [каталог ошибок](contracts/errors.json).
 - [Legacy DDL](docs/08-api-storage-ui/database/schema.sql), [целевой DDL v2](docs/08-api-storage-ui/dual-profile/database/schema-v2.sql), [42 legacy SVG](docs/architecture.md#architecture), [8 dual-profile SVG](docs/architecture.md#architecture), [макет рабочего места](docs/architecture.md#architecture).
