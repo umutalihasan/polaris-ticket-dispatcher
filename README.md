@@ -11,11 +11,11 @@ Regression и Priority LinearSVC. Синтетическая проверка з
 Старые записи сохранены; live RSS enforcement не подтверждён, fit не повторяем.
 SVC confidence остаётся `null`; согласование score semantics с API ещё впереди.
 
-[Текущий статус](docs/STATUS.md) · [Результаты двух моделей](docs/09-ml-prototype/polaris-artifact-results-20261128.md) · [Backlog](docs/02-initiation/backlog.md)
+[Текущий статус](docs/backlog.md#current-status) · [Результаты двух моделей](docs/ml.md#research) · [Backlog](docs/backlog.md#current-status)
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
-**9.6.IMP (история baseline).** 48 решений согласованы. Все 15 baseline методов двух профилей измерены; затем выполнены исследования 9.7. [Контракт](docs/09-ml-prototype/baseline-contract-9.6.md), [реестр](docs/09-ml-prototype/decision-register-9.6.md). [Локальная проверка](docs/09-ml-prototype/verification-9.6.md).
+**9.6.IMP (история baseline).** 48 решений согласованы. Все 15 baseline методов двух профилей измерены; затем выполнены исследования 9.7. [Контракт](docs/ml.md#research), [реестр](docs/ml.md#research). [Локальная проверка](docs/verification.md#history).
 
 <!-- POLARIS-9.6-IMP:END -->
 
@@ -23,7 +23,7 @@ SVC confidence остаётся `null`; согласование score semantics
 
 **История 8R.8 (26.11.2026, до 9.6.IMP).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13.
 
-[Текущая архитектура](docs/07-architecture/dual-profile-addendum.md) | [Контракты v2](docs/08-api-storage-ui/dual-profile/README.md) | [ML-протокол](docs/09-ml-prototype/experiment-protocol.md) | [Endava](docs/09-ml-prototype/endava-real/README.md) | [Проверка](docs/08-api-storage-ui/dual-profile/closure-8R8.md).
+[Текущая архитектура](docs/architecture.md#architecture) | [Контракты v2](docs/architecture.md#architecture) | [ML-протокол](docs/ml.md#research) | [Endava](docs/ml.md#research) | [Проверка](docs/verification.md#history).
 
 Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. Следующий этап: 9.6, priority Polaris; ticket_type и conditional urgency Endava. Два комплекта моделей (2 + 3 задачи) пока не финализированы.
 
@@ -67,15 +67,15 @@ SVC confidence остаётся `null`; согласование score semantics
 
 | № | Практикум | Результат / статус |
 |---|---|---|
-| 1 | Работа с ИИ-инструментами | Подготовлены [упражнения, промпты и тесты](docs/01-ai-tools/README.md), [домашнее задание](docs/01-ai-tools/homework.md) |
-| 2 | Инициация проекта | Подготовлены [паспорт](docs/02-initiation/passport.md), [backlog](docs/02-initiation/backlog.md), [риски](docs/02-initiation/risks.md), [поля заявки](docs/02-initiation/ticket-fields.md); отдельно - [тренировочный кейс «Вектор»](docs/02-initiation/vector.md) |
-| 3 | Анализ требований | Подготовлены [реестр требований](docs/03-requirements/requirements.md) и [сценарии](docs/03-requirements/scenarios.md) |
-| 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/04-ml-task/README.md) |
-| 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/05-data-quality/data-card.md), [отчёт](docs/05-data-quality/quality-report.md), [дефекты](docs/05-data-quality/defects.md), [план очистки](docs/05-data-quality/cleaning-plan.md) |
-| 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
-| 7 | Архитектура | Dual-profile target принят: [7R](docs/07-architecture/dual-profile-addendum.md) |
-| 8 | API, хранилище и интерфейс | 8R.8 локально проверен: [итог](docs/08-api-storage-ui/dual-profile/closure-8R8.md) |
-| 9 | Первый ML-прототип | Baseline и исследования выполнены; [две Polaris модели сохранены](docs/09-ml-prototype/polaris-artifact-results-20261128.md). Bundle и formal validation reload открыты |
+| 1 | Работа с ИИ-инструментами | Подготовлены [упражнения, промпты и тесты](docs/project.md#practice-1), [домашнее задание](docs/project.md#practice-1) |
+| 2 | Инициация проекта | Подготовлены [паспорт](docs/project.md#passport), [backlog](docs/backlog.md#current-status), [риски](docs/backlog.md#current-status), [поля заявки](docs/requirements.md#requirements); отдельно - [тренировочный кейс «Вектор»](docs/project.md#passport) |
+| 3 | Анализ требований | Подготовлены [реестр требований](docs/requirements.md#requirements) и [сценарии](docs/requirements.md#requirements) |
+| 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/requirements.md#requirements) |
+| 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/data.md#data), [отчёт](docs/data.md#data), [дефекты](docs/data.md#data), [план очистки](docs/data.md#data) |
+| 6 | Разведочный анализ данных | Выполнено: [EDA](docs/data.md#data), [5 графиков и выводы](docs/data.md#data), [разбиение](docs/data.md#data) |
+| 7 | Архитектура | Dual-profile target принят: [7R](docs/architecture.md#architecture) |
+| 8 | API, хранилище и интерфейс | 8R.8 локально проверен: [итог](docs/verification.md#history) |
+| 9 | Первый ML-прототип | Baseline и исследования выполнены; [две Polaris модели сохранены](docs/ml.md#research). Bundle и formal validation reload открыты |
 | 10 | Интеграция | Запланировано: рабочий вертикальный прототип |
 | 11 | Git, ревью и сборка | Source checkpoint подготовлен; проверка чистой сборки и ревью остаются открытыми |
 | 12 | Тестирование | Запланировано: тест-кейсы и реестр дефектов |
@@ -102,16 +102,16 @@ SVC confidence остаётся `null`; согласование score semantics
 | Надёжность | Transactional idempotency, bounded deadlines, durable reconciliation |
 | Интерфейс | Navy & Gold, Muted Amethyst, светлая и тёмная темы |
 
-- [Практикум №7 - архитектура](docs/07-architecture/) и [поправки 8.8 к решениям №7](docs/07-architecture/contract-review-addendum.md).
-- [Практикум №8 - API, хранилище и интерфейс](docs/08-api-storage-ui/README.md).
-- [Реестр 81 ADR](docs/08-api-storage-ui/adr-index.md), [23 поправки](docs/08-api-storage-ui/review/corrections.md), [25 fitness functions](docs/08-api-storage-ui/review/fitness-functions.md).
+- [Практикум №7 - архитектура](docs/architecture.md#architecture) и [поправки 8.8 к решениям №7](docs/architecture.md#architecture).
+- [Практикум №8 - API, хранилище и интерфейс](docs/architecture.md#architecture).
+- [Реестр 81 ADR](docs/architecture.md#adr-registry), [23 поправки](docs/architecture.md#architecture), [25 fitness functions](docs/architecture.md#architecture).
 - [Public v1](contracts/public-api.openapi.yaml), [Internal v1](contracts/internal-ml.openapi.yaml), [Public v2](contracts/public-api-v2.openapi.yaml), [Internal v2](contracts/internal-ml-v2.openapi.yaml), [taxonomy](contracts/taxonomy.json), [валидация](contracts/validation-policy.json), [каталог ошибок](contracts/errors.json).
-- [Legacy DDL](docs/08-api-storage-ui/database/schema.sql), [целевой DDL v2](docs/08-api-storage-ui/dual-profile/database/schema-v2.sql), [42 legacy SVG](docs/08-api-storage-ui/svg-index.md), [8 dual-profile SVG](docs/08-api-storage-ui/dual-profile/assets/README.md), [макет рабочего места](docs/08-api-storage-ui/prototypes/operator-workspace/README.md).
-- [Проверки пакета](docs/08-api-storage-ui/review/package-verification.md), [открытые задачи](docs/08-api-storage-ui/review/open-items.md).
+- [Legacy DDL](docs/08-api-storage-ui/database/schema.sql), [целевой DDL v2](docs/08-api-storage-ui/dual-profile/database/schema-v2.sql), [42 legacy SVG](docs/architecture.md#architecture), [8 dual-profile SVG](docs/architecture.md#architecture), [макет рабочего места](docs/architecture.md#architecture).
+- [Проверки пакета](docs/verification.md#history), [открытые задачи](docs/backlog.md#current-status).
 
 Оператор может изменить рекомендации своего профиля: department/priority или category/type/conditional urgency. Исходный прогноз и решение сохраняются отдельно; ручное решение возможно без прогноза. Прототип интерфейса моделирует сценарии локально, без реального API и БД. Исходные ADR №7 сохраняются, 68 карточек №8 являются краткими реконструкциями. Пример train, лимиты и исторические SHA-256 подтверждены; независимая оценка остаётся открытой.
-- [Итоговая проверка 8.10](docs/08-api-storage-ui/review/closure-8.10.md) - исправления контрактов, автоматические тесты и открытые проверки.
-- [8.10.1 - Final Data Contract Integration](docs/08-api-storage-ui/review/closure-8.10.1.md).
+- [Итоговая проверка 8.10](docs/verification.md#history) - исправления контрактов, автоматические тесты и открытые проверки.
+- [8.10.1 - Final Data Contract Integration](docs/verification.md#history).
 <!-- POLARIS-08-9:END -->
 
 ## Ближайшие задачи
@@ -125,7 +125,7 @@ SVC confidence остаётся `null`; согласование score semantics
 | P9-G - Проверка качества | Умут / ML | Высокий | Отдельно согласовать nested/freeze/validation; reserve 24 сохранить |
 | P10-01 - Интеграция | Умут / разработка | Высокий | Рабочий сценарий Core, ML, PostgreSQL и React |
 
-Полный список задач и правила ведения работы: [Backlog](docs/02-initiation/backlog.md).
+Полный список задач и правила ведения работы: [Backlog](docs/backlog.md#current-status).
 
 ## Данные
 
@@ -144,7 +144,12 @@ SVC confidence остаётся `null`; согласование score semantics
 
 ## Проверка текущего кода
 
-Актуальная среда ML: Python 3.15.2, зависимости зафиксированы. См. [локальную проверку 9.6](docs/09-ml-prototype/verification-9.6.md). Tests, preflight, audits и training запускает Умут. Validation закрыта до отдельного разрешения после freeze, final до №13. Для development не запускать повторную подготовку полного набора или неконтролируемый полный pytest. Тест reconstruction исключён из защищённого прогона.
+Текущий CLI: `python -B scripts/project.py --help`. Завершённые experiment runners
+перенесены в локальный архив и Git history. Для просмотра доступны `archive list`,
+`archive check` и `archive restore`. Восстановление source не выполняет experiment.
+
+
+Актуальная среда ML: Python 3.15.2, зависимости зафиксированы. См. [локальную проверку 9.6](docs/verification.md#history). Tests, preflight, audits и training запускает Умут. Validation закрыта до отдельного разрешения после freeze, final до №13. Для development не запускать повторную подготовку полного набора или неконтролируемый полный pytest. Тест reconstruction исключён из защищённого прогона.
 
 Историческая инструкция №1-6 (не выполнять в текущем development):
 
@@ -176,7 +181,7 @@ python -m pytest -q
 <!-- POLARIS-08-10-1:BEGIN -->
 ## Уточнение 8.10.1
 
-[Итоговый data contract](docs/08-api-storage-ui/review/closure-8.10.1.md): subject 128, text 2048 Unicode code points, body 32768 bytes; пример из train TCK-000054, прогноз имитирован. Локальный результат до патча: 75 tests + 17 subtests; последующие проверки - в итоговом отчёте 8.10.2.
+[Итоговый data contract](docs/verification.md#history): subject 128, text 2048 Unicode code points, body 32768 bytes; пример из train TCK-000054, прогноз имитирован. Локальный результат до патча: 75 tests + 17 subtests; последующие проверки - в итоговом отчёте 8.10.2.
 <!-- POLARIS-08-10-1:END -->
 
 <!-- POLARIS-08-10-2-links:BEGIN -->
@@ -184,7 +189,7 @@ python -m pytest -q
 
 Итог: исторические SHA-256 train/validation совпали с метаданными commit `83ed27e0e541dc9db507c82d517fffcbba3ca981`; PostgreSQL 17.9 DDL + smoke прошли (exit code 0). Holdout не читался. Независимый peer review и недоступные оригиналы ADR остаются открытыми.
 
-[Итоговый контроль](docs/08-api-storage-ui/review/final-review-8.10.2.md) · [Локальные доказательства](docs/08-api-storage-ui/review/local-evidence-8.10.2.json) · [Обоснования ADR](docs/08-api-storage-ui/review/adr-rationale-8.10.2.md) · [Форма независимого рецензента](docs/08-api-storage-ui/review/peer-review-form.md).
+[Итоговый контроль](docs/architecture.md#architecture) · [Локальные доказательства](docs/architecture.md#architecture) · [Обоснования ADR](docs/architecture.md#adr-registry) · [Форма независимого рецензента](docs/architecture.md#architecture).
 <!-- POLARIS-08-10-2-links:END -->
 
 <!-- 96-closure-start -->
@@ -193,6 +198,6 @@ python -m pytest -q
 
 Базовые эксперименты и локальная проверка завершены: 15 методов для пяти задач, 5 conditional chains, 14 joint evaluations. Далее выполнены train-only исследования 9.7 и два full-train fit Polaris.
 
-[Результаты и ограничения](docs/09-ml-prototype/verification-9.6.md). Две выбранные Polaris модели сохранены; итоговые bundles, formal validation reload, runtime и финальная оценка остаются открытыми.
+[Результаты и ограничения](docs/verification.md#history). Две выбранные Polaris модели сохранены; итоговые bundles, formal validation reload, runtime и финальная оценка остаются открытыми.
 
 <!-- 96-closure-end -->
