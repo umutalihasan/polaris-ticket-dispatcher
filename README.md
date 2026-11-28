@@ -67,12 +67,12 @@ SVC confidence остаётся `null`; согласование score semantics
 
 | № | Практикум | Результат / статус |
 |---|---|---|
-| 1 | Работа с ИИ-инструментами | Подготовлены [упражнения, промпты и тесты](docs/project.md#practice-1), [домашнее задание](docs/project.md#practice-1) |
-| 2 | Инициация проекта | Подготовлены [паспорт](docs/project.md#passport), [backlog](docs/backlog.md#current-status), [риски](docs/backlog.md#current-status), [поля заявки](docs/requirements.md#requirements); отдельно - [тренировочный кейс «Вектор»](docs/project.md#passport) |
-| 3 | Анализ требований | Подготовлены [реестр требований](docs/requirements.md#requirements) и [сценарии](docs/requirements.md#requirements) |
-| 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/requirements.md#requirements) |
-| 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/data.md#data), [отчёт](docs/data.md#data), [дефекты](docs/data.md#data), [план очистки](docs/data.md#data) |
-| 6 | Разведочный анализ данных | Выполнено: [EDA](docs/data.md#data), [5 графиков и выводы](docs/data.md#data), [разбиение](docs/data.md#data) |
+| 1 | Работа с ИИ-инструментами | Подготовлены [упражнения, промпты и тесты](docs/01-ai-tools/README.md), [домашнее задание](docs/01-ai-tools/homework.md) |
+| 2 | Инициация проекта | Подготовлены [паспорт](docs/02-initiation/passport.md), [backlog](docs/02-initiation/backlog.md), [риски](docs/02-initiation/risks.md), [поля заявки](docs/02-initiation/ticket-fields.md); отдельно - [тренировочный кейс «Вектор»](docs/02-initiation/vector.md) |
+| 3 | Анализ требований | Подготовлены [реестр требований](docs/03-requirements/requirements.md) и [сценарии](docs/03-requirements/scenarios.md) |
+| 4 | Формализация ИИ-задачи | Подготовлены [постановка задачи, метрики и план эксперимента](docs/04-ml-task/README.md) |
+| 5 | Контроль качества данных | Выполнено: [паспорт данных](docs/05-data-quality/data-card.md), [отчёт](docs/05-data-quality/quality-report.md), [дефекты](docs/05-data-quality/defects.md), [план очистки](docs/05-data-quality/cleaning-plan.md) |
+| 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
 | 7 | Архитектура | Dual-profile target принят: [7R](docs/architecture.md#architecture) |
 | 8 | API, хранилище и интерфейс | 8R.8 локально проверен: [итог](docs/verification.md#history) |
 | 9 | Первый ML-прототип | Baseline и исследования выполнены; [две Polaris модели сохранены](docs/ml.md#research). Bundle и formal validation reload открыты |
