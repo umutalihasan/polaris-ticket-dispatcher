@@ -1,5 +1,11 @@
 # Endava-real: независимый контур данных и runtime профиль
 
+<!-- POLARIS-9.7-IMP:BEGIN -->
+
+**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](../../STATUS.md). Validation/final закрыты.
+
+<!-- POLARIS-9.7-IMP:END -->
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** T01/T02 и U01/U02 выполнены; oracle 2763, predicted gate 9704. [Контракт](../baseline-contract-9.6.md). [Локальная проверка](../verification-9.6.md).
@@ -40,7 +46,7 @@ python -m scripts.audit_endava_real --run-id <ID_из_вывода>
 
 ## Следующий этап
 
-9.6.IMP завершён. Следующий этап: согласование контролируемой оптимизации 9.7, прежде всего category и conditional urgency. Результаты разных таксономий нельзя считать сопоставимыми напрямую. Согласованы v1 Polaris и v2 dual-profile; runtime интеграция №10.
+9.6.IMP завершён. Следующий этап: локальный preflight контролируемой оптимизации 9.7, прежде всего category и conditional urgency. Результаты разных таксономий нельзя считать сопоставимыми напрямую. Согласованы v1 Polaris и v2 dual-profile; runtime интеграция №10.
 
 ## Контрольный запуск
 

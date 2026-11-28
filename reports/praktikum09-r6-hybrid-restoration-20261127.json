@@ -1,0 +1,102 @@
+{
+  "schema": "polaris-r64h-restoration-audit-v1",
+  "run": "runs/p097r6hybrid-20261127T153849Z-517c522f",
+  "manifest_sha256": "635e03eee52d33d5d659a6522f4574350862bdd7d6e62d9ebb0efb06c385d2ea",
+  "environment": {
+    "python": "3.13.5",
+    "packages": {
+      "torch": "2.14.0+cu130",
+      "numpy": "2.5.5",
+      "transformers": "5.24.1",
+      "safetensors": "0.8.0",
+      "huggingface-hub": "2.5.0"
+    }
+  },
+  "allocator_cap_bytes": 4842323968,
+  "minimum_reserve_bytes": 536870912,
+  "new_encoder_forwards": 0,
+  "regenerated_caches": 0,
+  "data_read": false,
+  "checkpoints": [
+    {
+      "candidate": "R6-H01",
+      "fold": 0,
+      "checkpoint_sha256": "13805baf42ea64fb485adccb0d9b4c09b399ea6bd59c571238b9bf714df168a3",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 10,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    },
+    {
+      "candidate": "R6-H01",
+      "fold": 1,
+      "checkpoint_sha256": "6c03e73d99d44383f4651a6ef2fefa5f5490b90182f4166d90ecbe7ff324e676",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 10,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    },
+    {
+      "candidate": "R6-H01",
+      "fold": 2,
+      "checkpoint_sha256": "b2f0b6659c4dc2e5fdd19ff9afe5368d179170b74128ebda1c9187d364e921c0",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 10,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    },
+    {
+      "candidate": "R6-H02",
+      "fold": 0,
+      "checkpoint_sha256": "92b7f55b8b0efc3bb9f8343ccb9c96b6ed7b9f6fe39a1346ff6314e71658d480",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 3,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    },
+    {
+      "candidate": "R6-H02",
+      "fold": 1,
+      "checkpoint_sha256": "c65cec05ace12f078f8b20069dddf3276499f4723b33d59bbc1be5627f0874db",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 3,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    },
+    {
+      "candidate": "R6-H02",
+      "fold": 2,
+      "checkpoint_sha256": "86fb6bf50a9b08fcff9e4f01e2bcb46a0fe7940ca22bf8f27d1490ace2482a67",
+      "strict_load": true,
+      "frozen": true,
+      "finite": true,
+      "classes": 3,
+      "sampled_free_vram_bytes": 5232394240,
+      "allocated_vram_bytes": 132856832,
+      "reserved_vram_bytes": 146800640
+    }
+  ],
+  "source_sha256": "9b5bb24b76d0350e6b6d0ea3c9c44ea8d13c98fc9111c282f1176e87632668c4",
+  "new_cv_fits": 0,
+  "new_encoder_training": 0,
+  "new_benchmark_fits": 0,
+  "validation_read": false,
+  "final_test_read": false,
+  "freeze_authorized": false,
+  "deployable": false
+}

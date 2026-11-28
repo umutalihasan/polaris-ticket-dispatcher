@@ -1,5 +1,8 @@
 # Практикум №8 - API, хранилище и интерфейс
 
+
+**28.11.2026:** две Polaris модели сохранены; runtime integration и final acceptance открыты. [Текущий статус](../STATUS.md). Требования и исходные ADR сохраняются.
+
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
 **Актуализация 8R.8 (26.11.2026).** 8R.8: два одновременно доступных профиля, один Core, ML Service, PostgreSQL и React. V1 сохраняется для Polaris; v2 обслуживает оба профиля. Runtime ещё не реализован; интеграция №10, конкурентные и fault tests №12, финальная оценка №13. [Актуальные контракты и схема](dual-profile/README.md), [проверки](dual-profile/closure-8R8.md), [новый прототип](dual-profile/prototype/index.html). Ниже исторические ссылки v1.

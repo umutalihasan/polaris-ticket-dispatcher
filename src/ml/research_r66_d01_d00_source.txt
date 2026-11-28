@@ -1,0 +1,831 @@
+import os
+import sys
+
+sys.dont_write_bytecode = True
+for name in (
+    "OMP_NUM_THREADS", "MKL_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"
+):
+    os.environ[name] = "1"
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+
+import codecs
+import csv
+import hashlib
+import json
+import math
+import random
+import re
+import shutil
+import stat
+import time
+import zipfile
+from collections import Counter, defaultdict
+from pathlib import Path, PurePosixPath
+
+import numpy as np
+import psutil
+from threadpoolctl import threadpool_limits
+
+codecs.lookup("utf-8-sig")
+csv.field_size_limit(8 * 1024 * 1024)
+
+ROOT = Path(
+    r"C:\Users\umut0\Documents\Projects\polaris-ticket-dispatcher"
+).resolve()
+
+BR1 = "runs/p097r66br1-20261127T194312Z-08b6fbac"
+C02 = "runs/p097r66c02-20261128T052259Z-bc07dca7"
+C03 = "runs/p097r66c03-20261128T061643Z-9823775f"
+CACHE = "runs/p097r3cache-20261127T071944Z-680a154c"
+
+RUN_PINS = {
+    BR1: "f128763d502598c0b396e5b0f0032ad4dacf4039ebf7df2e87e509d4816fc10f",
+    C02: "00b59b0fae6fc98fb2705dd1e47c9dccd630df2df36de6e4fcc44351bf786ef8",
+    C03: "ea317a2c340ea8ac0329c4dd978fcd7bbed5e67d13a150525e75a05acff68000",
+    CACHE: "90619210c015e4695ca66f384799dae681d19992c3693f0220020964548add40"
+}
+
+TRAIN = "data/external/endava-real/prepared/train.csv"
+TRAIN_PIN = "4f493b1f2d95b5420fc14d72b463a2ff3bef3c780adfe812fba89248991357d9"
+FOLDS = "runs/p097-20261126T130859Z-31a840f3/endava-native-v1-folds.csv"
+FOLDS_PIN = "ca716dfb75823ce1884ffd4d799cd0e744110c8bf307a629aeff4aef497b4715"
+
+CLASSES = ("1", "3", "4", "5", "6", "7", "8", "9", "11", "12")
+FOCUS = ("1", "3", "4", "5")
+FLAGS = {
+    "validation_read": False,
+    "final_test_read": False,
+    "freeze_authorized": False,
+    "deployable": False
+}
+
+CONTRACT = {
+    "proposal": "R66-D01-CE-SUPCON-AUX16",
+    "stage": "zero_fit_sampling_design_only",
+    "starting_completed_fits": 379,
+    "proposed_encoder_fits": 3,
+    "proposed_hybrid_LR_fits": 3,
+    "proposed_total_fits": 6,
+    "unused_nested_inner_fits": 24,
+    "CE_schedule": "unchanged_recorded_BR1_S5a_ICW03",
+    "epochs": 3,
+    "CE_effective_batch": 32,
+    "CE_micro_batch": 8,
+    "aux_interval_optimizer_steps": 16,
+    "aux_batch_rows": 8,
+    "aux_native_classes": list(FOCUS),
+    "aux_rows_per_class": 2,
+    "aux_distinct_frozen_groups": 8,
+    "aux_sampler_seeds": [967100, 967101, 967102],
+    "encoder_initialization_seeds": [90400, 90401, 90402],
+    "lambda_aux_on_active_steps": 0.1,
+    "temperature": 0.1,
+    "projection_head": False,
+    "contrastive_representation": "normalized_encoder_CLS_before_head_dropout",
+    "mining_space": "frozen_pretrained_S02_J02_E0_only",
+    "mining_scope": "recorded_inner_fit_only",
+    "negative_group_pool_size": 64,
+    "negative_selection_top_groups": 32,
+    "negative_selection": "uniform_from_filtered_top32_distinct_groups",
+    "class4_query": "alternate_class1_and_class3_anchor",
+    "class5_query": "class3_anchor",
+    "optimizer": "unchanged_historical_AdamW",
+    "encoder_lr": 0.00002,
+    "head_lr": 0.0002,
+    "weight_decay": 0.01,
+    "gradient_clip_norm": 1.0,
+    "scheduler": "unchanged_historical_step_factor",
+    "checkpoint_selection": [
+        "inner_macro_F1", "inner_weighted_F1", "earliest_epoch"
+    ],
+    "max_aux_training_row_ratio": 0.02,
+    "rare_aux_group_coverage_min": 0.90,
+    "rare_aux_max_group_draws": 24,
+    "rare_combined_max_row_draws": 48,
+    "rare_combined_max_group_draws": 64,
+    "outer_scoring": False,
+    "outer_refits": 0,
+    "new_optimizer_smoke_steps": 0,
+    "automatic_retry_or_resume": False,
+    "acceptance_targets_changed": False,
+    "training_enabled_by_this_program": False
+}
+
+CHECKED = {}
+ALLOWED = set()
+START = time.monotonic()
+PROCESS = psutil.Process()
+PEAK = 0
+LIBRARIES = (
+    Path(sys.base_prefix).resolve(),
+    Path(np.__file__).resolve().parent,
+    Path(psutil.__file__).resolve().parent
+)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+require(Path.cwd().resolve() == ROOT, "Working directory mismatch")
+require(
+    Path(sys.executable).resolve()
+        == (ROOT / ".venv/Scripts/python.exe").resolve(),
+    "Use original CPU .venv"
+)
+require(sys.version.split()[0] == "3.15.2", "CPU Python mismatch")
+require(np.__version__ == "2.5.5", "NumPy version mismatch")
+require(psutil.__version__ == "7.2.2", "psutil version mismatch")
+
+
+def protection(event, args):
+    if event in (
+        "os.remove", "os.rename", "os.mkdir", "os.rmdir",
+        "os.link", "os.symlink", "os.truncate", "os.chmod",
+        "os.utime", "os.chdir", "os.system"
+    ) or event.startswith(("subprocess.", "socket.", "os.spawn")):
+        raise PermissionError("D00_MUTATION_OR_EXTERNAL_OPERATION_BLOCKED")
+
+    if event in ("os.listdir", "os.scandir"):
+        if args and isinstance(args[0], (str, bytes, os.PathLike)):
+            path = Path(os.fsdecode(args[0])).resolve()
+            if any(path.is_relative_to(ROOT / base) for base in ("data", "runs")):
+                raise PermissionError("D00_DATA_RUN_ENUMERATION_BLOCKED")
+
+    if event != "open":
+        return
+
+    flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
+    mode = args[1] if len(args) > 1 else None
+    require(
+        not flags & (
+            os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+        )
+        and not (
+            isinstance(mode, str) and any(character in mode for character in "wax+")
+        ),
+        "D00_WRITE_BLOCKED"
+    )
+    if isinstance(args[0], (str, bytes, os.PathLike)):
+        path = Path(os.fsdecode(args[0])).resolve()
+        require(
+            path in ALLOWED
+            or any(path.is_relative_to(base) for base in LIBRARIES),
+            "D00_UNLISTED_READ_BLOCKED"
+        )
+
+
+sys.addaudithook(protection)
+
+
+def health():
+    global PEAK
+    memory = PROCESS.memory_info()
+    PEAK = max(PEAK, memory.rss, getattr(memory, "peak_wset", 0))
+    require(PEAK <= 2 * 1024**3, "D00 RSS above 2 GiB")
+    require(time.monotonic() - START <= 1200, "D00 above 1200 seconds")
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verified(name, pin):
+    relative = PurePosixPath(name)
+    require(
+        not relative.is_absolute() and relative.parts
+        and ".." not in relative.parts
+        and "\\" not in name and ":" not in name,
+        "Unsafe input path"
+    )
+    require(
+        name in (TRAIN, FOLDS)
+        or any(name.startswith(run + "/") for run in RUN_PINS),
+        "Input outside exact D00 scope"
+    )
+    require(
+        not any(
+            re.search(
+                r"(^|[-_.])(validation|final_test|holdout|test)([-_.]|$)",
+                part.lower()
+            )
+            for part in relative.parts
+        ),
+        "Closed split path"
+    )
+    require(
+        re.fullmatch(r"[a-f0-9]{64}", pin) is not None
+        and (name not in CHECKED or CHECKED[name][1] == pin),
+        "Invalid or conflicting fingerprint"
+    )
+    path = ROOT
+    for part in relative.parts:
+        path = path / part
+        info = path.lstat()
+        require(
+            not stat.S_ISLNK(info.st_mode)
+            and not getattr(info, "st_file_attributes", 0) & 0x400,
+            "Input link/reparse point"
+        )
+    require(
+        path.is_file()
+        and path.stat().st_nlink == 1
+        and path.resolve().is_relative_to(ROOT),
+        "Input file identity"
+    )
+    ALLOWED.add(path.resolve())
+    require(digest(path) == pin, "Hash mismatch: " + name)
+    CHECKED[name] = (path, pin)
+    health()
+    return path
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def canonical(value):
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+
+
+def id_hash(ids):
+    return hashlib.sha256(json.dumps(
+        ids, ensure_ascii=True, separators=(",", ":")
+    ).encode("utf-8")).hexdigest()
+
+
+def array_hash(array):
+    array = np.ascontiguousarray(array)
+    return hashlib.sha256(
+        str(array.dtype).encode()
+        + str(array.shape).encode()
+        + array.tobytes()
+    ).hexdigest()
+
+
+def emit(tag, value):
+    print(tag, canonical(value).decode("utf-8"), flush=True)
+
+
+def describe(values):
+    values = np.asarray(list(values), dtype=np.float64)
+    if not len(values):
+        return {"n": 0}
+    require(np.isfinite(values).all(), "Nonfinite diagnostic")
+    return {
+        "n": int(len(values)),
+        "mean": float(values.mean()),
+        "median": float(np.median(values)),
+        "p90": float(np.quantile(values, .9)),
+        "maximum": float(values.max())
+    }
+
+
+def diversity(counts):
+    counts = np.asarray(counts, dtype=np.float64)
+    total = float(counts.sum())
+    return total * total / float(counts @ counts) if total else 0.
+
+
+def choose_column(headers, aliases):
+    found = [name for name in aliases if name in headers]
+    require(len(found) == 1, "Ambiguous frozen column")
+    return found[0]
+
+
+def supcon_math(z, labels, groups, temperature):
+    z = np.asarray(z, dtype=np.float64)
+    norms = np.linalg.norm(z, axis=1)
+    require((norms > 0).all(), "Zero synthetic contrastive vector")
+    z = z / norms[:, None]
+    logits = z @ z.T / temperature
+    losses = []
+    for i in range(len(z)):
+        allowed = np.asarray([
+            j != i and groups[j] != groups[i] for j in range(len(z))
+        ])
+        positive = allowed & (np.asarray(labels) == labels[i])
+        negative = allowed & (np.asarray(labels) != labels[i])
+        require(positive.any() and negative.any(), "Missing positive/negative")
+        maximum = logits[i, allowed].max()
+        log_denominator = maximum + np.log(
+            np.exp(logits[i, allowed] - maximum).sum()
+        )
+        losses.append(log_denominator - logits[i, positive].mean())
+    return float(np.mean(losses))
+
+
+def fold_plan(fold, record, payload, tr, iv, truth, groups, positions, cache):
+    n = len(tr)
+    y = np.asarray([truth[i] for i in tr])
+    gg = [groups[i] for i in tr]
+    total_steps = 3 * math.ceil(n / 32)
+
+    require(
+        total_steps == record["optimizer_steps"]
+        and record["seed"] == 90400 + fold,
+        "Historical optimizer/seed mismatch"
+    )
+    require(
+        set(payload) == {"q", "base_weights", "corrected_weights", "orders"},
+        "Unexpected CE payload members"
+    )
+    require(
+        payload["orders"].shape == (3, n)
+        and payload["orders"].dtype == np.int64
+        and ((payload["orders"] >= 0) & (payload["orders"] < n)).all(),
+        "Historical CE draw schedule"
+    )
+    for name in ("q", "base_weights", "corrected_weights"):
+        require(
+            payload[name].shape == (n,)
+            and payload[name].dtype == np.float64
+            and np.isfinite(payload[name]).all()
+            and (payload[name] > 0).all(),
+            "Historical CE coefficient contract"
+        )
+    require(
+        abs(float(payload["q"].sum()) - 1.) < 1e-12
+        and abs(float(payload["base_weights"].mean()) - 1.) < 1e-12
+        and np.allclose(
+            payload["corrected_weights"] * n * payload["q"],
+            payload["base_weights"], rtol=1e-12, atol=1e-12
+        )
+        and {
+            name: array_hash(value) for name, value in payload.items()
+        } == record["payload_arrays_sha256"],
+        "Historical CE payload fingerprint/objective mismatch"
+    )
+
+    index = {label: defaultdict(list) for label in FOCUS}
+    for j, label in enumerate(y):
+        if label in index:
+            index[label][gg[j]].append(j)
+    require(
+        all(len(index[label]) >= 2 for label in FOCUS),
+        "Insufficient distinct positive groups"
+    )
+
+    vectors = np.asarray(
+        cache[[positions[i] for i in tr]], dtype=np.float64
+    )
+    require(
+        vectors.shape == (n, 768) and np.isfinite(vectors).all(),
+        "Inner-fit mining matrix contract"
+    )
+    norms = np.linalg.norm(vectors, axis=1)
+    require((norms > 0).all(), "Zero inner-fit mining vector")
+    vectors /= norms[:, None]
+
+    references = {
+        label: np.flatnonzero(y == label) for label in ("4", "5")
+    }
+    matrices = {
+        label: np.ascontiguousarray(vectors[rows])
+        for label, rows in references.items()
+    }
+    reference_ids = {
+        label: np.asarray([tr[j] for j in rows])
+        for label, rows in references.items()
+    }
+
+    pools = {}
+    query_number = 0
+    for anchor, label in enumerate(y):
+        targets = ("4",) if label == "1" else ("4", "5") if label == "3" else ()
+        for target in targets:
+            scores = np.clip(matrices[target] @ vectors[anchor], -1., 1.)
+            order = np.lexsort((reference_ids[target], -scores))
+            selected, seen = [], {gg[anchor]}
+            for location in order:
+                j = int(references[target][location])
+                if gg[j] not in seen:
+                    selected.append(j)
+                    seen.add(gg[j])
+                    if len(selected) == 64:
+                        break
+            require(len(selected) == 64, "Insufficient negative group pool")
+            pools[anchor, target] = tuple(selected)
+            query_number += 1
+            if query_number % 16 == 0:
+                print("R66D00_MINING", fold, "queries", query_number, flush=True)
+                health()
+
+    pool_digest = hashlib.sha256()
+    for (anchor, target), members in sorted(pools.items()):
+        pool_digest.update(canonical([anchor, target, list(members)]) + b"\n")
+
+    rng = random.Random(967100 + fold)
+    steps = np.arange(16, total_steps + 1, 16, dtype=np.int64)
+    auxiliary = np.empty((len(steps), 8), dtype=np.int64)
+    hard_similarity = {"1_to_4": [], "3_to_4": [], "3_to_5": []}
+    positive_similarity = {label: [] for label in FOCUS}
+
+    def uniform_member(label, used):
+        available = sorted(group for group in index[label] if group not in used)
+        require(bool(available), "No distinct positive group available")
+        group = rng.choice(available)
+        j = rng.choice(index[label][group])
+        used.add(group)
+        return j
+
+    def negative_member(anchor, target, used):
+        candidates = [
+            j for j in pools[anchor, target] if gg[j] not in used
+        ][:32]
+        require(len(candidates) == 32, "Filtered hard-negative pool below 32")
+        j = rng.choice(candidates)
+        used.add(gg[j])
+        return j
+
+    for number, step in enumerate(steps):
+        used = set()
+        a1 = uniform_member("1", used)
+        p1 = uniform_member("1", used)
+        a3 = uniform_member("3", used)
+        p3 = uniform_member("3", used)
+
+        query4 = a1 if number % 2 == 0 else a3
+        n4 = negative_member(query4, "4", used)
+        p4 = uniform_member("4", used)
+        n5 = negative_member(a3, "5", used)
+        p5 = uniform_member("5", used)
+        batch = [a1, p1, a3, p3, n4, p4, n5, p5]
+
+        require(
+            len(set(batch)) == 8
+            and len({gg[j] for j in batch}) == 8
+            and [str(y[j]) for j in batch]
+                == ["1", "1", "3", "3", "4", "4", "5", "5"],
+            "Auxiliary native-label/group contract"
+        )
+        auxiliary[number] = batch
+        key4 = "1_to_4" if number % 2 == 0 else "3_to_4"
+        hard_similarity[key4].append(float(vectors[query4] @ vectors[n4]))
+        hard_similarity["3_to_5"].append(float(vectors[a3] @ vectors[n5]))
+        for label, left, right in (
+            ("1", a1, p1), ("3", a3, p3),
+            ("4", n4, p4), ("5", n5, p5)
+        ):
+            positive_similarity[label].append(float(vectors[left] @ vectors[right]))
+        health()
+
+    ce_count = np.bincount(payload["orders"].reshape(-1), minlength=n)
+    aux_count = np.bincount(auxiliary.reshape(-1), minlength=n)
+    combined = ce_count + aux_count
+    by_class = {}
+    gates = {}
+
+    for label in CLASSES:
+        members = np.flatnonzero(y == label)
+
+        def group_counts(count):
+            result = Counter()
+            for j in members:
+                result[gg[j]] += int(count[j])
+            return result
+
+        ce_groups = group_counts(ce_count)
+        aux_groups = group_counts(aux_count)
+        combined_groups = group_counts(combined)
+        native_groups = len(combined_groups)
+        used_aux_groups = sum(value > 0 for value in aux_groups.values())
+        draws = int(combined[members].sum())
+        unique = int((combined[members] > 0).sum())
+
+        row = {
+            "native_rows": int(len(members)),
+            "native_groups": native_groups,
+            "CE_draws": int(ce_count[members].sum()),
+            "aux_draws": int(aux_count[members].sum()),
+            "combined_draws": draws,
+            "CE_unique_groups": sum(value > 0 for value in ce_groups.values()),
+            "aux_unique_rows": int((aux_count[members] > 0).sum()),
+            "aux_unique_groups": used_aux_groups,
+            "aux_group_coverage": used_aux_groups / native_groups,
+            "combined_unique_rows": unique,
+            "combined_unique_groups":
+                sum(value > 0 for value in combined_groups.values()),
+            "aux_max_row_draws": int(aux_count[members].max()),
+            "aux_max_group_draws": max(aux_groups.values()),
+            "combined_max_row_draws": int(combined[members].max()),
+            "combined_max_group_draws": max(combined_groups.values()),
+            "combined_repeat_fraction": 1 - unique / draws,
+            "combined_row_multiplicity": describe(combined[members]),
+            "combined_row_concentration_diversity": diversity(combined[members]),
+            "combined_group_concentration_diversity":
+                diversity(list(combined_groups.values()))
+        }
+        by_class[label] = row
+        if label in ("1", "3"):
+            gates[label] = {
+                "aux_group_coverage":
+                    row["aux_group_coverage"] >= CONTRACT["rare_aux_group_coverage_min"],
+                "aux_group_repetition":
+                    row["aux_max_group_draws"] <= CONTRACT["rare_aux_max_group_draws"],
+                "combined_row_repetition":
+                    row["combined_max_row_draws"] <= CONTRACT["rare_combined_max_row_draws"],
+                "combined_group_repetition":
+                    row["combined_max_group_draws"] <= CONTRACT["rare_combined_max_group_draws"]
+            }
+
+    ratio = int(aux_count.sum()) / int(ce_count.sum())
+    passed = (
+        ratio <= CONTRACT["max_aux_training_row_ratio"]
+        and all(value for checks in gates.values() for value in checks.values())
+    )
+
+    report = {
+        "fold": fold,
+        "fit_rows": n,
+        "inner_rows": len(iv),
+        "optimizer_steps": total_steps,
+        "CE_draws_unchanged": int(ce_count.sum()),
+        "aux_batches": len(steps),
+        "aux_rows": int(aux_count.sum()),
+        "extra_training_row_ratio": ratio,
+        "fit_id_sha256": id_hash(tr),
+        "inner_id_sha256": id_hash(iv),
+        "historical_CE_array_sha256": record["payload_arrays_sha256"],
+        "hard_negative_pool_sha256": pool_digest.hexdigest(),
+        "aux_steps_sha256": array_hash(steps),
+        "aux_indices_sha256": array_hash(auxiliary),
+        "positive_E0_similarity": {
+            label: describe(values) for label, values in positive_similarity.items()
+        },
+        "selected_hard_negative_E0_similarity": {
+            name: describe(values) for name, values in hard_similarity.items()
+        },
+        "by_class": by_class,
+        "rare_exposure_gates": gates,
+        "exposure_gates_pass": bool(passed),
+        "concentration_diversity_is_independent_sample_count": False,
+        "inner_or_outer_rows_used_for_mining": False
+    }
+    emit("R66D00_FOLD_PLAN", report)
+    return report
+
+
+def main():
+    print("R66D00_VERIFYING_PINNED_INPUTS", flush=True)
+    require(
+        shutil.disk_usage(ROOT).free >= 16 * 1024**3,
+        "Proposed pilot requires at least 16 GiB free disk"
+    )
+
+    manifests = {}
+    for run, pin in RUN_PINS.items():
+        manifest = load_json(verified(run + "/manifest.json", pin))
+        require(manifest["status"] == "completed", "Historical run incomplete")
+        require(
+            all(manifest.get(key, False) is False for key in FLAGS),
+            "Historical isolation flag mismatch"
+        )
+        manifests[run] = manifest
+
+    def member(run, name):
+        return verified(run + "/" + name, manifests[run]["files"][name])
+
+    plan = load_json(member(BR1, "plan.json"))
+    report = load_json(member(C03, "report.json"))
+    require(
+        plan["train_sha256"] == TRAIN_PIN
+        and plan["fold_sha256"] == FOLDS_PIN
+        and report["cumulative_completed_97_fits"] == 379
+        and report["unused_nested_inner_fits"] == 24
+        and all(report[key] is False for key in FLAGS),
+        "Historical lineage/accounting mismatch"
+    )
+
+    truth = {}
+    with verified(TRAIN, TRAIN_PIN).open(
+        encoding="utf-8-sig", newline=""
+    ) as stream:
+        for number, row in enumerate(csv.DictReader(stream)):
+            require(row["id"] and row["id"] not in truth, "Train ID identity")
+            truth[row["id"]] = row["category"]
+            if number % 1024 == 0:
+                health()
+    require(
+        len(truth) == 33995
+        and sum(value in CLASSES for value in truth.values()) == 33986,
+        "Frozen train scope mismatch"
+    )
+
+    folds, groups, group_folds = {}, {}, {}
+    with verified(FOLDS, FOLDS_PIN).open(
+        encoding="utf-8-sig", newline=""
+    ) as stream:
+        reader = csv.DictReader(stream)
+        headers = reader.fieldnames or []
+        ik = choose_column(headers, ("id", "row_id", "ticket_id"))
+        fk = choose_column(headers, ("fold", "fold_id", "outer_fold"))
+        gk = choose_column(headers, (
+            "group", "group_id", "group_key", "group_hash",
+            "group_sha256", "group_fingerprint", "group_sha",
+            "group_digest", "text_group"
+        ))
+        for number, row in enumerate(reader):
+            identity, fold, group = row[ik], int(row[fk]), row[gk]
+            require(
+                identity in truth and identity not in folds
+                and fold in (0, 1, 2) and group,
+                "Frozen fold identity"
+            )
+            require(
+                group not in group_folds or group_folds[group] == fold,
+                "Group crosses outer folds"
+            )
+            folds[identity] = fold
+            groups[identity] = group
+            group_folds[group] = fold
+            if number % 1024 == 0:
+                health()
+    require(
+        set(folds) == set(truth) and len(group_folds) == 32443,
+        "Frozen fold/group coverage"
+    )
+
+    cache_ids = load_json(member(CACHE, "ids.json"))
+    cache_meta = load_json(member(CACHE, "metadata.json"))
+    require(
+        cache_ids == list(truth)
+        and cache_meta["train_sha256"] == TRAIN_PIN
+        and cache_meta["fold_sha256"] == FOLDS_PIN
+        and cache_meta["precision"] == "FP32_TF32_OFF",
+        "Frozen pretrained cache lineage"
+    )
+    cache = np.load(
+        member(CACHE, "S02-J02.npy"), mmap_mode="r", allow_pickle=False
+    )
+    require(
+        cache.shape == (33995, 768)
+        and cache.dtype == np.float32
+        and not cache.flags.writeable,
+        "Frozen pretrained cache header"
+    )
+    positions = {identity: j for j, identity in enumerate(cache_ids)}
+
+    labels = ["1", "1", "3", "3", "4", "4", "5", "5"]
+    synthetic_groups = list(range(8))
+    equal_loss = supcon_math(
+        np.ones((8, 4)), labels, synthetic_groups, .1
+    )
+    separated_loss = supcon_math(
+        np.repeat(np.eye(4), 2, axis=0), labels, synthetic_groups, .1
+    )
+    require(
+        math.isclose(equal_loss, math.log(7), abs_tol=1e-12)
+        and 0 <= separated_loss < equal_loss,
+        "SupCon mathematical normalization check failed"
+    )
+
+    fold_reports = []
+    for fold in (0, 1, 2):
+        record = plan["folds"][fold]
+        split = record["split"]
+        require(
+            record["fold"] == split["fold"] == fold
+            and split["task"] == "EC"
+            and split["seed_index"] in (19, 26, 23),
+            "Recorded inner split identity"
+        )
+
+        outer_train = [
+            i for i in truth if folds[i] != fold and truth[i] in CLASSES
+        ]
+        seed = split["seed_index"]
+        selected_groups = {
+            groups[i] for i in outer_train
+            if int.from_bytes(hashlib.sha256(
+                f"R64|EC|{fold}|{seed}|{groups[i]}".encode()
+            ).digest()[:8], "big") % 5 == 0
+        }
+        tr = [i for i in outer_train if groups[i] not in selected_groups]
+        iv = [i for i in outer_train if groups[i] in selected_groups]
+
+        require(
+            len(tr) == split["fit_rows"]
+            and len(iv) == split["inner_rows"]
+            and id_hash(tr) == split["fit_id_sha256"]
+            and id_hash(iv) == split["inner_id_sha256"]
+            and id_hash(outer_train) == record["train_ids"]
+            and dict(Counter(truth[i] for i in tr)) == split["fit_support"]
+            and dict(Counter(truth[i] for i in iv)) == split["inner_support"]
+            and not {groups[i] for i in tr} & {groups[i] for i in iv},
+            "Frozen inner split restoration mismatch"
+        )
+
+        feature = load_json(member(C02, f"fold{fold}/features.json"))
+        require(
+            feature["fit_ids_sha256"] == id_hash(tr)
+            and feature["inner_ids_sha256"] == id_hash(iv)
+            and feature["feature_fit_scope"] == "inner_train_only",
+            "C02 feature scope mismatch"
+        )
+
+        with member(C03, f"fold{fold}/mlp-inner-predictions.csv").open(
+            encoding="utf-8-sig", newline=""
+        ) as stream:
+            witness = list(csv.DictReader(stream))
+        require(
+            [row["id"] for row in witness] == iv
+            and all(
+                int(row["outer_fold"]) == fold
+                and int(row["native_fold"]) == folds[row["id"]]
+                and folds[row["id"]] != fold
+                and row["scope"] == "inner_holdout"
+                for row in witness
+            ),
+            "C03 recorded inner identity mismatch"
+        )
+        del witness
+
+        sampler_name = f"fold{fold}/sampler.npz"
+        require(
+            manifests[BR1]["files"][sampler_name] == record["sampler_sha256"],
+            "Recorded CE sampler fingerprint mismatch"
+        )
+        with np.load(member(BR1, sampler_name), allow_pickle=False) as archive:
+            payload = {name: archive[name] for name in archive.files}
+
+        fold_reports.append(fold_plan(
+            fold, record, payload, tr, iv, truth, groups, positions, cache
+        ))
+
+    for path, pin in CHECKED.values():
+        require(digest(path) == pin, "Input changed during D00")
+        health()
+
+    passed = all(row["exposure_gates_pass"] for row in fold_reports)
+    identity = {
+        "contract": CONTRACT,
+        "source_sha256": hashlib.sha256(D00_SOURCE.encode("utf-8")).hexdigest(),
+        "input_sha256": {
+            name: pin for name, (_, pin) in sorted(CHECKED.items())
+        },
+        "fold_plans": [
+            {
+                key: row[key] for key in (
+                    "fold", "fit_id_sha256", "inner_id_sha256",
+                    "hard_negative_pool_sha256", "aux_steps_sha256",
+                    "aux_indices_sha256", "historical_CE_array_sha256"
+                )
+            }
+            for row in fold_reports
+        ]
+    }
+    emit("R66D00_PLAN_SUMMARY", {
+        "proposal": CONTRACT,
+        "sampling_plan_sha256": hashlib.sha256(canonical(identity)).hexdigest(),
+        "folds": [
+            {
+                "fold": row["fold"],
+                "optimizer_steps": row["optimizer_steps"],
+                "aux_batches": row["aux_batches"],
+                "aux_rows": row["aux_rows"],
+                "extra_training_row_ratio": row["extra_training_row_ratio"],
+                "exposure_gates_pass": row["exposure_gates_pass"]
+            }
+            for row in fold_reports
+        ],
+        "all_exposure_gates_pass": bool(passed),
+        "supcon_synthetic_equal_loss": equal_loss,
+        "supcon_synthetic_separated_loss": separated_loss,
+        "verified_input_files": len(CHECKED),
+        "completed_fits": 379,
+        "new_fits": 0,
+        "new_optimizer_steps": 0,
+        "new_model_forwards": 0,
+        "model_objects_loaded": 0,
+        "new_embedding_extraction": 0,
+        "new_feature_fits": 0,
+        "files_written": 0,
+        "unused_nested_inner_fits": 24,
+        "GPU_runtime_preflight_performed": False,
+        "autograd_contract_verified": False,
+        "training_started": False,
+        "training_ready": False,
+        "minimum_acceptance_targets_changed": False,
+        "AI_observations_used_as_labels": False,
+        "native_labels_or_folds_changed": False,
+        "sampling_and_auxiliary_loss_effects_are_combined": True,
+        "observed_peak_rss_bytes": int(PEAK),
+        "wall_seconds": round(time.monotonic() - START, 3),
+        **FLAGS
+    })
+    require(passed, "Exposure gates rejected proposal; do not change seeds or retry")
+    print("R66D00_SAMPLING_PLAN_OK_NO_FIT", flush=True)
+
+
+try:
+    with threadpool_limits(limits=1):
+        main()
+except BaseException:
+    print("R66D00_STOPPED_NO_FIT_NO_AUTOMATIC_RETRY", flush=True)
+    raise

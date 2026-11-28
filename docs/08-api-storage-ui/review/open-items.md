@@ -1,6 +1,6 @@
 # Открытые задачи и владельцы
 
-**Актуализация после 9.6.IMP.** [Baseline и локальная проверка](../../09-ml-prototype/verification-9.6.md) завершены; далее 9.7. Независимая рецензия не проведена и не планируется автором; полные ADR остаются архивным ограничением. Ниже сохранены исторические сведения 8R.8.
+**28.11.2026.** Две full-train модели Polaris готовы; bundle, mixed LR/SVC score semantics и HTTP integration ещё открыты. Endava targets не достигнуты. [STATUS](../../STATUS.md). Исторические записи ниже сохранены.
 
 <!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
 
@@ -14,7 +14,7 @@
 | Identity adapter/login, cursor defaults, deadline clock skew | Backend | До №10 implementation |
 | DDL/migrations, grants, session store, epoch initialization | Backend | №10 |
 | OpenAPI/HTTP runtime and concurrency verification | Backend/QA | №10–12 |
-| Оптимизация, выбор моделей и проверенные bundles; baseline измерен | ML | №9.7-9.12 |
+| Polaris bundle и formal validation; Endava acceptance остаётся открытой | ML | №9–13 |
 | Frontend compile, WCAG, browser E2E | Frontend/QA | №10–12 |
 | Peer review (не выполнен; не планируется автором) | Независимый коллега | Академическое ограничение |
 | Restore rehearsal / epoch rotation | Deployment | №14 |

@@ -1,0 +1,113 @@
+{
+  "policy": "endava-r4-early-fusion-v1",
+  "candidates": [
+    {
+      "id": "R4-EC01",
+      "task": "EC",
+      "encoder": "S01",
+      "representation": "J02",
+      "multiplier": 0.5,
+      "sparse_anchor": "R2-EC01",
+      "weight": "W03",
+      "reg": "R02",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EC02",
+      "task": "EC",
+      "encoder": "S01",
+      "representation": "J02",
+      "multiplier": 1.0,
+      "sparse_anchor": "R2-EC01",
+      "weight": "W03",
+      "reg": "R02",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EC03",
+      "task": "EC",
+      "encoder": "S02",
+      "representation": "J02",
+      "multiplier": 0.5,
+      "sparse_anchor": "R2-EC01",
+      "weight": "W03",
+      "reg": "R02",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EC04",
+      "task": "EC",
+      "encoder": "S02",
+      "representation": "J02",
+      "multiplier": 1.0,
+      "sparse_anchor": "R2-EC01",
+      "weight": "W03",
+      "reg": "R02",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EU01",
+      "task": "EU",
+      "encoder": "S01",
+      "representation": "J02",
+      "multiplier": 0.5,
+      "sparse_anchor": "EU-F05-W03-R00-M00-N00",
+      "weight": "W03",
+      "reg": "R00",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EU02",
+      "task": "EU",
+      "encoder": "S01",
+      "representation": "J02",
+      "multiplier": 1.0,
+      "sparse_anchor": "EU-F05-W03-R00-M00-N00",
+      "weight": "W03",
+      "reg": "R00",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EU03",
+      "task": "EU",
+      "encoder": "S02",
+      "representation": "J02",
+      "multiplier": 0.5,
+      "sparse_anchor": "EU-F05-W03-R00-M00-N00",
+      "weight": "W03",
+      "reg": "R00",
+      "model": "M00",
+      "norm": "N00"
+    },
+    {
+      "id": "R4-EU04",
+      "task": "EU",
+      "encoder": "S02",
+      "representation": "J02",
+      "multiplier": 1.0,
+      "sparse_anchor": "EU-F05-W03-R00-M00-N00",
+      "weight": "W03",
+      "reg": "R00",
+      "model": "M00",
+      "norm": "N00"
+    }
+  ],
+  "folds": 3,
+  "max_cv_fits": 24,
+  "max_configs": 8,
+  "sparse_caps": {
+    "EC": 90000,
+    "EU": 60000
+  },
+  "dense_dimensions": 768,
+  "timeout_seconds": 180,
+  "rss_limit_bytes": 2147483648,
+  "threads": 1,
+  "new_encoder_extractions": 0
+}

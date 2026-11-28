@@ -1,5 +1,11 @@
 # Практикум №9: протокол экспериментов
 
+<!-- POLARIS-9.7-IMP:BEGIN -->
+
+**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](../STATUS.md). Validation/final закрыты.
+
+<!-- POLARIS-9.7-IMP:END -->
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** [Контракт 9.6.IMP](baseline-contract-9.6.md) и [48 решений](decision-register-9.6.md) имеют приоритет над историческим протоколом ниже. Шесть новых fit завершены; feature optimization не начиналась. [Локальная проверка](verification-9.6.md).

@@ -1,0 +1,128 @@
+{
+  "policy": "endava-r6-4-neural-v1",
+  "decisions": [
+    "OPT-80",
+    "OPT-81",
+    "OPT-82",
+    "OPT-83"
+  ],
+  "candidates": [
+    [
+      "R6-FT01",
+      "EC",
+      "S01"
+    ],
+    [
+      "R6-FT02",
+      "EC",
+      "S02"
+    ],
+    [
+      "R6-FT03",
+      "EU",
+      "S01"
+    ],
+    [
+      "R6-FT04",
+      "EU",
+      "S02"
+    ]
+  ],
+  "outer_training_budget": 12,
+  "inner_fit_budget_deferred": 24,
+  "classical_reserve_untouched": 6,
+  "epochs": 3,
+  "effective_batch": 32,
+  "attempts": [
+    [
+      8,
+      4,
+      false
+    ],
+    [
+      4,
+      8,
+      false
+    ],
+    [
+      2,
+      16,
+      false
+    ],
+    [
+      2,
+      16,
+      true
+    ]
+  ],
+  "source_pins": {
+    "scripts/run_praktikum09_r5.py": "eaf109e1db5d97726fa22487a8bd48259c181fedcf3e0ec78af17db18689c19e",
+    "scripts/run_praktikum09_r5_encoder.py": "239525afea07d5aeebd20f73eb8df6502573a122d587cc185113ec0187b6becf",
+    "src/ml/research_r5.py": "2b9ebfbbb0059e2e16e259f85ec8090aeac7d6a4131463b4eafad49caad9a22c",
+    "src/ml/research_r5_encoder.py": "a0d389a5a295de610a81c1b31b1afbd60ff6b9424651274afc14b9e48ec9fba4",
+    "configs/praktikum09-freeze-draft.json": "0ed9f71f0374558835ae80498500107d33ae91afe59306a4343f68196a19fef8",
+    "scripts/run_praktikum09_r5fix.py": "0d77f10e9b0bef0d7d55044bbf261ccaf790540a3c2d8cde0a1ae2baf10612e0",
+    "scripts/run_praktikum09_r5fix_encoder.py": "c877ac501b406813edec504392f7889b30e7123592cdf40056d7f694fa34677c",
+    "src/ml/research_r5fix.py": "2491d7ff9c1413215d403d9a40a5700055b2b23bfe0c2e90ce50d502eddf5fad",
+    "configs/praktikum09-r4.json": "7cf727058e68374d3323aa22b9390422e4f6405d452a6dba75725f1bb43e954f",
+    "scripts/run_praktikum09_r4.py": "c1a5a9b8a7a0180e99d9292c09fc33d8f4ef99e2b389e8a79d65ae3b0d6b652f",
+    "src/ml/research_r4.py": "68ce2d988dfffac57602f668ebe27a118f6fad1981e297cba61cd56494f6f13d",
+    "scripts/run_praktikum09_r3_cv.py": "d727e4ca1c2b016f813f0d7325f2bfb0ce41a264eb0d5a6a56f32fd43574126b",
+    "scripts/run_praktikum09_r3_encoder.py": "d14a2e3d80b42be2a6835d43a53955c581242fc16e86feb9c990cbd414ae69c1",
+    "scripts/run_praktikum09_r3_preflight.py": "4bdbe5d2a5f421c4354c2dc49137bd8c140bb9bd2406dc6dc1e28eee43f5d28d",
+    "src/ml/research_r3_contract.py": "256a1b324e32205b7a66970f357637c38a809aac47503cd93daa3017e1d8d278",
+    "src/ml/research_r3_cv.py": "0376d61058956ca98cd14c9afae20098924e05b6b43cf30d8488c07869173159",
+    "src/ml/research_r3_encoder.py": "eb7175419f88dc77873bf4b9da8cc230fd39f4154023973d267092dc54d16e32",
+    "configs/praktikum09-r2.json": "6335091f1334b4b140bdf39ec3fae36e3fde6fffa400641586b868a30058dfe1",
+    "scripts/run_praktikum09_opt10.py": "79e0ec59f1cb3c5675de2d16b0301a85c97d8c0538557314db3c1a49e657014a",
+    "scripts/run_praktikum09_r1.py": "e97158928b4848263445a43ddd2a9d0d2d6ed3da3f7148fc7315ecb93721a129",
+    "scripts/run_praktikum09_r2.py": "6672b07e110f61f486b063394dda89cf11c6330c9b70ec637bdb1d176d6f11e8",
+    "src/ml/research_r2.py": "cd542b9fa7840447de5e75da037f3ac2f38b9461af59970b6ca2b0e4ac672904",
+    "src/ml/shortlist_opt10.py": "66f33775439915462e17df008174104ba3a1cb55e88f414896eac0ebad63e025",
+    "configs/endava-real.json": "47c8f3f0b6f3c3c8d9eb14f4a0cb52b020784729cbcbbefb21e636499620a4a3",
+    "configs/praktikum09-baselines.json": "702204cad5eb7c05d49262396baf136c4ffa254578be702087639101c820afb8",
+    "configs/praktikum09-frequency.json": "874e2f4199a0953141f52281229dd3522b2a99a6294be67d0c5c46070fd1e8f2",
+    "configs/praktikum09-optimization.json": "ea5a846fcab181daa6cb5d41ae29a5ab94a01d707bd0a38d62a00294b8303677",
+    "contracts/domain-profiles.json": "8621669c8aeb61ad3b26c90a341ea6efc3c9f9b556b467eb5ad3bcd1aa835699",
+    "contracts/taxonomy.json": "a802211c8d86b541fe8d175781629ccf49b47ada1776e2fcc2f4138d151c2b7f",
+    "requirements-lock.txt": "3b08cb0b119d96954c57a0608fb2f34e82d4fdc3c28b1a9f8fbc450d34d7d39b",
+    "scripts/audit_endava_eda.py": "ca26c6970ab41314597a4e7f5f8b833b3424e6fe431f3cf11df3f0974eacb192",
+    "scripts/audit_endava_quality.py": "85fac634d991ea3d021da4ee8cc17e6f5e40c2105218d2834d251342ccb0ce09",
+    "scripts/evaluate_praktikum09_shortlist.py": "d20f117e50de3b44cf927cbfb1a8d81024f44af8aca5e76fe498fbceafc3c265",
+    "scripts/run_praktikum09_optimization.py": "23b679c80327c12447ce3ab5c941166e65d1fbbe32c48c3b0793c755db2ed3ba",
+    "src/data_pipeline.py": "8e0f02cd0148941cf9950d438fe2df58197d1ab1b9c03030e42466085970ab1f",
+    "src/ml/baseline96.py": "7d0e8ddcdc87c3291c9b4b1dae0eb207054e6f9c234ecffb9fdc4fcff136a740",
+    "src/ml/classification_metrics.py": "d53132e50c1a286e97af9d6649862f036e89bd2f348d3cb60b2f321642707fe2",
+    "src/ml/classifiers.py": "ab5eb00a46f6586edb2bf1e5e9d5972e3b04516b479344fa6ba0b8d87ea93eab",
+    "src/ml/config.py": "2886523702ac2bce04ff4861623136c8c674b316f53154754fc6aa2d5be65c3b",
+    "src/ml/cv_protocol.py": "3b743ae6628bd8ba1a11c5f72a197a2688c2cabf1b4f7fbf814e379f0d11d4cd",
+    "src/ml/dataset.py": "c738ee222c97cd46226e96f5d6499fd7c8e465f50619fb2c436d8fe2aa5383d2",
+    "src/ml/endava_data.py": "713d180d11f20f1ae8342d25743db3b7a99000dd7f76e36132e7bc5c5a2e5c0a",
+    "src/ml/evaluation.py": "4f3a1608ddd2f62f621456fd7a9ff896ed5e64c219e5916dec28741209aa957e",
+    "src/ml/optimization.py": "3e458b3fd4e42a7936e9059adf17b37f60260f06d756d6428cf8482c461c5291",
+    "src/ml/optimization_runs.py": "21ceca4d88be13e8cbb2831012d05b8539059a3e04a6623718f8172b440d2e72",
+    "src/ml/profiles.py": "c602e7650fd3e48c271eef3b276f9a0ab052c3613c9d71479045d49dfdf8cbe7",
+    "src/ml/resource_profile.py": "cbbce4725f100fe1bffc6c4a34e7121dddf53dbbaeab7d1e956ee6f04b5b780f",
+    "src/text.py": "231f2abf7c8cf82fa208fd59ece08faa16b5e43df163eb7f4219f8ca548acb0a",
+    "configs/praktikum09-r6-preflight.json": "d48435685de9bbb3241d37db350083e5143f7065a322b890748a0e64f989c3cd",
+    "src/ml/research_r6_preflight.py": "4fcb5ded480cead26e39d3034d7e3cbc363659cd27575c56280d06a3d7ff790b",
+    "scripts/run_praktikum09_r6_preflight.py": "bd84f819b42c11117008e58c2824c8efc0fcb30a2ee9dea77e30dfe3e98c996e",
+    "src/ml/research_r6_preflight_fix.py": "0fc095233cffb6a2ac3010077c8a2e26d4829780a619ddcb5119cd3beff74e3d",
+    "scripts/run_praktikum09_r6_preflight_fix.py": "2e72929cdae4e6582f953b71ec9aedb999b8b934b31726508630026733014a60",
+    "src/ml/research_r6_decision.py": "dcf100c6f19bc425ec4fabd613e1b1ab379e286165ae3428b98f996d56496121",
+    "scripts/run_praktikum09_r6_decision.py": "d7b04f26c490e580959529a294987e4e1d663bdabdf5d3bb49b25d22f375cbfd",
+    "src/ml/research_r6_asymmetric.py": "d8ccf8486e1ce739974c318b097135545c8ee1a1bd252227ecc2b974208c8dad",
+    "src/ml/research_r6_asymmetric_run.py": "87dea7188356668db9aa615bf487fe201e466768687007b38d8a82a946578b74",
+    "scripts/run_praktikum09_r6_asymmetric.py": "ea5411dc001e3f06b9b0676a7faee1e84702661e1f2b19cd2032e6f3a188bbf1",
+    "configs/praktikum09-r6-asymmetric-run.json": "c1daf7e5a68c346851b1862e557b32820e12376698d1f597a52f58fd296c1998"
+  },
+  "recent_manifests": {
+    "runs/p097r6preflightfix-20261127T131927Z-cdd5dd99": "d2f8e79729f19147b0a2b3f5a0c1405d61442c53cf64cb58a4303df6383c0793",
+    "runs/p097r6decision-20261127T133357Z-31b960e5": "1acc711461477e3176365c4c70006a368e1b833e6cd2b49b9e689b37b1879f22",
+    "runs/p097r6asym-20261127T140238Z-2f5743fb": "81fbb0697e71a762bc63b72b9535c073583c9df66d305c6dc6966443b3806cc4"
+  },
+  "snapshot_pins": {
+    "S01": "fc8dffc52e02580a8afc4dd8ba405935ddd4484fb0a9ed669c9619b0f3fd0525",
+    "S02": "c9f27efcb6e213ff89ec93e19f31ccee8e02e136718603037f2a87d58e9d90af"
+  }
+}

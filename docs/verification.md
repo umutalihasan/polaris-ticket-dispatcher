@@ -1,4 +1,10 @@
-# Проверка версии 0.1
+# Проверка артефактов проекта
+
+<!-- POLARIS-9.7-IMP:BEGIN -->
+
+**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](STATUS.md). Validation/final закрыты.
+
+<!-- POLARIS-9.7-IMP:END -->
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
@@ -74,3 +80,22 @@
 [Результаты и ограничения](09-ml-prototype/verification-9.6.md). Окончательный выбор моделей, итоговые bundles, runtime и финальная оценка ещё не выполнены.
 
 <!-- 96-closure-end -->
+
+## Сверка перед commit28.11.2026
+
+Выполнен source/document review, Python AST/JSON parsing и статическая сверка
+ссылок/commit inventory. Tests, ML runners, inference, SQL и notebooks ассистент
+не запускал. Прежние pass counts выше относятся к своим датам и scopes.
+
+User artifact export подтверждает 2 completed full-train fits,387 total,reserve24,
+convergence warnings0,synthetic reload2/2. [Model evidence и дефект monitor](09-ml-prototype/polaris-artifact-results-20261128.md).
+Тестовый suite F0 содержит 19 synthetic contracts; отдельный console test log в
+данном export отсутствует, поэтому новый pass count не приписывается.
+
+Ни bundle/API readiness, ни formal validation reload, ни independent final quality
+не подтверждены. Endava acceptance targets сохраняются и остаются открытыми.
+
+Статическая сверка checkpoint: 162 Python sources компилируются без исполнения;
+77 JSON/notebook файлов разобраны, локальные source links разрешаются. В known
+secret-key patterns совпадений нет. Два исторических whitespace-only отклонения
+сохранены побайтово и отмечены точечными Git attributes; это не ML test result.

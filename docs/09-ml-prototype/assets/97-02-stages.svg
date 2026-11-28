@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="602" viewBox="0 0 740 602">
+<rect width="100%" height="100%" fill="#f7f8fb"/>
+<text x="370" y="34" text-anchor="middle" font-family="Arial" font-size="22" font-weight="bold" fill="#24364b">Controlled optimization</text>
+<rect x="100" y="50" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="72" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">A: Features + anchors</text>
+<text x="370" y="92" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">31 configs</text>
+<path d="M370 106v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="126" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="148" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">B: Partial weights</text>
+<text x="370" y="168" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">28 configs</text>
+<path d="M370 182v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="202" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="224" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">C: LR regularization</text>
+<text x="370" y="244" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">10 configs</text>
+<path d="M370 258v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="278" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="300" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">D: Classifiers</text>
+<text x="370" y="320" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">10 configs</text>
+<path d="M370 334v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="354" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="376" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">E: Normalization</text>
+<text x="370" y="396" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">2 configs</text>
+<path d="M370 410v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="430" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="452" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">F: Freeze</text>
+<text x="370" y="472" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">Up to 10 candidates</text>
+<path d="M370 486v20 m-5 -6 l5 6 l5 -6" stroke="#987c46" fill="none" stroke-width="2"/>
+<rect x="100" y="506" width="540" height="56" rx="8" fill="#e8edf4" stroke="#7188a6"/>
+<text x="370" y="528" text-anchor="middle" font-family="Arial" font-size="17" font-weight="bold" fill="#24364b">G: Validation</text>
+<text x="370" y="548" text-anchor="middle" font-family="Arial" font-size="13" fill="#526478">Final test locked</text>
+</svg>

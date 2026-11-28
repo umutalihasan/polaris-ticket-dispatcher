@@ -1,5 +1,8 @@
 # Практикум №7. Архитектура интеллектуального диспетчера заявок
 
+
+**28.11.2026:** две Polaris модели сохранены; runtime integration и final acceptance открыты. [Текущий статус](../STATUS.md). Требования и исходные ADR сохраняются.
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** ML baseline согласован в 48 решениях, без изменения архитектуры runtime. [Реестр](../09-ml-prototype/decision-register-9.6.md). [Локальная проверка](../09-ml-prototype/verification-9.6.md).

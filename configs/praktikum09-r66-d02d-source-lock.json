@@ -1,0 +1,12 @@
+{
+  "files": {
+    "configs/praktikum09-r66-d02d.json": "73ae74056ae4557b5ac23bb7b36d6c1f11161244a551fe2baf5d6ca036c93f5c",
+    "docs/09-ml-prototype/field-ablation-9.7R6.6.D02D.md": "f9a57bcb0c5a94de6df2ecab821ee7b3e6a6414052c58f5812a52fd5cb7907a6",
+    "docs/09-ml-prototype/praktikum09-status-20261128-D02D.md": "21e570ac7995068a5160807ccf14e0e96cbf036ebe601f931780efa473887b4b",
+    "scripts/run_praktikum09_r66_d02d_audit.py": "9dc68a033de67e55a046342c6b44ef2fc13144f343f850ea74c593fba5460375",
+    "src/ml/research_r66_d02d.py": "1e70be79a96de26dfd057b0352b53d6a5c36b4ef1986065fa153d0d0021aff17",
+    "src/ml/research_r66_d02d_io.py": "373c1c65cddeba1d6ac219bc8bce574b8377dd0d2f7de3033b6a6e5b826c29b4",
+    "tests/test_ml_research_r66_d02d.py": "ecd44c01e482edf9cffeaedb99b5ddd1e07c3c57c69cb451b5d0634cff05d29d"
+  },
+  "policy": "r66d02d-source-lock-v1"
+}

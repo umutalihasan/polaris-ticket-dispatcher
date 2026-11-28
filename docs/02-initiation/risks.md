@@ -16,3 +16,17 @@
 | R08 | Проект не запускается в другой среде | 2 | 2 | 4 | Ошибка чистой установки | Версии зависимостей, инструкция | Воспроизводимая локальная среда | QA/№11–14 |
 
 Главный бизнес-риск - R01: даже хороший средний F1 не компенсирует систематический пропуск критических инцидентов. Оператор всегда может исправить решение.
+
+## Актуализация 28.11.2026
+
+Текущие labels/groups/folds/splits frozen: старые Plan B не разрешают их менять
+или переразбивать автоматически. Высокие Polaris scores не подтверждают Endava.
+
+| ID | Риск | Действие | Статус |
+|---|---|---|---|
+|R09|Selected/adaptive OOF принимается за independent final|Разделять train/inner/OOF/validation/final scopes|Final открыт только в №13 с разрешением|
+|R10|SVC margin показывается как probability|confidence=null; согласовать global score_type/adapter/UI|Открыто|
+|R11|Monitor следит за launcher вместо worker|Actual PID handshake, tree RSS и cleanup; не переписывать старые измерения|Подтверждён на F0, исправление открыто|
+|R12|Новый checkout меняет SHA-pinned source bytes|Git attributes для pinned files; проверка index bytes без rerun|Commit housekeeping|
+
+Детали и владельцы: [STATUS](../STATUS.md), [backlog](backlog.md).

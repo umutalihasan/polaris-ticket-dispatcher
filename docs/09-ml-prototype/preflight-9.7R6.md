@@ -1,0 +1,19 @@
+# R6.0 Revised Evidence & Target Preflight
+
+Политика `endava-r6-preflight-v2`, чистая установка вместо v1. Исторические sources/runs не изменяются. 14 pinned manifests, 48 source hashes, исходные byte hashes train/folds. Только Endava prepared train и закреплённые артефакты. Python audit hook ограничивает доступ к data, но не является OS sandbox. Нет unpickle, реального обучения, внешнего inference, validation/final test.
+
+## Evidence
+
+Все 65 EC/EU кандидатов плюс фиксированный ET gate. Активные references: R2-EC01, R4-EC01, R4-EC04, EU-F05-W03-R00-M00-N00, EU-F05-W04-R00-M00-N00, R3-EU04, R4-EU01, R4-EU04. Сначала проверяется gate, далее oracle и predicted Type 0 serving scope. Сопоставление ID, fold, истинной метки, confusion matrix, stable candidate metadata и manifest. Неизвестный CSV формат требует адаптера, отсутствующие scores не подменяются. Проверка score semantics по явному полю score_semantics (в CSV или pinned candidate metadata), не по имени столбца. Probability в [0,1], сумма 1 с допуском 1e-6; logit/margin только конечные значения и argmax. Mixed/unknown semantics или несовпадение argmax не допускаются к decision research. Probability не считается calibrated confidence. Статусы `BLOCKED_SCHEMA`, `HARD_LABELS_VERIFIED`, `SCORE_POLICY_REVIEW`, `SCORE_COLUMNS_VERIFIED`. Неизвестная семантика требует ручной проверки; отчёт не авторизует R6.1.
+
+EU: U0 end-to-end recall учитывает пропущенные gate записи; false alarms и precision только при полной hard-label serving coverage. Проверяется наличие и пригодность scores на всех predicted Type 0, включая true Type 1. При отсутствии строк выводятся missing counts, не оценочные scores. Сравнение с закреплёнными conditional metrics, если они есть. Отчёт не содержит текста ticket, ID строк или индивидуальных scores. U0 остаётся native label, статус семантики corroborated_not_primary_verified. Precision 0.40 и FPR 0.15 рабочие ориентиры, не утверждённые hard gates.
+
+## GPU
+
+Отдельный semantic Python 3.13; S01/S02 по одному процессу. Каждый fallback запускается в новом subprocess (без старого allocator state). Бюджет min(5 GiB, free−512 MiB). Случайные веса из локального config, synthetic tokens, 10-class head, seq 256, effective batch 32, 2 AdamW steps, BF16 или FP16. Micro batch/accumulation: 8/4, 4/8, 2/16, 2/16 с gradient checkpointing. Следующий вариант только при CUDA OOM или нарушении memory limit; прочие ошибки блокируют, CPU fallback отсутствует. Проверяется finite loss/gradient, ненулевой gradient выбранного encoder weight, изменение encoder weight и head. Failed attempt сохраняет причину, число завершённых steps на нём не подтверждено. Проверка sampled free VRAM не гарантирует отсутствие transient peaks и внешних allocation. Allocator cap не охватывает CUDA memory вне PyTorch. Pretrained checkpoint/tokenizer и реальная capacity требуют отдельной проверки перед R6.4. Mock тесты fallback не заменяют Windows CUDA execution.
+
+## Roadmap
+
+R6.0 evidence/taxonomy; R6.1 zero-fit exploratory decisions; R6.2 nested verification (≤24 inner fits); R6.3 asymmetric/nonlinear (18+6 outer classifier fits); R6.4 supervised adaptation (≤12 outer training); R6.5 hierarchy; R6.6 data-centric; R6.7 comparative review. Extra outer refit, neural inner training и conditional methods требуют отдельного бюджета. Исторические outer folds использовались для adaptive selection, nested evaluation не делает их полностью независимыми. Freeze отложен, final test только №13.
+
+Новые отчёты в runs/p097r6preflightv2-* с SHA-256 manifest. REPORT_OK означает получение отчёта; не достижение targets и не разрешение следующего этапа. GPU_BLOCKED сохраняет blocked manifest. Локальные train/fold/OOF/snapshot и полные source files отсутствуют в предоставленных архивах; end-to-end verification и CUDA smoke выполняются на рабочей машине.

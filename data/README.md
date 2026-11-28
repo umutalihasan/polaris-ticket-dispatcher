@@ -1,5 +1,11 @@
 # Источник данных
 
+<!-- POLARIS-9.7-IMP:BEGIN -->
+
+**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](../docs/STATUS.md). Validation/final закрыты.
+
+<!-- POLARIS-9.7-IMP:END -->
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** 9.6.IMP использует только четыре pinned development CSV. Не запускать подготовку, не читать или хешировать закрытые split. [Контракт](../docs/09-ml-prototype/baseline-contract-9.6.md). [Локальная проверка](../docs/09-ml-prototype/verification-9.6.md).

@@ -1,5 +1,7 @@
 # 8R.8: итоговый контракт двух профилей
 
+**28.11.2026.** Две full-train модели Polaris сохранены; acceptance и runtime остаются открытыми. [Текущий статус](../../STATUS.md). Исторические решения ниже сохраняются.
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** 9.6.IMP сохраняет API/DDL, не меняет inference contract. [ML baseline](../../09-ml-prototype/baseline-contract-9.6.md). Offline full urgency predictions не означают runtime вызов для Type 1. [Локальная проверка](../../09-ml-prototype/verification-9.6.md).

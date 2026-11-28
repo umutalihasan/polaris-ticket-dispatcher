@@ -1,0 +1,122 @@
+{
+  "policy": "endava-r2-sparse-v1",
+  "matrix": {
+    "EC": {
+      "01": [
+        [
+          "subject",
+          "word",
+          30000,
+          0.5
+        ],
+        [
+          "body",
+          "word",
+          60000,
+          1.0
+        ]
+      ],
+      "02": [
+        [
+          "subject",
+          "word",
+          30000,
+          2.0
+        ],
+        [
+          "body",
+          "word",
+          60000,
+          1.0
+        ]
+      ],
+      "03": [
+        [
+          "subject",
+          "word",
+          30000,
+          1.0
+        ],
+        [
+          "body",
+          "word",
+          60000,
+          1.0
+        ],
+        [
+          "join",
+          "char",
+          70000,
+          0.5
+        ]
+      ]
+    },
+    "EU": {
+      "01": [
+        [
+          "subject",
+          "word",
+          30000,
+          1.0
+        ],
+        [
+          "body",
+          "word",
+          60000,
+          1.0
+        ]
+      ],
+      "02": [
+        [
+          "join",
+          "char",
+          100000,
+          1.0
+        ]
+      ],
+      "03": [
+        [
+          "subject",
+          "word",
+          30000,
+          2.0
+        ],
+        [
+          "body",
+          "word",
+          60000,
+          1.0
+        ]
+      ],
+      "04": [
+        [
+          "join",
+          "count",
+          60000,
+          1.0
+        ],
+        [
+          "join",
+          "char",
+          100000,
+          1.0
+        ]
+      ]
+    }
+  },
+  "folds": 3,
+  "max_configs": 7,
+  "max_cv_fits": 21,
+  "weight": "W03",
+  "regularization": {
+    "EC": "R02",
+    "EU": "R00"
+  },
+  "model": "M00",
+  "norm": "N00",
+  "threads": 1,
+  "timeout_seconds": 180,
+  "rss_limit_bytes": 2147483648,
+  "max_features": 160000,
+  "min_df": 2
+}

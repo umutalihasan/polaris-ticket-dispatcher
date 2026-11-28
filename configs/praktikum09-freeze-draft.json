@@ -1,0 +1,26 @@
+{
+  "status": "draft_not_frozen",
+  "policy": "praktikum09-frozen-shortlist-proposal-v1",
+  "approved_decisions": ["OPT-47", "OPT-48", "OPT-49", "OPT-50"],
+  "historical_candidates": 104,
+  "historical_cv_fits": 312,
+  "historical_benchmark_fits": 7,
+  "polaris_chains": [
+    {"id": "P-SVC", "models": ["PD-F03-W04-R02-M00-N00", "PP-F03-W03-R00-M01-N00"]},
+    {"id": "P-LR", "models": ["PD-F03-W04-R02-M00-N00", "PP-F03-W03-R02-M00-N00"]}
+  ],
+  "endava_chains": [
+    {"id": "A", "models": ["R2-EC01", "ET-F03-W04-R00-M01-N00", "EU-F05-W03-R00-M00-N00"]},
+    {"id": "B", "models": ["R4-EC01", "ET-F03-W04-R00-M01-N00", "R4-EU01"], "encoder": "S01-J02"},
+    {"id": "C", "models": ["R4-EC04", "ET-F03-W04-R00-M01-N00", "R4-EU04"], "encoder": "S02-J02"}
+  ],
+  "max_unique_classifiers": 10,
+  "task_slot_exception": "OPT-49 permits three fixed EC/EU slots, not all cross-combinations; total 10 retained.",
+  "validation_scope": {"polaris_expected_rows": 4000, "endava_expected_rows": 9704, "polaris_validation_expected_sha256": "2c44d23ba97bd6f9d64faba81c92ce4b4116503c10be1c234266c8f8f146dfcd", "endava_validation_expected_sha256": "b3d2dd6241444effbc1fd2ea062829ad4296a74a9ca9646f6dd84c0e3645b054", "hashes_are_prior_pins_not_new_reads": true, "final_test": "closed_until_praktikum13"},
+  "evaluation": {"tasks": ["PD", "PP", "EC", "ET", "EU"], "metrics": ["macro_f1", "weighted_f1", "accuracy", "confusion_matrix", "per_class_precision_recall_f1_support", "critical_recall", "critical_false_negatives", "type_applicability_recall_precision", "oracle_and_predicted_gate_conditional", "full_ticket_joint_exact_match", "unsupported_label_counts"], "polaris_priority_promotion_min_critical_recall": 0.8, "polaris_final13_macro_f1_target": 0.72, "polaris_final13_critical_recall_target": 0.8, "endava_urgency_scope": "true Type 0 for oracle urgency; predicted Type 0 for serving; Type 1 returns null; codes native, no critical mapping", "endava_category_scope": "eligible labels only; report unsupported rows"},
+  "proposed_selection_order_pending_confirmation": {"polaris": ["critical recall >= 0.80 eligibility", "priority pooled macro F1", "critical recall", "under-prioritization", "weighted F1", "artifact size", "ID"], "endava": ["explicit deployment feasibility constraints (not yet set)", "joint exact match", "category macro F1", "urgency macro F1", "conditional macro F1", "weighted F1", "measured runtime p95", "artifact footprint", "ID"], "if_no_eligible_profile": "record failure; no automatic retuning", "validation_fit_policy": "reuse verified train-only artifacts where compatible; any additional validation-stage fit budget and runner need explicit approval before validation", "resource_limits": "No production SLA or memory ceiling inferred from laptop measurements."},
+  "freeze_requires": ["successful corrected runtime manifest", "all fit artifact hashes verified", "approved selection order and any deployment constraints", "separate immutable freeze command and compatible validation runner"],
+  "validation_read": false,
+  "final_test_read": false,
+  "deployable": false
+}

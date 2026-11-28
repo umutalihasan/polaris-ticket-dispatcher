@@ -1,0 +1,96 @@
+{
+  "schema": "polaris-artifact-public-summary-v1",
+  "run": "runs/p097polarisart-20261128T130614Z-6f748ae1",
+  "manifest_sha256": "72e91740c75bd47220b5ac4a8d25e5fed3311dfa4d94e729f5a8ee4a3ec7724b",
+  "source": "user_export_metadata_review_not_new_execution",
+  "new_completed_fits": 2,
+  "cumulative_completed_97_fits": 387,
+  "unused_nested_inner_fits": 24,
+  "synthetic_reload_matches": 2,
+  "formal_validation_reload_matches": null,
+  "models": {
+    "PD": {
+      "candidate": "PD-F03-W04-R02-M00-N00",
+      "model_path": "models/department.joblib",
+      "model_sha256": "647444e5d1727739eeb58e51b0d61c5caea7384a1ab042339d5cdf0c02db7806",
+      "model_bytes": 3120371,
+      "classes": [
+        "engineering",
+        "kb_autoresolve",
+        "retention",
+        "sales_success",
+        "security_incident"
+      ],
+      "score_semantics": "raw_probability_not_calibrated",
+      "train_rows": 16153,
+      "train_loss_diagnostic": {
+        "optimizer_objective_or_epoch_loss_claimed": false,
+        "unweighted_CE_without_L2": 0.017280507011726107,
+        "weighted_CE_without_L2": 0.011897097288778675
+      },
+      "apparent_generalization_gap": {
+        "comparison": "full_train_apparent_vs_historical_adaptive_OOF_not_matched_models",
+        "historical_OOF_macro": 0.9932593701885999,
+        "independent_generalization_assessed": false,
+        "overfitting_absence_proven": false,
+        "per_epoch_validation_curve_available": false,
+        "train_macro": 0.9998823296557335,
+        "train_minus_historical_OOF_macro": 0.006622959467133649
+      }
+    },
+    "PP": {
+      "candidate": "PP-F03-W03-R00-M01-N00",
+      "model_path": "models/priority.joblib",
+      "model_sha256": "18a306c2db49a736244646dcd1c87f6a35c71420f1c23395d9e9585c5c686e27",
+      "model_bytes": 1979177,
+      "classes": [
+        "critical",
+        "high",
+        "low",
+        "medium"
+      ],
+      "score_semantics": "raw_margin_confidence_null",
+      "train_rows": 16153,
+      "train_loss_diagnostic": {
+        "not_comparable_to_cross_entropy": true,
+        "optimizer_objective_or_epoch_loss_claimed": false,
+        "weighted_mean_OvR_squared_hinge_sum_over_classes_without_L2": 0.003101403775863044
+      },
+      "apparent_generalization_gap": {
+        "comparison": "full_train_apparent_vs_historical_adaptive_OOF_not_matched_models",
+        "historical_OOF_macro": 0.9984098980256801,
+        "independent_generalization_assessed": false,
+        "overfitting_absence_proven": false,
+        "per_epoch_validation_curve_available": false,
+        "train_macro": 1.0,
+        "train_minus_historical_OOF_macro": 0.0015901019743198574
+      }
+    }
+  },
+  "resource_monitor": {
+    "status": "known_launcher_PID_defect_live_RSS_enforcement_unverified",
+    "historical_records_preserved": true,
+    "retraining_required": false,
+    "workers": {
+      "PD": {
+        "launcher_pid": 30692,
+        "worker_pid": 15804,
+        "launcher_peak_bytes": 4153344,
+        "worker_self_reported_OS_peak_bytes": 546365440
+      },
+      "PP": {
+        "launcher_pid": 23924,
+        "worker_pid": 26840,
+        "launcher_peak_bytes": 4153344,
+        "worker_self_reported_OS_peak_bytes": 544673792
+      }
+    }
+  },
+  "raw_records_included": false,
+  "model_files_included": false,
+  "assistant_model_loading_or_tests": false,
+  "validation_read": false,
+  "final_test_read": false,
+  "freeze_authorized": false,
+  "deployable": false
+}

@@ -1,0 +1,59 @@
+{
+  "version": "1.0.0",
+  "folds": 3,
+  "split_seed": 907,
+  "feature_seed": 42,
+  "threads": 1,
+  "stages": {
+    "features": 31,
+    "weights": 28,
+    "regularization": 10,
+    "classifiers": 10,
+    "normalization": 2
+  },
+  "max_cv_configs": 81,
+  "max_full_train": 10,
+  "timeout_seconds": 180,
+  "rss_limit_bytes": 2147483648,
+  "min_df": 2,
+  "max_features": {
+    "word": 60000,
+    "char": 100000,
+    "subject": 30000,
+    "body": 60000
+  },
+  "weights": {
+    "W00": 0,
+    "W01": 0.25,
+    "W02": 0.5,
+    "W03": 0.75,
+    "W04": 1
+  },
+  "regularization": {
+    "R00": 1,
+    "R01": 0.3333333333333333,
+    "R02": 3
+  },
+  "classifier": {
+    "M00": "historical LR",
+    "M01": {
+      "C": 1,
+      "dual": "auto",
+      "max_iter": 5000,
+      "tol": 0.0001,
+      "random_state": 42
+    },
+    "M02": {
+      "alpha": 1.0,
+      "norm": false
+    }
+  },
+  "normalization": [
+    "N00",
+    "N01"
+  ],
+  "sgd_enabled": false,
+  "warmup": 10,
+  "single_records": 200,
+  "batch_repeats": 3
+}

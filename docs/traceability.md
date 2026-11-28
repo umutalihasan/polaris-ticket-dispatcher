@@ -1,5 +1,11 @@
 # Соответствие материалам курса и журнал решений
 
+<!-- POLARIS-9.7-IMP:BEGIN -->
+
+**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](STATUS.md). Validation/final закрыты.
+
+<!-- POLARIS-9.7-IMP:END -->
+
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
 **9.6.IMP (актуальный статус).** 9.6.IMP: MA01-MA09, PP01-PP08, FE01-FE09, FB01-FB06, RC01-RC07, PU01-PU09. [Реестр](09-ml-prototype/decision-register-9.6.md), [verification V01-V18](09-ml-prototype/verification-9.6.md). [Локальная проверка](09-ml-prototype/verification-9.6.md).
@@ -94,3 +100,16 @@ CR-01/02/06/13/17/18: [data evidence](08-api-storage-ui/review/data-evidence-8.1
 
 [Обоснования ADR-01..81](08-api-storage-ui/review/adr-rationale-8.10.2.md) являются новым пояснением, не архивом оригиналов. CR-01/02 и CF-02/03: [исторические хеши](08-api-storage-ui/review/local-evidence-8.10.2.json); проверка ограничений SQL: [smoke](08-api-storage-ui/database/smoke-check.sql), [результат](08-api-storage-ui/review/final-review-8.10.2.md). Полное выполнение CF-01–25 не заявлено.
 <!-- POLARIS-08-10-2-adr:END -->
+
+## №9, состояние 28.11.2026
+
+| Слайды | Evidence | Статус |
+|---|---|---|
+|5–14|[Baseline](09-ml-prototype/verification-9.6.md)|Пять строк и historical notebook review готовы|
+|16|[D02D](09-ml-prototype/d02d-results-20261128.md)|Train-only diagnostic complete; не independent acceptance|
+|17–18|[Polaris F0](09-ml-prototype/polaris-artifact-results-20261128.md)|Approved pair, два saved full-train models/metadata|
+|19|Тот же разрешённый validation record|Открыто; synthetic2/2 не заменяет formal check|
+|20; №10|Bundle, notebook/error case, API handoff|Открыто; [задачи](02-initiation/backlog.md)|
+
+NFR04: raw data/models/handoff не коммитятся. ML05: final остаётся закрытым.
+FR06: SVC confidence=null, probabilities не выдумываются. Runtime NFR01 не подтверждён.

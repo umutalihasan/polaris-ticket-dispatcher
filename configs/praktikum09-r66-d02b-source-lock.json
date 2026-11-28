@@ -1,0 +1,11 @@
+{
+  "files": {
+    "configs/praktikum09-r66-d02b.json": "89d331c58a3910d953a5219dea1feca06de94e88ff33b3616dd493400d35bdff",
+    "docs/09-ml-prototype/representation-audit-9.7R6.6.D02B.md": "85210972c14148f85cd3a64f010f2e3756dac96298ab81dd4ff83d72df172298",
+    "scripts/run_praktikum09_r66_d02b_audit.py": "18d006f5ead8700f69c71c8dfcb59583d24efeac28ddc8415a2ed9d28144c840",
+    "src/ml/research_r66_d02b.py": "cc7201796c54fa680e5dc1945cfa615ca17f74007aae032f4cd66ac8bb99271e",
+    "src/ml/research_r66_d02b_io.py": "f07e2b42882cf148426882c84d63a1d7d4b6a02496683be47711b8a3ac1018f1",
+    "tests/test_ml_research_r66_d02b.py": "d05f75df40790c9cb4653f3c30277b4ac3bdc53ccae5690eecab9074cb3adbf0"
+  },
+  "policy": "r66d02b-source-lock-v1"
+}

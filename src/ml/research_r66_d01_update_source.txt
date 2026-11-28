@@ -1,0 +1,93 @@
+def d01_optimizer_update(
+    model, optimizer, sequences, native_y, corrected_weights,
+    global_step, auxiliary_batch=None
+):
+    require(torch.is_grad_enabled(), "Training requires autograd")
+    n = len(sequences)
+    require(
+        0 < n <= 32
+        and len(native_y) == len(corrected_weights) == n,
+        "Effective CE batch identity"
+    )
+    due = auxiliary_due(global_step)
+    require(
+        (auxiliary_batch is not None) == due,
+        "Auxiliary schedule mismatch"
+    )
+
+    optimizer.zero_grad(set_to_none=True)
+    ce_value = 0.0
+    aux_value = None
+
+    for start in range(0, n, 8):
+        stop = min(start + 8, n)
+        logits = model.forward(sequences[start:stop])
+        require(logits.requires_grad, "CE logits detached")
+
+        labels = torch.as_tensor(
+            native_y[start:stop], dtype=torch.int64, device="cuda"
+        )
+        coefficients = torch.as_tensor(
+            corrected_weights[start:stop],
+            dtype=torch.float32, device="cuda"
+        )
+
+        loss = ce_ic_micro(logits, labels, coefficients, n)
+        loss.backward()
+        ce_value += float(loss.detach().item())
+        model.guard()
+
+    if due:
+        aux_sequences, aux_labels, aux_groups = auxiliary_batch
+        require(len(aux_sequences) == 8, "Auxiliary batch must contain eight rows")
+        require(model.enc.spec["pooling"] == "cls", "BGE CLS contract")
+
+        packed = bert_batch(aux_sequences, model.enc.special, MAX_LENGTH)
+        inputs = {
+            name: torch.from_numpy(value).to("cuda")
+            for name, value in packed.items()
+        }
+
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            hidden = model.enc.model(**inputs).last_hidden_state
+            latents = hidden[:, 0, :]
+
+        require(latents.requires_grad, "Auxiliary encoder representation detached")
+        labels = torch.as_tensor(
+            aux_labels, dtype=torch.int64, device="cuda"
+        )
+        groups = torch.as_tensor(
+            aux_groups, dtype=torch.int64, device="cuda"
+        )
+
+        contrastive = supcon_loss(latents, labels, groups, TEMPERATURE)
+
+        # One auxiliary batch per active optimizer step.
+        # Do not divide again by 4, 8 or 32.
+        (AUX_WEIGHT * contrastive).backward()
+        aux_value = float(contrastive.detach().item())
+        model.guard()
+
+    gradient_norm = torch.nn.utils.clip_grad_norm_(
+        model.params, 1.0, error_if_nonfinite=True
+    )
+    require(
+        bool(torch.isfinite(gradient_norm).item()),
+        "Nonfinite combined gradient norm"
+    )
+
+    optimizer.step()
+    model.guard()
+
+    return {
+        "CE_ICW03": ce_value,
+        "SupCon_active_batch": aux_value,
+        "combined_optimization_loss": (
+            ce_value + AUX_WEIGHT * aux_value
+            if aux_value is not None else ce_value
+        ),
+        "gradient_norm_before_clipping": float(gradient_norm.item()),
+        "CE_rows": n,
+        "aux_rows": 8 if due else 0,
+        "optimizer_steps_this_call": 1
+    }
