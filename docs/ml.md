@@ -397,6 +397,21 @@ Final test остаётся закрытым до №13; nested not_run не с�
 
 ### Самостоятельный запуск
 
+**Подготовка source к публикации, 29.11.2026.** Архивные ADR/source читаются по
+каноническим repository paths и SHA из `docs/archive-manifest.json`, без привязки
+к личному каталогу. При отсутствии файла используется локальный Git blob; fetch,
+импорт и восстановление не выполняются. Неверный SHA или неизвестный файл останавливает чтение.
+Явная команда `archive restore` по-прежнему проверяет все выбранные bytes до записи.
+
+Сохранённые source snapshots, bundle, freeze receipts и H ZIP не менялись.
+Для старой F1 configuration разрешён только известный SHA и замена пути ADR-32;
+другие различия отвергаются. Measurement kernels и F4/G1/G2 functions не менялись.
+Это housekeeping, не новое ML evidence. Подготовлены 44 bundle/source, 13 monitor
+и 248 recovery tests. Revision проверена статически; пользователь сообщил OK
+для всех трёх focused modules. Повторный запуск ассистентом не выполнялся.
+Completed classifier fits 402, nested reserve 24, Endava/overall acceptance_not_met.
+Для этой правки нужны только три focused test modules; повтор F1-H не требуется.
+
 Указанный выше execution уже выполнен; повторять prepare/technical с этими ID
 не нужно. Следующие команды описывают процедуру для отдельно согласованной новой
 preparation revision, а не разрешают повторное обучение или formal freeze.

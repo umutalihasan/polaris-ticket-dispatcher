@@ -1,0 +1,533 @@
+{
+  "acceptance_targets": {
+    "category_macro": 0.72,
+    "e2e_u0_recall": 0.8,
+    "oracle_u0_recall": 0.8,
+    "type_macro": 0.72,
+    "urgency_macro": 0.72
+  },
+  "approval_status": "implementation_only_no_experiment_budget",
+  "category_labels": [
+    "1",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "11",
+    "12"
+  ],
+  "format": "endava-recovery-evidence/1.0.0",
+  "frozen_groups": 32443,
+  "frozen_inputs": {
+    "folds": {
+      "path": "runs/p097-20261126T130859Z-31a840f3/endava-native-v1-folds.csv",
+      "sha256": "ca716dfb75823ce1884ffd4d799cd0e744110c8bf307a629aeff4aef497b4715"
+    },
+    "train": {
+      "path": "data/external/endava-real/prepared/train.csv",
+      "sha256": "4f493b1f2d95b5420fc14d72b463a2ff3bef3c780adfe812fba89248991357d9"
+    }
+  },
+  "frozen_train_rows": 33995,
+  "ledger": {
+    "polaris_F0_fits": 2,
+    "post_r5_endava_fits": 66,
+    "r5_benchmark_fits": 7,
+    "r5_cv_fits": 312,
+    "r5_endava_candidates": 78,
+    "r5_polaris_candidates": 26
+  },
+  "native_label_semantics": "not_verified",
+  "policy": {
+    "calibration_fits": 0,
+    "completed_fits": 387,
+    "deployable": false,
+    "encoder_forwards": 0,
+    "endava_acceptance": "acceptance_not_met",
+    "final_test_read": false,
+    "formal_freeze_authorized": false,
+    "model_objects_loaded": 0,
+    "nested_verification": "not_run",
+    "new_feature_fits": 0,
+    "new_fits": 0,
+    "overall_dual_profile_acceptance": "acceptance_not_met",
+    "research_fit_budget_authorized": false,
+    "unused_nested_inner_fits": 24,
+    "validation_read": false
+  },
+  "prediction_time_workflow_availability": "not_verified",
+  "registry": {
+    "path": "runs/p097r5fix-20261127T103157Z-9d7d67e0/registry.json",
+    "sha256": "157bba6014cad38b082da17615c9d8f4db34fcb4619069ba88b64358f75e55d9"
+  },
+  "source_evidence": [
+    {
+      "path": "src/ml/endava_data.py",
+      "sha256": "713d180d11f20f1ae8342d25743db3b7a99000dd7f76e36132e7bc5c5a2e5c0a"
+    },
+    {
+      "path": "src/ml/cv_protocol.py",
+      "sha256": "3b743ae6628bd8ba1a11c5f72a197a2688c2cabf1b4f7fbf814e379f0d11d4cd"
+    },
+    {
+      "path": "contracts/internal-ml-v2.openapi.yaml",
+      "sha256": "a8f7897fb9a6d8f08f54ccef97b9cd9a65715cec0e160ce8b42c7b84144e4fc2"
+    }
+  ],
+  "sources": [
+    {
+      "id": "history-0",
+      "kind": "historical",
+      "manifest_sha256": "47c8caf47d77e7b5901fc474133e45005f1aa780f7b4f558e74eb101542be61d",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r5fix-20261127T103157Z-9d7d67e0"
+    },
+    {
+      "id": "history-1",
+      "kind": "historical",
+      "manifest_sha256": "e664c29d2e4ee656ed31c8edb695d3a49d879e47ab529f67eb73e1d837ca4e63",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r5fit-20261127T092105Z-066a06d8"
+    },
+    {
+      "id": "history-2",
+      "kind": "historical",
+      "manifest_sha256": "8900aeb8962a9bf02ec96aa6749af104a7daa266b4469149499a7959e5380462",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r5bench-20261127T092823Z-505a2387"
+    },
+    {
+      "id": "history-3",
+      "kind": "historical",
+      "manifest_sha256": "644102a7c682579842c47022c56bcd0a1d30e00ac136e84175578bc7ad2bfc62",
+      "metadata_members": [
+        "candidates/R4-EC01/candidate.json",
+        "candidates/R4-EC02/candidate.json",
+        "candidates/R4-EC03/candidate.json",
+        "candidates/R4-EC04/candidate.json",
+        "candidates/R4-EU01/candidate.json",
+        "candidates/R4-EU02/candidate.json",
+        "candidates/R4-EU03/candidate.json",
+        "candidates/R4-EU04/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r4-20261127T082851Z-71d5ebd9"
+    },
+    {
+      "id": "history-4",
+      "kind": "historical",
+      "manifest_sha256": "74dce474ce2ff599d286dcb980c100a246afa44f0c515a8288f89a1e6e3217be",
+      "metadata_members": [
+        "candidates/R3-EC01/candidate.json",
+        "candidates/R3-EC02/candidate.json",
+        "candidates/R3-EC03/candidate.json",
+        "candidates/R3-EC04/candidate.json",
+        "candidates/R3-EU01/candidate.json",
+        "candidates/R3-EU02/candidate.json",
+        "candidates/R3-EU03/candidate.json",
+        "candidates/R3-EU04/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r3-20261127T073531Z-3eb90b32"
+    },
+    {
+      "id": "history-5",
+      "kind": "historical",
+      "manifest_sha256": "90619210c015e4695ca66f384799dae681d19992c3693f0220020964548add40",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r3cache-20261127T071944Z-680a154c"
+    },
+    {
+      "id": "history-6",
+      "kind": "historical",
+      "manifest_sha256": "8ce0b65a3533b0309361c95547c006bf109ff882a3d3e780294ce1e1039164da",
+      "metadata_members": [
+        "candidates/R2-EC01/candidate.json",
+        "candidates/R2-EC02/candidate.json",
+        "candidates/R2-EC03/candidate.json",
+        "candidates/R2-EU01/candidate.json",
+        "candidates/R2-EU02/candidate.json",
+        "candidates/R2-EU03/candidate.json",
+        "candidates/R2-EU04/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r2-20261127T054620Z-d2ccfaa6"
+    },
+    {
+      "id": "history-7",
+      "kind": "historical",
+      "manifest_sha256": "374675447698a2cdd26f621e15cd06b03e2d03bfd07f60713b70b73093f10796",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r1-20261127T043302Z-98bbbfa4"
+    },
+    {
+      "id": "history-8",
+      "kind": "historical",
+      "manifest_sha256": "d8212fb04d2bac025641c94d94c98c8227713542bce90ed916427827ddf25ee5",
+      "metadata_members": [
+        "candidates/EC-F04-W03-R02-M00-N01/candidate.json",
+        "candidates/EU-F05-W03-R00-M00-N01/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T162258Z-3c5076b7"
+    },
+    {
+      "id": "history-9",
+      "kind": "historical",
+      "manifest_sha256": "662c40a6c7cc79294f8f8d78b490d517ee55aba54ae206e07b2098f007735deb",
+      "metadata_members": [
+        "candidates/EC-F00-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F00-W04-R00-M00-N00/candidate.json",
+        "candidates/EC-F01-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F02-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F03-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F04-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F05-W00-R00-M00-N00/candidate.json",
+        "candidates/EC-F06-W00-R00-M00-N00/candidate.json",
+        "candidates/ET-F00-W00-R00-M00-N00/candidate.json",
+        "candidates/ET-F00-W04-R00-M00-N00/candidate.json",
+        "candidates/ET-F01-W00-R00-M00-N00/candidate.json",
+        "candidates/ET-F02-W00-R00-M00-N00/candidate.json",
+        "candidates/ET-F03-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F00-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F00-W04-R00-M00-N00/candidate.json",
+        "candidates/EU-F01-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F02-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F03-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F04-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F05-W00-R00-M00-N00/candidate.json",
+        "candidates/EU-F06-W00-R00-M00-N00/candidate.json",
+        "candidates/PD-F00-W00-R00-M00-N00/candidate.json",
+        "candidates/PD-F00-W04-R00-M00-N00/candidate.json",
+        "candidates/PD-F01-W00-R00-M00-N00/candidate.json",
+        "candidates/PD-F02-W00-R00-M00-N00/candidate.json",
+        "candidates/PD-F03-W00-R00-M00-N00/candidate.json",
+        "candidates/PP-F00-W00-R00-M00-N00/candidate.json",
+        "candidates/PP-F00-W04-R00-M00-N00/candidate.json",
+        "candidates/PP-F01-W00-R00-M00-N00/candidate.json",
+        "candidates/PP-F02-W00-R00-M00-N00/candidate.json",
+        "candidates/PP-F03-W00-R00-M00-N00/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T131535Z-7e268ce6"
+    },
+    {
+      "id": "history-10",
+      "kind": "historical",
+      "manifest_sha256": "76f4b6842ceb935c94d69b0827e8100b489b3040a2b32aa662fc68f38ae60aeb",
+      "metadata_members": [
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T130859Z-31a840f3"
+    },
+    {
+      "id": "history-11",
+      "kind": "historical",
+      "manifest_sha256": "ef2b00aed22d8a06f5a1f23b9b8c8a8708ac9769db8b500ce10aa7c75b2524e0",
+      "metadata_members": [
+        "candidates/EC-F04-W03-R01-M00-N00/candidate.json",
+        "candidates/EC-F04-W03-R02-M00-N00/candidate.json",
+        "candidates/ET-F03-W04-R01-M00-N00/candidate.json",
+        "candidates/ET-F03-W04-R02-M00-N00/candidate.json",
+        "candidates/EU-F05-W03-R01-M00-N00/candidate.json",
+        "candidates/EU-F05-W03-R02-M00-N00/candidate.json",
+        "candidates/PD-F03-W04-R01-M00-N00/candidate.json",
+        "candidates/PD-F03-W04-R02-M00-N00/candidate.json",
+        "candidates/PP-F03-W03-R01-M00-N00/candidate.json",
+        "candidates/PP-F03-W03-R02-M00-N00/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T144610Z-5131930b"
+    },
+    {
+      "id": "history-12",
+      "kind": "historical",
+      "manifest_sha256": "1a7a25263b00a61875f7bcfb0cfeb524b38c2e6eb48a92772c1f3b5f1cf6f532",
+      "metadata_members": [
+        "candidates/EC-F04-W03-R00-M01-N00/candidate.json",
+        "candidates/EC-F04-W03-R00-M02-N00/candidate.json",
+        "candidates/ET-F03-W04-R00-M01-N00/candidate.json",
+        "candidates/ET-F03-W04-R00-M02-N00/candidate.json",
+        "candidates/EU-F05-W03-R00-M01-N00/candidate.json",
+        "candidates/EU-F05-W03-R00-M02-N00/candidate.json",
+        "candidates/PD-F03-W04-R00-M01-N00/candidate.json",
+        "candidates/PD-F03-W04-R00-M02-N00/candidate.json",
+        "candidates/PP-F03-W03-R00-M01-N00/candidate.json",
+        "candidates/PP-F03-W03-R00-M02-N00/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T155058Z-5133410f"
+    },
+    {
+      "id": "history-13",
+      "kind": "historical",
+      "manifest_sha256": "908ca49ed813eaa5e140e1ba5b204edeb603c360422abda9c7e51742acbac08e",
+      "metadata_members": [
+        "candidates/EC-F03-W01-R00-M00-N00/candidate.json",
+        "candidates/EC-F03-W02-R00-M00-N00/candidate.json",
+        "candidates/EC-F03-W03-R00-M00-N00/candidate.json",
+        "candidates/EC-F03-W04-R00-M00-N00/candidate.json",
+        "candidates/EC-F04-W01-R00-M00-N00/candidate.json",
+        "candidates/EC-F04-W02-R00-M00-N00/candidate.json",
+        "candidates/EC-F04-W03-R00-M00-N00/candidate.json",
+        "candidates/EC-F04-W04-R00-M00-N00/candidate.json",
+        "candidates/ET-F03-W01-R00-M00-N00/candidate.json",
+        "candidates/ET-F03-W02-R00-M00-N00/candidate.json",
+        "candidates/ET-F03-W03-R00-M00-N00/candidate.json",
+        "candidates/ET-F03-W04-R00-M00-N00/candidate.json",
+        "candidates/EU-F03-W01-R00-M00-N00/candidate.json",
+        "candidates/EU-F03-W02-R00-M00-N00/candidate.json",
+        "candidates/EU-F03-W03-R00-M00-N00/candidate.json",
+        "candidates/EU-F03-W04-R00-M00-N00/candidate.json",
+        "candidates/EU-F05-W01-R00-M00-N00/candidate.json",
+        "candidates/EU-F05-W02-R00-M00-N00/candidate.json",
+        "candidates/EU-F05-W03-R00-M00-N00/candidate.json",
+        "candidates/EU-F05-W04-R00-M00-N00/candidate.json",
+        "candidates/PD-F03-W01-R00-M00-N00/candidate.json",
+        "candidates/PD-F03-W02-R00-M00-N00/candidate.json",
+        "candidates/PD-F03-W03-R00-M00-N00/candidate.json",
+        "candidates/PD-F03-W04-R00-M00-N00/candidate.json",
+        "candidates/PP-F03-W01-R00-M00-N00/candidate.json",
+        "candidates/PP-F03-W02-R00-M00-N00/candidate.json",
+        "candidates/PP-F03-W03-R00-M00-N00/candidate.json",
+        "candidates/PP-F03-W04-R00-M00-N00/candidate.json",
+        "metadata.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097-20261126T134233Z-c5735277"
+    },
+    {
+      "id": "asymmetric",
+      "kind": "post_r5",
+      "manifest_sha256": "81fbb0697e71a762bc63b72b9535c073583c9df66d305c6dc6966443b3806cc4",
+      "metadata_members": [
+        "candidates/R6-A01/candidate.json",
+        "candidates/R6-A02/candidate.json",
+        "candidates/R6-A03/candidate.json",
+        "candidates/R6-A04/candidate.json",
+        "candidates/R6-A05/candidate.json",
+        "candidates/R6-A06/candidate.json",
+        "metadata.json",
+        "report.json"
+      ],
+      "new_completed_fits": 18,
+      "run": "runs/p097r6asym-20261127T140238Z-2f5743fb"
+    },
+    {
+      "id": "encoder",
+      "kind": "post_r5",
+      "manifest_sha256": "ad982647284f6bdf3d2fec7e46e6a0d4f3d802678a1a61cbba67eb490335f309",
+      "metadata_members": [
+        "candidates/R6-FT01/candidate.json",
+        "candidates/R6-FT02/candidate.json",
+        "candidates/R6-FT03/candidate.json",
+        "candidates/R6-FT04/candidate.json",
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 12,
+      "run": "runs/p097r6neural-20261127T143259Z-c788347c"
+    },
+    {
+      "id": "hybrid",
+      "kind": "post_r5",
+      "manifest_sha256": "635e03eee52d33d5d659a6522f4574350862bdd7d6e62d9ebb0efb06c385d2ea",
+      "metadata_members": [
+        "candidates/R6-H01/candidate.json",
+        "candidates/R6-H02/candidate.json",
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 6,
+      "run": "runs/p097r6hybrid-20261127T153849Z-517c522f"
+    },
+    {
+      "id": "hierarchy",
+      "kind": "post_r5",
+      "manifest_sha256": "0e826be93078724a655673f722c8fa2390bc322c303c0c7f000b7d46023b9841",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 6,
+      "run": "runs/p097r65hier-20261127T165039Z-93f4a33b"
+    },
+    {
+      "id": "balanced",
+      "kind": "post_r5",
+      "manifest_sha256": "f128763d502598c0b396e5b0f0032ad4dacf4039ebf7df2e87e509d4816fc10f",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 6,
+      "run": "runs/p097r66br1-20261127T194312Z-08b6fbac"
+    },
+    {
+      "id": "C01",
+      "kind": "post_r5",
+      "manifest_sha256": "aa36b34e89c90b9f42e2bca78e61d725b9fd8bab39cbbc8dfb465841255f57e4",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 3,
+      "run": "runs/p097r66c-20261128T042523Z-486f9a6e"
+    },
+    {
+      "id": "C02",
+      "kind": "post_r5",
+      "manifest_sha256": "00b59b0fae6fc98fb2705dd1e47c9dccd630df2df36de6e4fcc44351bf786ef8",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 6,
+      "run": "runs/p097r66c02-20261128T052259Z-bc07dca7"
+    },
+    {
+      "id": "C03",
+      "kind": "post_r5",
+      "manifest_sha256": "ea317a2c340ea8ac0329c4dd978fcd7bbed5e67d13a150525e75a05acff68000",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 3,
+      "run": "runs/p097r66c03-20261128T061643Z-9823775f"
+    },
+    {
+      "id": "D01",
+      "kind": "post_r5",
+      "manifest_sha256": "19284e390a9cd9e93ffdd2b112ac51634f8aa0e0eb773e3ae2ccdac25f4556c9",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 6,
+      "run": "runs/p097r66d01fix1-20261128T095434Z-ed2d949f"
+    },
+    {
+      "id": "Aplus",
+      "kind": "diagnostic",
+      "manifest_sha256": "697b9757dd6c4e83ee205ecb3a95c06c445e47eaf31023d9df577224e5add2df",
+      "metadata_members": [
+        "plan.json",
+        "availability.json",
+        "category-errors.json",
+        "duplicates-exact.json",
+        "duplicates-near.json",
+        "geometry.json",
+        "sampling.json",
+        "summary.json",
+        "text-structure.json",
+        "urgency-errors.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r66audit-20261127T182328Z-d8e1a98e"
+    },
+    {
+      "id": "D02A",
+      "kind": "diagnostic",
+      "manifest_sha256": "fa5af8b63ec71f0669a8964610ce544ab50ff1a4ffbbd70637077b6cd6611768",
+      "metadata_members": [
+        "plan.json",
+        "report.json",
+        "fold0/report.json",
+        "fold1/report.json",
+        "fold2/report.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r66d02a-20261128T110300Z-71a71664"
+    },
+    {
+      "id": "D02B",
+      "kind": "diagnostic",
+      "manifest_sha256": "775342d8e3d8bdcab705b46501cc586ddcd5c6f86d5cc4a6210b1b529299c382",
+      "metadata_members": [
+        "plan.json",
+        "report.json",
+        "fold0/report.json",
+        "fold1/report.json",
+        "fold2/report.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r66d02b-20261128T114221Z-52e6ddf2"
+    },
+    {
+      "id": "D02C",
+      "kind": "diagnostic",
+      "manifest_sha256": "b47e15f1b5b03c4c044f783493a5f2db7e898cb78f99a96c74300bee64b01472",
+      "metadata_members": [
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r66d02c-20261128T115824Z-339c2353"
+    },
+    {
+      "id": "D02D",
+      "kind": "diagnostic",
+      "manifest_sha256": "6deeb27cb6d0ea83111c1524579d0ce8f6b40b9057444e893ef42c48d87e7f4e",
+      "metadata_members": [
+        "plan.json",
+        "report.json",
+        "fold0/report.json",
+        "fold1/report.json",
+        "fold2/report.json"
+      ],
+      "new_completed_fits": 0,
+      "run": "runs/p097r66d02d-20261128T123519Z-1a395257"
+    },
+    {
+      "id": "Polaris-F0",
+      "kind": "accounting_only",
+      "manifest_sha256": "72e91740c75bd47220b5ac4a8d25e5fed3311dfa4d94e729f5a8ee4a3ec7724b",
+      "metadata_members": [
+        "metadata.json",
+        "plan.json",
+        "report.json"
+      ],
+      "new_completed_fits": 2,
+      "run": "runs/p097polarisart-20261128T130614Z-6f748ae1"
+    }
+  ],
+  "standalone_metadata": [
+    {
+      "id": "failed-balanced-parent",
+      "path": "runs/p097r66b-20261127T185843Z-d7271bd9/failure.json",
+      "sha256": "90f88412bc859e1501ac094390937bed2b9ce57076760368357f09053daf1c68"
+    }
+  ],
+  "urgency_labels": [
+    "0",
+    "1",
+    "2"
+  ]
+}

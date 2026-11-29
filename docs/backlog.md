@@ -36,6 +36,7 @@ approval выполнены F4 и G1/G2; 18 новых tests OK за2.008s. Эк
 | №9: reload/error case | Original-artifact reload2/2 и fresh save/load2/2, настоящий priority mismatch сохранён; human cause verification и независимый peer check не подтверждены |
 | G1/G2 execution | 18 tests OK, run/verify завершены. Macro0.997230/0.998943, critical214/214, FN0/FP0. Fits0/current402. [Результат](ml.md#p09-validation) |
 | №9: сборка материалов | [Исходный notebook H](../notebooks/09_7_optimization.ipynb), исполненная копия с 6 ячейками, HTML и ZIP с 68 файлами готовы. Исходник без outputs; private case/models остаются локально. [Сверка и SHA](ml.md#p09-submission) |
+| Подготовка оставшегося кода к commit | Личные пути заменены чтением SHA-pinned sources из Git history. Исходные snapshots сохранены, bundle/ZIP не менялись. Статическая проверка пройдена; пользователь сообщил OK для трёх focused test modules (подготовлены 44 + 13 + 248 tests) |
 | Endava Category/Urgency | Цели 0.72/0.80 не достигнуты; Category A9 завершён без прохождения gate, нового budget нет |
 | 9.7.R7.0-R7.1 | Evidence/diagnostics prepared и sealed verify выполнен; receipt/ancestry/native semantics gaps открыты. [Результаты](ml.md#endava-r7) |
 | 9.7.R7.1.E1 | 50 tests OK, 307 fit records mapped, 20 binary hashes, E0/D01 lineage и matched confusers проверены с ограничениями; parent v1/F1-F3 сохранены |

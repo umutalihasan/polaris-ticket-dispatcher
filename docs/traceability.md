@@ -302,3 +302,9 @@ c59d159eb81b810dd9226ba002c334908b1cd8acc8f37a050ae1c833b29ce3c9.
 Список файлов ZIP совпал с submission.json; проверены только структура и metadata,
 без чтения моделей/private outputs или ML execution. Локальная сборка материалов №9
 завершена с ограничениями; приёмка преподавателем/peer и overall acceptance не заявлены.
+
+Source housekeeping после H: личные пути исключены из live code/config;
+архивные inputs разрешаются по Git index/SHA. Прежние source bytes сохранены
+отдельными immutable snapshots; bundle, F4/G1/G2 и H ZIP не изменялись.
+Статически проверены Python/JSON и неизменность measurement/F4/G1/G2 function bodies.
+Пользователь сообщил OK для трёх focused regression modules; новых ML operations нет.

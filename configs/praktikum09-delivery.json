@@ -1,0 +1,111 @@
+{
+  "acceptance_targets": {
+    "category_macro": 0.72,
+    "e2e_u0_recall": 0.8,
+    "oracle_u0_recall": 0.8,
+    "polaris_critical_recall": 0.8,
+    "polaris_macro_F1": 0.72,
+    "type_macro": 0.72,
+    "urgency_macro": 0.72
+  },
+  "adr_evidence": {
+    "ADR-32": {
+      "path": "docs/08-api-storage-ui/adr/ADR-32.md",
+      "sha256": "f19c3e86aab4e677ae55e657e15ec9652d4558a4be86b5511e1ba98fffaf8d96"
+    },
+    "CR-06": {
+      "path": "docs/08-api-storage-ui/review/corrections.md",
+      "sha256": "4f1e1cccbe2aae97124e21b297bb9d812d7af0db7e214e529629b60a1e1c6e59"
+    }
+  },
+  "contract_sha256": {
+    "contracts/domain-profiles.json": "8621669c8aeb61ad3b26c90a341ea6efc3c9f9b556b467eb5ad3bcd1aa835699",
+    "contracts/internal-ml-v2.openapi.yaml": "a8f7897fb9a6d8f08f54ccef97b9cd9a65715cec0e160ce8b42c7b84144e4fc2",
+    "contracts/internal-ml.openapi.yaml": "160a32992ebe277b03878d9e817eff9df5998161c7311e2c400352fb29eb9bdf",
+    "contracts/public-api-v2.openapi.yaml": "47766a71af1cd6de57a53bb0042541b559ea5f7d26f5c5458fca94ff50440e53",
+    "contracts/public-api.openapi.yaml": "499bdd162a5ad5b295a11c15fae03827009e047f56d88849de002ffe3d93900d",
+    "contracts/taxonomy.json": "a802211c8d86b541fe8d175781629ccf49b47ada1776e2fcc2f4138d151c2b7f",
+    "contracts/validation-policy.json": "68bf17544d01cff3620651d7ba9a92d8b89541882af5b140906a3258fd8fb408"
+  },
+  "f0_manifest_sha256": "72e91740c75bd47220b5ac4a8d25e5fed3311dfa4d94e729f5a8ee4a3ec7724b",
+  "f0_run": "runs/p097polarisart-20261128T130614Z-6f748ae1",
+  "format": "polaris-course-bundle/1.0.0",
+  "policy": {
+    "calibration_fits": 0,
+    "completed_fits": 387,
+    "deployable": false,
+    "deployment_authorized": false,
+    "endava_acceptance": "acceptance_not_met",
+    "endava_research_cycle": "completed",
+    "final_test_read": false,
+    "formal_freeze_authorized": false,
+    "nested_verification": "not_run",
+    "new_fits": 0,
+    "overall_dual_profile_acceptance": "acceptance_not_met",
+    "train_data_read": false,
+    "unused_nested_inner_fits": 24,
+    "validation_read": false
+  },
+  "registry": {
+    "path": "runs/p097r5fix-20261127T103157Z-9d7d67e0/registry.json",
+    "sha256": "157bba6014cad38b082da17615c9d8f4db34fcb4619069ba88b64358f75e55d9"
+  },
+  "runtime_source_allowlist": [
+    "src/__init__.py",
+    "src/text.py",
+    "src/data_pipeline.py",
+    "src/ml/__init__.py",
+    "src/ml/optimization.py",
+    "src/ml/baseline96.py",
+    "src/ml/classifiers.py",
+    "src/ml/classification_metrics.py",
+    "src/ml/evaluation.py",
+    "src/ml/profiles.py",
+    "src/ml/cv_protocol.py",
+    "src/ml/endava_data.py"
+  ],
+  "score_tolerance": {
+    "atol": 1e-12,
+    "rtol": 0
+  },
+  "selected_candidates": {
+    "department": "PD-F03-W04-R02-M00-N00",
+    "priority": "PP-F03-W03-R00-M01-N00"
+  },
+  "supported_runtime": {
+    "accelerator": "cpu",
+    "bits": 64,
+    "implementation": "CPython",
+    "machine": "AMD64",
+    "os": "Windows",
+    "python": "3.15.2",
+    "threads": 1
+  },
+  "synthetic_inputs": [
+    {
+      "subject": "Account access request",
+      "text": "The password reset page does not let me sign in. Please help."
+    },
+    {
+      "subject": "Invoice question",
+      "text": "Please explain the duplicate charge on my subscription invoice."
+    },
+    {
+      "subject": "Security report",
+      "text": "I noticed an unfamiliar sign in and would like help reviewing it."
+    },
+    {
+      "subject": "Zyxqv plmn",
+      "text": "Zyxqv plmn qrstuv abcdefg."
+    }
+  ],
+  "technical_dependencies": {
+    "PyYAML": "6.0.4",
+    "attrs": "26.1.0",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "referencing": "0.37.0",
+    "rpds-py": "2026.9.1"
+  },
+  "version": "0.1.0-prep.2"
+}
