@@ -2,7 +2,7 @@
 
 <!-- POLARIS-9.7-IMP:BEGIN -->
 
-**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](../docs/backlog.md#current-status). Validation/final закрыты.
+**29.11.2026.** Завершено 402 classifier fits; последний Urgency run также содержит 3 feature fits отдельно. Polaris F1-G2 выполнены: 4000 frozen validation, reload2/2 и локальный error case. Nested reserve24 нетронут, Endava targets не достигнуты. Новый inference, Endava validation и final не разрешены. [Текущий статус](../docs/backlog.md#current-status), [source review Endava](../docs/data.md#endava-source-review).
 
 <!-- POLARIS-9.7-IMP:END -->
 

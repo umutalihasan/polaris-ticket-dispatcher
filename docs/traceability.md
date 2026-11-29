@@ -2,7 +2,7 @@
 
 <!-- POLARIS-9.7-IMP:BEGIN -->
 
-**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](backlog.md#current-status). Validation/final закрыты.
+**29.11.2026.** Завершено402 classifier fits; последний Urgency run также содержит3 text feature fits отдельным счётом. Polaris F1-F3: reviewed_with_limitations. Endava Category A9 и Urgency context screening failed. Urgency6+3 и verify92 files завершены;221 tests и zero-fit matched review/verify пройдены. Budget0, nested reserve24 нетронут. Formal freeze/validation reload и API integration открыты; Endava/overall acceptance_not_met. [Текущий статус](backlog.md#current-status). Validation/final закрыты.
 
 <!-- POLARIS-9.7-IMP:END -->
 
@@ -101,15 +101,204 @@ CR-01/02/06/13/17/18: [data evidence](architecture.md#architecture), [train](arc
 [Обоснования ADR-01..81](architecture.md#adr-registry) являются новым пояснением, не архивом оригиналов. CR-01/02 и CF-02/03: [исторические хеши](architecture.md#architecture); проверка ограничений SQL: [smoke](architecture.md#architecture), [результат](architecture.md#architecture). Полное выполнение CF-01-25 не заявлено.
 <!-- POLARIS-08-10-2-adr:END -->
 
-## №9, состояние 28.11.2026
+## №9, состояние 29.11.2026
 
 | Слайды | Evidence | Статус |
 |---|---|---|
-|5-14|[Baseline](verification.md#history)|Пять строк и historical notebook review готовы|
-|16|[D02D](ml.md#research)|Train-only diagnostic complete; не independent acceptance|
-|17-18|[Polaris F0](ml.md#research)|Approved pair, два saved full-train models/metadata|
-|19|Тот же разрешённый validation record|Открыто; synthetic2/2 не заменяет formal check|
-|20; №10|Bundle, notebook/error case, API handoff|Открыто; [задачи](backlog.md#current-status)|
+|5-14|[Baseline](verification.md#history)|Пять обязательных Polaris строк и historical notebook review готовы; Endava acceptance не достигнут|
+|16|[F3 matrix](ml.md#delivery-f1-f3)|Восемь direct synthetic controls для двух selected models; historical D02D отдельно|
+|17-18|[Polaris F0/F1](ml.md#delivery-f1-f3)|Department LR и Priority LinearSVC сохранены, versioned bundle подготовлен; formal freeze открыт|
+|19|Тот же разрешённый validation record|Открыто; F0/F2 synthetic save/load не заменяет formal check|
+|20; №10|Bundle, notebook/error case, API handoff|Bundle preparation выполнен; notebook/error case/API открыты; [задачи](backlog.md#current-status)|
+
+Точка остановки №9: Polaris 9.7.F3, Endava research 9.7.R7.3. Номер исследования
+не является номером слайда. F4 formal freeze, G1 validation, G2 formal reload/error
+analysis и H final notebook/submission не выполнены. Endava targets остаются
+Macro F1>=0.72 и Oracle/E2E U0 recall>=0.80; dual-profile scope не сокращён.
+
+9.7.F1-F3: [execution evidence](ml.md#delivery-f1-f3) записаны, F3 reviewed_with_limitations.
+Bundle preparation, Polaris artifact freeze и overall dual-profile
+acceptance разделены. Nested=not_run; Endava/overall=acceptance_not_met. Формальный
+freeze, validation, final test и deployment не разрешены.
 
 NFR04: raw data/models/handoff не коммитятся. ML05: final остаётся закрытым.
 FR06: SVC confidence=null, probabilities не выдумываются. Runtime NFR01 не подтверждён.
+
+9.7.R7.0-R7.1: [отдельный Endava audit](ml.md#endava-r7) выполнен с открытыми вопросами.
+Metadata reconciliation и train diagnostics не закрывают ML acceptance. Новые model
+fits не разрешены, reserve24 и закрытые validation/final сохранены. Polaris F2
+подтвердил fresh save/load parity на authored synthetic inputs; formal слайд19 открыт.
+
+29.11.2026: R7.1.E1 metadata/cache-lineage и matched-confuser audit выполнен;
+50 focused tests OK, 307 Endava fit records mapped, 20 binary payload hashes
+проверены пользователем. Status=lineage_reviewed_with_limitations; это zero-fit
+continuation, не новый ML experiment или acceptance. F1-F3 и parent R7 v1 сохранены.
+Legacy receipts, native semantics/chronology и historical enforcement ограничения
+не закрыты. R7.2 design предложен, новый model budget не утверждён.
+
+29.11.2026: R7.2 design подготовлен и sealed verify пройден, 66 focused tests OK.
+Scope: proposal и parent links; model/cache bytes не читались, качество experts и
+совместимость C02 features ещё не проверены. Classifier budget9+6 не разрешён,
+allocated=0; completed fits387 и reserve24 сохранены. General A02 и targets не
+меняются; true Category отсутствует в runtime router. Следующий шаг: zero-fit
+compatibility preflight, не training или acceptance.
+
+29.11.2026: R7.2 compatibility выполнен пользователем, 84 synthetic tests OK и
+sealed verify пройден. Три feature objects загружены; шесть полных train/inner
+matrices совпали с historical byte hashes. Classifier loads/fits=0, reserve24 и
+completed fits387 сохранены. Проверены cohort support и новые Job monitor/cleanup;
+это не specialist quality, training resource evidence или разрешение Phase A9.
+Polaris F1-F3 не менялись; следующий шаг: подготовка Phase A без fit execution.
+
+R7.2.A.PREP: пользователь выполнил108 tests OK и sealed measurement package verify;
+R7.3 Urgency proposal включён отдельно, budget не выделен.
+Natural/weighted CE и task/cohort gap не являются независимой проверкой overfit.
+Full-inner fusion учитывает FP вне true expert cohort. Kernels закрепляются source SHA.
+R7.2.A runtime: dispatcher/fit ledger подключены, source/kernel contracts сохранены.
+127 tests OK за 2.813s, technical preflight и sealed runtime verify выполнены пользователем.
+Пять source pins проверены по metadata; authorization и execution claim не созданы.
+29.11.2026: Умут отдельно разрешил Category A9.
+Создан отдельный authorization для `p097r7a-20261129-category-a-v1`: 9 classifier fits,
+остальные fits0; выполнение только пользователем, assistant execution запрещён.
+На момент разрешения было0 новых fits; execution result приведён ниже.
+Urgency/B, freeze, validation/final, deployment и acceptance этим grant не открываются.
+
+R7.2.A выполнен пользователем: 9 returned fits, verify83 artifacts, unresolved0.
+Текущий completed count396, reserve24. P0 mean inner Macro0.593103, P3=0.594572;
+gate failed (Macro gain1/3 folds, Class1 TP gain0, Class3 gain1/3, controls harmed).
+Budget9 исчерпан; claim и failed screening evidence сохраняются. Phase B не открывается,
+P2 не выбирается posthoc. Weighted train/inner CE и rare recall показывают сильный
+generalization gap; final epoch curves и независимая приёмка не выполнены.
+Polaris F1-F3 сохранены. Следующий допустимый этап: отдельный zero-fit score/error review;
+Urgency6+3 и новые fit бюджеты не разрешены, Endava/dual-profile acceptance_not_met.
+
+R7.2.A.AUDIT выполнен пользователем:147 tests OK за6.256s, audit и sealed verify пройдены.
+No model/raw CSV/embedding IO,
+stored-score replay и AP без threshold selection. Historical snapshot verification
+не разрешает live fit при source drift. Новая policy396 не меняет старую policy387.
+Completed run, claim, P3 и thresholds сохраняются; новый budget не открыт.
+Replay исходных policy совпал;396 fits/reserve24 без изменений. S1 AP уступает
+general в3/3 folds; S3 full-inner AP лучше, routed AP лучше только в1/3.
+Редкий positive class даёт98.28-99.46% local weighted loss. Это descriptive inner
+evidence, не новый threshold/acceptance или разрешение B. Следующий приоритет:
+R7.3 zero-fit scope/field readiness; Polaris F1-F3 сохранены.
+
+R7.3.PREP выполнен пользователем: 164 tests OK за 6.883s, real prepare/verify пройдены.
+Собственные label-blind group-disjoint inner scopes, только subject/text diagnostics,
+train-derived W03; native labels и frozen outer plan не меняются. IDs/text не экспортируются.
+Schema computability не считается historical chronology verification. Category C02 reuse
+запрещён; S02 lineage, scaling и all-type E2E gate/scope ещё открыты.
+Metadata-only sealed verify не повторяет dataset/membership calculation.
+396 fits/reserve24, proposal6+3 без budget; Polaris F1-F3 и все закрытые stages сохранены.
+Result manifest91e1544e5b1bb8405a2f68aeec701cf6203a553efbc5ec5ffbd6b7c87ebdce69.
+Inner U0 support175/142/164, group overlap0. Marginal text statistics не являются
+измеренным model gain; measurement package и training по-прежнему не готовы.
+
+R7.3.MEASURE.PREP: 180 tests OK за 7.222s. Prepare остановлен до train IO
+из-за history-11/history-12 source mismatch; FIX1 выбирает точный pinned run.
+3 regression contracts добавлены; пользователь выполнил 183 tests: OK за 7.008s,
+FIX1 prepare/verify пройдены. Manifest6c7a0c3e488729b510d4c7f70014fd272a9012c0505d335cf952f8e0c122bbe4.
+R4 sparse/S02 control, fixed
+context scaling, train/inner CE и Oracle U0 metrics описаны. All-type scope
+расширяет прежнюю Oracle hash boundary без смены Oracle membership.
+Global historical type OOF не используется как own-inner gate. Предложение6+3
+остаётся Oracle research; дополнительный matched gate3+3 является отдельным
+неодобренным upstream proposal. Ни budget, ни E2E acceptance не открыты.
+All-type inner rows4689/4499/4528; Oracle membership сохранён, group overlap0.
+Это не новые model scores/cache compatibility или работающий training runtime.
+Следующий допустимый шаг: zero-fit runtime/preflight preparation;396 fits/reserve24,
+Polaris F1-F3 и закрытые validation/final сохраняются.
+
+R7.3.RUNTIME: пользователь выполнил204 tests, OK за10.498s; zero-fit preflight/verify
+завершены. Есть отдельные CountVectorizer/LR
+guards, nine-unit durable ledger, source/membership/CSR fingerprints и Job monitor.
+Synthetic worker roundtrip использует fabricated vectors/coefficients и callbacks,
+реальные CountVectorizer/LR fit methods заблокированы; это не новый model fit.
+Classifier и feature counts раздельны: текущий396, возможный402 +3 feature fits
+только после отдельного grant. Grant не создан; inner E2E, outer refit и все
+закрытые lifecycle stages не разрешены. Polaris F1-F3 и reserve24 сохранены.
+Manifest67325b741e9778ee1752354e907d6d74a91d44ffe7b0826135880fc8a328b300.
+Cache bytes/header/ID order и recorded environment проверены; свежего numeric
+cache analysis или реальных model fits нет. Следующий шаг: отдельное решение
+о6 classifier +3 feature fits, без grant по умолчанию и без расхода nested reserve.
+
+Budget decision29.11.2026: пользователь одобрил6 classifier +3 feature fits ответом
+«devam edelim» на конкретный запрос scope. Run `p097r7u-20261129-oracle-v1` планируется
+на runtime `endava-r7-urgency-runtime-v1`, запуск только пользователем. Отдельный
+private grant не меняет historical preflight policy; source/runtime SHA сохраняются.
+Пока grant/run/claim не созданы, выполненных новых fits нет. Gate/E2E, outer,
+calibration, nested, freeze, validation/final и deployment по-прежнему закрыты.
+
+R7.3.INNER выполнен пользователем: run `p097r7u-20261129-oracle-v1`, manifest
+05a84c6b62c564e0422fa93a8db655cf8c38d084efc6a4b147e4a504e160c3cb, verify92 files.
+6 classifiers +3 feature fits завершены, warnings0/unresolved0, current402/reserve24.
+Context screening failed: mean Macro+0.000759, positive folds1/3, mean AP-0.000288,
+U0 FP delta0/+1/+5. Inner outputs не являются independent OOF или Endava acceptance.
+Все9 workers cleanup прошли; новые measurements не исправляют historical F0 evidence.
+Grant budget исчерпан, claim и отрицательный результат сохраняются; нового fit,
+outer/gate/E2E/nested бюджета нет. Последующий matched review выполнен ниже;
+native semantics/creation-time information gaps открыты, Polaris F1-F3 сохранены.
+
+R7.3.REVIEW выполнен пользователем:221 tests OK за12.434s; matched review/verify
+завершён. Manifest af294e3a63fe82039426feed62c1ebf5999617dd7d7b851c1d38dc214cce0095.
+JSON-only linkage71/skip21, replay шести saved score documents и fixed failed gate.
+80 changed occurrences/79 distinct rows:32 rescue,30 harm,18 changed both wrong;
+U0 rescue5/loss3, новые FP17/устранённые11. Own-inner-train exact/template references
+не найдены в выбранных views; это не semantic near-duplicate или no-leakage proof.
+Нового model/feature fit, model/cache loading или threshold search нет.
+Это не native/human verification и не independent acceptance. Current402 и reserve24
+не меняются; historical387/396 receipts, Polaris F1-F3 и closed splits сохранены.
+
+29.11.2026: отдельно выполнен документальный source review R7.1 без dataset/model
+access. Подтверждены опубликованные cleaning/encoding operations, различия
+upstream/fork; native codebook/local upstream lineage и chronology не подтверждены.
+[Источники и field policy](data.md#endava-source-review). Polaris F4 decision scope
+подготовлен после статического JSON/source review, не formal freeze или новый F2.
+[Границы будущего решения](ml.md#delivery-freeze-readiness). Current402/reserve24,
+closed splits и overall acceptance_not_met сохранены; код и experiment grants не менялись.
+
+Закрытие №9: оригинал презентации проверен по содержимому 21 слайда, SHA
+d1f8528ff2b72af4f3b7ca88f30b3cedf3bed9379220f56ffc57b00bf162d15f.
+Слайд15 требует error case,16 class weighting,18 сохранение моделей,19 same-ID
+validation reload,20 notebook и handoff. F3 robustness matrix является дополнением.
+[Сверка и статусы](ml.md#p09-submission). Существующий notebook09_7 обновлён без
+исполнения; исходный неисполненный шаблон сохранён в markdown. Grant/freeze,
+validation/final, targets и reserve24 не изменялись; новый research fit не открывается.
+
+Позднее пользователь исполнил metadata notebook: `metadata-20261129-135706`,
+5/5 code cells, errors0, marker P09_SUBMISSION_DRAFT_METADATA_OK_NO_FIT, HTML создан.
+Source cells совпадают с подготовленным notebook. Это отдельный zero-fit metadata
+execution без model loading, не G1/G2 и не formal freeze. [SHA и scope](ml.md#p09-submission).
+
+F4 source подготовлен без execution в существующем research dispatcher, без
+изменения pinned F1-F3 implementation. Девять synthetic tests ожидают user run.
+Separate console approval привязывает bundle/F2/F3/source SHA и nested defer;
+receipt остаётся вне bundle. Grant/freeze сейчас не созданы; G1/G2/final закрыты.
+
+Позднее пользователь выполнил9 F4 tests, OK за1.002s, ввёл FREEZE_POLARIS_ONLY.
+F4 execution p09-f4-20261129T141005-e6d54267: frozen_with_recorded_limitations,
+freeze SHA ec33f2eb33e51da6457fc788a293a273bb57ce65d14a87c7487856691e890bbb,
+verify пройден. Payload36 files unchanged, new fits0, model objects0, current402.
+Nested deferred_for_P09_closure/not_run, reserve24 сохранён. G1/G2, final и
+deployment закрыты; Endava/overall acceptance_not_met. Историческая policy387 сохранена.
+
+G1/G2 source подготовлен без execution:18 synthetic contracts, validation grant
+не создан. Frozen Polaris4000, monitored worker, saved-prediction replay и
+same-ID original reload/fresh save-load; raw case остаётся локально. F4 scope
+не расширяется автоматически. [Контракт исполнения](ml.md#p09-validation).
+
+Позднее пользователь выполнил18 G1/G2 tests, OK за2.008s, ввёл
+VALIDATE_FROZEN_POLARIS_ONLY. Run p09-g12-20261129T143120-9e7792ad и verify завершены,
+manifest77bd72be45c76d2e4c1f8d29801c5c7e333eaf55b71b006120b7ee67ab6b967e.
+Polaris4000: Department Macro0.997229898, Priority0.998943387, critical214/214,
+FN0/FP0. Original reload2/2, fresh save/load2/2, реальный error case есть.
+Source H обновлён без execution; новый inference/export ассистентом не выполнялся.
+Current402/reserve24, Endava/overall acceptance_not_met, final/deploy закрыты.
+
+H выполнен пользователем: h-20261129T150354-352382dc. Исполнены все 6 ячеек,
+созданы HTML и ZIP с 68 файлами.
+P09_H_SUBMISSION_ZIP_READY_NO_NEW_INFERENCE; SHA ZIP из консоли пользователя:
+c59d159eb81b810dd9226ba002c334908b1cd8acc8f37a050ae1c833b29ce3c9.
+Список файлов ZIP совпал с submission.json; проверены только структура и metadata,
+без чтения моделей/private outputs или ML execution. Локальная сборка материалов №9
+завершена с ограничениями; приёмка преподавателем/peer и overall acceptance не заявлены.

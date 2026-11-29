@@ -1,15 +1,26 @@
 # Интеллектуальный диспетчер заявок
 
-## Текущий статус (28.11.2026)
+## Текущий статус (29.11.2026)
 
-Завершено **387 fit**, сохранены две full-train модели Polaris: Department Logistic
-Regression и Priority LinearSVC. Синтетическая проверка загрузки совпала 2/2.
-**24 nested inner fit** остаются в резерве. Endava Category/Urgency пока не достигли
-принятых целей. Bundle, formal validation reload и интеграция приложения открыты.
+Завершено **402 classifier fits**; последний Urgency run также содержит 3 feature
+fits отдельно. Сохранены Department Logistic Regression и Priority LinearSVC.
+Polaris bundle, F1-F4 и G1/G2 выполнены с ограничениями. На 4 000 validation
+Macro F1: Department 0.997230, Priority 0.998943; critical TP214/FN0/FP0.
+**24 nested inner fit** остаются в резерве. Endava и overall dual-profile acceptance
+остаются acceptance_not_met. Локальный пакет №9 собран: executed notebook,
+HTML и ZIP. Интеграция приложения предстоит; independent final test закрыт.
 
 В parent RSS monitor найден дефект: измерялся launcher вместо actual worker.
 Старые записи сохранены; live RSS enforcement не подтверждён, fit не повторяем.
-SVC confidence остаётся `null`; согласование score semantics с API ещё впереди.
+SVC confidence остаётся `null`; contract checks пройдены, live adapter/UI ещё открыты.
+
+Материалы №9 собраны без нового обучения:
+[notebook к сдаче](notebooks/09_7_optimization.ipynb),
+[требования слайдов и оставшиеся шаги](docs/ml.md#p09-submission).
+Первый metadata draft исполнен без ошибок. После этого G1/G2 подтвердили
+same-record reload 2/2 и fresh save/load 2/2; настоящий error case сохранён локально.
+В финальной версии исполнены все 6 ячеек, созданы HTML и ZIP с 68 файлами.
+Приёмка преподавателем и независимая проверка коллегой не подтверждены.
 
 [Текущий статус](docs/backlog.md#current-status) · [Результаты двух моделей](docs/ml.md#research) · [Backlog](docs/backlog.md#current-status)
 
@@ -37,8 +48,8 @@ SVC confidence остаётся `null`; согласование score semantics
 | Формат работы | Индивидуальный проект |
 | Преподаватель | Понятова Анастасия Романовна |
 | Предметная область | Поддержка SaaS-платформы: технические проблемы, платежи, подписки, безопасность |
-| Версия | 0.4; текущий ML-статус обновлён 28.11.2026 |
-| Текущая задача | Собрать bundle из двух готовых моделей и завершить сдачу №9 |
+| Версия | 0.4; текущий ML-статус обновлён 29.11.2026 |
+| Текущая задача | Локальный пакет №9 готов к передаче; API integration №10 остаётся следующим отдельным этапом |
 
 ## О проекте
 
@@ -75,7 +86,7 @@ SVC confidence остаётся `null`; согласование score semantics
 | 6 | Разведочный анализ данных | Выполнено: [EDA](docs/06-eda/README.md), [5 графиков и выводы](docs/06-eda/findings.md), [разбиение](docs/06-eda/split-plan.md) |
 | 7 | Архитектура | Dual-profile target принят: [7R](docs/07-architecture/README.md) |
 | 8 | API, хранилище и интерфейс | [Материалы №8](docs/08-api-storage-ui/README.md); 8R.8 локально проверен: [итог](docs/verification.md#history) |
-| 9 | Первый ML-прототип | Baseline и исследования выполнены; [две Polaris модели сохранены](docs/ml.md#research). Bundle и formal validation reload открыты |
+| 9 | Первый ML-прототип | Локальные Polaris F1-H материалы собраны с ограничениями: [notebook](notebooks/09_7_optimization.ipynb), HTML и ZIP. Endava/overall acceptance_not_met |
 | 10 | Интеграция | Запланировано: рабочий вертикальный прототип |
 | 11 | Git, ревью и сборка | Source checkpoint подготовлен; проверка чистой сборки и ревью остаются открытыми |
 | 12 | Тестирование | Запланировано: тест-кейсы и реестр дефектов |
@@ -84,7 +95,7 @@ SVC confidence остаётся `null`; согласование score semantics
 | 15 | Документация | Запланировано: техническая и пользовательская документация |
 | 16 | Генеральная репетиция | Запланировано: проверка готовности к защите |
 
-Статусы отражают готовность артефактов и локальных проверок, не приёмку преподавателем. ML baseline двух профилей выполнен, две full-train модели Polaris сохранены. Итоговый bundle, приёмка Endava и рабочее приложение ещё не готовы.
+Статусы отражают готовность артефактов и локальных проверок, не приёмку преподавателем. Polaris bundle зафиксирован и прошёл разрешённую validation/reload проверку. Приёмка Endava, independent peer verification и рабочее приложение ещё не готовы.
 
 <!-- POLARIS-08-9:BEGIN -->
 ## Архитектура системы и контракты
@@ -119,10 +130,10 @@ SVC confidence остаётся `null`; согласование score semantics
 | Задача | Ответственный (роль) | Приоритет | Критерий готовности |
 |---|---|---|---|
 | P9-03 - Controlled Optimization | Умут / ML | Высокий | Исследования до D02D выполнены; Endava targets остаются открытыми |
-| P9-04 - Упаковка моделей | Умут / ML | Высокий | Собрать bundle из готовых Polaris joblib и metadata без нового обучения |
-| P9-RSS - Контроль ресурсов | Умут / разработка | Высокий | Проверять actual worker PID/process tree и корректное завершение процессов |
-| P9-SCORE - SVC/API | Умут / разработка | Высокий | Согласовать nullable confidence и score semantics |
-| P9-G - Проверка качества | Умут / ML | Высокий | Отдельно согласовать nested/freeze/validation; reserve 24 сохранить |
+| P9-04 - Упаковка моделей | Умут / ML | Выполнено с ограничениями | F1-H: пользовательский notebook/HTML/ZIP export завершён, оригинальные artifacts не менялись |
+| P9-RSS - Контроль ресурсов | Умут / разработка | Technical checks пройдены | Actual worker/Job/PID checks готовы; historical F0 enforcement не подтверждён |
+| P9-SCORE - SVC/API | Умут / разработка | Контракт проверен | Nullable confidence сохранён; live API/UI integration открыта |
+| P9-G - Проверка качества | Умут / ML | Выполнено с ограничениями | Polaris F4/G1/G2 завершены; nested отложен, reserve 24 сохранён, final test закрыт |
 | P10-01 - Интеграция | Умут / разработка | Высокий | Рабочий сценарий Core, ML, PostgreSQL и React |
 
 Полный список задач и правила ведения работы: [Backlog](docs/backlog.md#current-status).
