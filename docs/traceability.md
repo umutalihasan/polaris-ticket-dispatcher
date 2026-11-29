@@ -2,7 +2,7 @@
 
 <!-- POLARIS-9.7-IMP:BEGIN -->
 
-**29.11.2026.** Завершено402 classifier fits; последний Urgency run также содержит3 text feature fits отдельным счётом. Polaris F1-F3: reviewed_with_limitations. Endava Category A9 и Urgency context screening failed. Urgency6+3 и verify92 files завершены;221 tests и zero-fit matched review/verify пройдены. Budget0, nested reserve24 нетронут. Formal freeze/validation reload и API integration открыты; Endava/overall acceptance_not_met. [Текущий статус](backlog.md#current-status). Validation/final закрыты.
+**29.11.2026.** Завершено429 classifier fits, включая3 retrieval banks; последние feature fits3+12+18 учтены отдельно. Последний Endava chi2/HGB cycle и sealed verify завершены; historical fallback сохранён, research_closed_targets_not_met. Пользователь выполнил38 focused tests: OK за27.660s после прежних408 tests. Polaris F4/G1/G2/H сохранены, API integration открыта. Budget0, nested reserve24 нетронут, nested not_run; Endava/overall acceptance_not_met. [Результаты](ml.md#endava-final-results), [текущий статус](backlog.md#current-status). Endava validation и independent final закрыты.
 
 <!-- POLARIS-9.7-IMP:END -->
 
@@ -308,3 +308,116 @@ Source housekeeping после H: личные пути исключены из 
 отдельными immutable snapshots; bundle, F4/G1/G2 и H ZIP не изменялись.
 Статически проверены Python/JSON и неизменность measurement/F4/G1/G2 function bodies.
 Пользователь сообщил OK для трёх focused regression modules; новых ML operations нет.
+
+R7 follow-up: согласовано направление проектирования, не новый fit budget.
+В [плане](ml.md#r7-followup-design) закреплены Category group-distinct kNN5 и
+Urgency с собственными cross-fitted Category probabilities. Предложенные pilot
+caps:3 reference-bank fits и отдельно15 classifier +12 feature fits; allocated0.
+Inner E2E, outer research, nested verification и R7.6 считаются отдельно.
+Runtime не реализован, source/model/data execution этого плана не выполнялся;
+current402, reserve24, labels/groups/folds/splits и acceptance scopes сохранены.
+
+R7-C02 core подготовлен в существующем module: distinct-group search, фиксированная
+promotion policy, group-excluded diagnostics и SHA-verified NPZ без pickle/refit.
+Добавлены30 synthetic contracts (всего278 recovery tests) и metadata-only CLI
+prepare/verify. Пользователь выполнил278 tests: OK за17.127s, prepare/verify
+endava-r7-retrieval-core-v1 завершены, manifest744946ed5fad7cefb0f240871973591f2abbff2c6c61f9af5940a99ebddeb1b0.
+Core остаётся allocated fits0; исходные data/models/scores этим execution не читались.
+Новых Endava metrics и ML execution нет; прежние scopes/targets не менялись.
+
+Пользователь выполнил287 recovery tests: OK за21.068s, inputs и sealed verify
+endava-r7-retrieval-inputs-v1 завершены, manifest146044efb10a73e090d7b32e2de4a7887755ec8b7f914350d676a21817c3d358.
+Frozen train/folds, E0 и C02/D01/A02 pins проверены без model loading/fit.
+Verify не перечитывает исходные CSV/cache/models/scores. Current402/reserve24.
+
+В существующем CLI подготовлен [retrieval runtime](ml.md#r7-retrieval-runtime):
+отдельный exact3 grant, общий input claim, durable bank ledger, source-isolated
+worker и new-bank parity. Пользователь выполнил301 tests: OK за49.715s и metadata-only
+runtime preflight/verify. Manifest9a698b6ef60f3d15bef2fdd2a3af5c6d0d8c3f980693dc6bb3ac9ccab2312b98.
+Budget0; реальные restoration/inference и resource feasibility не подтверждены.
+Ассистент сверил только sealed metadata и5 source hashes, без project execution.
+После preparation пользователь отдельно разрешил3 bank fits и выполнил run/verify44
+files. Manifest50f8ce3e1eeeb8f383a036a444117e95bf738643c7a53b0d13ded137f38eff11.
+Current405, warnings0/unresolved0, remaining budget0/reserve24. Inner promotions0/0/0,
+Macro mean0.593103 без gain; gate failed. Control reload/new-bank probe parity и
+Job cleanup прошли. [Границы gap и следующий шаг](ml.md#r7-retrieval-results).
+Polaris delivery, targets и закрытые scopes сохранены; completed fit не повторяются.
+
+По запросу о завершении Endava подготовлен [единый finalization proposal](ml.md#endava-finalization-plan):
+Category и Urgency оцениваются вместе; один U02 не закрывает Category minimum.
+Category fixed-score mix остаётся новым0-fit proposal, U02/Type budgets не выделены.
+Historical R6 config подтверждает24 только inner fits и separate approval outer refits.
+Nested protocol фиксируется до исполнения, выполняется после shortlist и до Endava
+freeze/validation; global historical OOF не заменяет upstream cross-fitting.
+Это source/document review, не execution:405 fits, reserve24/not_run, acceptance_not_met.
+
+C03 fixed-score mix реализован в существующем research CLI: один evaluation action
+и sealed verify. Проверяются exact ID/class/fold order, metadata/weight/source
+ancestry и historical pooled/fold metric parity; labels/unsupported rows сохраняются.
+Пользователь выполнил322 tests: OK за47.471s, включая21 новый synthetic contract;
+C03 evaluation/verify завершены. Manifest47e0c8ec108594720c596b9fb4c93a5b1262d88d6b7a41b011f51f04cec4361f.
+Macro0.639829 против A02 0.652255, все5 screening checks=false, Category minimum
+не выполнен. Rescued356/harmed305 не компенсируют потерю TP Class1:7 ->4 и Class3:28 ->19.
+Условный finalization proposal остановлен; U02/Type/nested budgets не открыты.
+Ассистент сверил sealed aggregate/source hashes без чтения CSV/models/cache и
+project execution. Current405/reserve24/nested not_run; acceptance_not_met.
+
+После этого пользователь явно запросил продолжать research к тем же0.72/0.80.
+Failed C03 и старый stop condition сохранены; U02 рассматривается как отдельное
+продолжение, не автоматически разрешённый этап прежнего delivery package.
+В существующем CLI подготовлены Category group cross-fit scopes, probability block,
+own-fit weights и27 planned operations:15 classifier/12 feature, allocated0.
+Проверяются прежние Oracle/control rows и binary/cache SHA без model loading.
+Пользователь выполнил340 tests: OK за57.484s; preparation/verify завершены,
+manifest20e1fcdb35fa03c0ebe7ae0716f7dd4b3786159b254c4d700ca552557b24fab1.
+Runtime/27-operation ledger/Job monitoring и28 новых synthetic contracts добавлены
+в существующие source/test modules, без нового runner. Пользователь выполнил368 tests:
+OK за103.887s,3 actual control reload probes и sealed runtime verify завершены.
+Runtime manifestd3cf40dd45d633d6c1501e51a0473f91ae26a0ca9d08584d4906ff29f4c3a9b6;
+семь текущих execution sources совпали. Это не разрешает15+12 fits автоматически.
+Новые pre-save/reload checks отделены от historical evidence; loss gaps и scope
+проверяются для каждого classifier.405 fits, reserve24/not_run и acceptance прежние.
+
+Позже по отдельному exact15+12 console grant завершён U02 run/verify:
+manifest24ef1209be8b7ae17af4771384e030d3d25439c6f7f989123426db99059fe4b5.
+27 returned operations, unresolved0, verify314 files; current420/reserve24/not_run.
+Mean Oracle inner Macro+0.002813 и AP+0.002364, U0 FP+8/+3/-4 по folds;
+screening failed, automatic promotion=false, E2E отсутствует. Gate/targets прежние.
+В existing CLI подготовлен saved-score review:18 score JSON +27 worker metadata,
+без original train/models/cache, fit, threshold search или causal claims.
+14 новых contracts,382 tests ещё ожидают user run. Закрытые splits и Polaris H сохранены.
+
+Затем Умут выбрал один последний отличающийся подход и закрытие ближайшим результатом.
+В existing CLI подготовлен fixed binary-count/chi2/HGB cycle для трёх heads без
+encoder/stacking/threshold search:9 outer classifiers +0-3 selected new full-train,
+18+0-6 feature fits. Criterion = five-target normalized squared shortfall, без
+смешивания Macro/recall разных Urgency candidates. Historical fallback сохраняется.
+Prepare включает прежний zero-fit review; run формирует loss evidence, independent
+reload checks и research HTML/ZIP. Historical heads не выдаются за новые full models;
+accepted serving bundle не обещан.26 новых tests, всего408, ещё ожидают user run.
+Current420, reserve24/not_run и Endava/overall acceptance_not_met прежние. Конкретный
+fit budget подтверждается отдельно в console; ассистент не выполняет ML/tests.
+
+Пользователь сообщил408 tests OK за192.237s. U02 saved-score review завершён
+(manifest5cc2b1c8…720b9), final preparation затем остановилась на missing status.
+Новые training grant/claim/run отсутствуют. Reader исправлен для completed/recorded
+outer и statusless inner schemas;12 новых regressions,38 focused tests ожидают user run.
+Explicit repair сохраняет исходные attempt/failure SHA и review, не повторяет audit,
+не меняет recipe/budgets/targets и не запускает fit. Старые evidence не переписаны.
+
+Последующий user execution:38 focused tests OK за27.660s, zero-fit repair и exact
+console grant завершены. Final run/verify:9 classifiers +18 feature fits, total429,
+warnings0/unresolved0, manifest4e115190…12ce2. Выбран historical metadata composite
+Category A02 / Type ET-F03-W04-R00-M01-N00 / Urgency A06; Macro Category0.652255,
+Urgency0.525148, Oracle/E2E U0 recall0.789923/0.779675. Targets не достигнуты.
+Research закрыт,3 условных full refit не запускались, budget истёк. ZIP12 metadata/source
+files содержит0 моделей и не является Endava serving bundle; independent reload
+выбранных новых heads не выполнялся. [Полный scope](ml.md#endava-final-results).
+Reserve24/not_run, labels/splits, acceptance_not_met и Polaris H сохранены.
+
+По запросу Умута оформлен окончательный document-level выбор A02 / Type SVC / A06
+и отдельный F1 reference EU04. Из pinned R6.3 report дополнены реальные Oracle AP
+и same-gate E2E counts; A06 AP0.430931, EU04 AP0.437002. Final decision/ZIP не
+переписаны, это metadata review, не новый evaluation execution. Cost/gap rationale
+и закрытие без Endava acceptance отражены в [ML документе](ml.md#endava-final-selection).
+Новых fit, formal freeze, nested, model/data replay и numbered decisions нет.

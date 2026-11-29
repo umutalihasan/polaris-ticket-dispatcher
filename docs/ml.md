@@ -3,17 +3,24 @@
 <a id="research"></a>
 ## Сейчас
 
-Завершено 402 classifier fits; последний Urgency run также содержит 3 feature fits
-отдельным счётом. Nested reserve 24 не использован. Сохранены два full-train
+Завершено 429 classifier fits, включая3 nonparametric retrieval banks; последние
+feature fits3+12+18 учтены отдельно. Nested reserve24 не использован. Сохранены два full-train
 Polaris pipeline: Department PD-F03-W04-R02-M00-N00 (LR) и
 Priority PP-F03-W03-R00-M01-N00 (LinearSVC). Synthetic reload совпал 2/2.
 Bundle preparation, F2/F3 review, F4 и разрешённый Polaris G1/G2 завершены с
 ограничениями. При экспорте H пользователь исполнил все 6 ячеек; HTML и локальный
 ZIP готовы. Интеграция API предстоит; independent final test закрыт.
-29.11.2026 пользователь выполнил Category Phase A: 3 A02 controls + 6 specialists.
-Budget9 использован полностью; screening gate не пройден. Urgency6+3 и matched
-review также завершены без прохождения gate; новых budgets нет. Phase B и
-остальные lifecycle gates закрыты.
+Endava Category specialists, structural Urgency, retrieval и U02 screening не прошли.
+Последний разрешённый fixed chi2/HGB cycle тоже не улучшил historical references:
+9 classifiers +18 feature fits завершены, run/verify и research ZIP готовы.
+Из5 сопоставимых профилей по заранее заданному normalized shortfall сохранён
+Category R6-A02 / Type ET-F03-W04-R00-M01-N00 / Urgency R6-A06.
+Macro F1 Category/Type/Urgency =0.652255/0.991122/0.525148,
+Oracle/E2E U0 recall =0.789923/0.779675. Цели0.72/0.80 не достигнуты.
+Это historical adaptive OOF metadata, не независимая приёмка и не materialized
+Endava serving bundle. Research закрыт, remaining budget0; Endava/overall
+acceptance_not_met, nested not_run, Endava validation/final закрыты.
+[Измерения, loss gaps и границы пакета](#endava-final-results).
 
 | Модель | Train Macro F1 | Historical train OOF Macro F1 |
 |---|---:|---:|
@@ -57,6 +64,11 @@ Manifest SHA256: `72e91740c75bd47220b5ac4a8d25e5fed3311dfa4d94e729f5a8ee4a3ec772
 |D01 FIX1|CE+SupCon, hybrid inner mean 0.602327|385|
 |D02A-D02D|Zero-fit errors/neighbors/text/field audit|385|
 |Polaris F0|Два approved full-train artifact fits|387|
+|R7 Category A|3 A02 controls +6 specialists; screening failed|396|
+|R7 Urgency|6 classifier fits +3 feature fits отдельно; screening failed|402|
+|R7 retrieval|3 nonparametric banks; inner predictions без изменений, gate failed|405|
+|R7 U02|15 classifiers +12 feature fits отдельно; predicted-Category context, screening failed|420|
+|R7 FINAL|9 classifiers +18 feature fits отдельно; chi2/HGB не улучшил historical fallback, research закрыт|429|
 
 C02 inner mean 0.616916 и C03 0.623758 не являются outer OOF и не ранжируются
 напрямую с A02. D02D: 70 query occurrences/62 unique IDs, fold overlap сохранён.
@@ -84,7 +96,8 @@ Parent monitor F0 следил за launcher вместо worker. Около4MiB
 не переписываются, завершённые fit не повторяются.
 
 H собран из готовых sealed outputs без нового inference. API handoff подготовлен, live integration
-относится к №10. Endava research budget и evidence gaps решаются отдельно.
+относится к №10. Endava research закрыт с targets_not_met, budget0; открытые evidence
+gaps сохраняются, новый cycle автоматически не планируется.
 131 номерных ML-решений и 81 ADR сохраняются в истории. AI review не является
 human verification или ground truth. Targets, labels, folds, splits и reserve 24 не меняются.
 
@@ -1212,3 +1225,772 @@ evidence и отличающаяся проверяемая гипотеза с 
 Часть source-level preprocessing подтверждена, точная lineage локального файла,
 native business meanings и field chronology остаются not_verified. Это не новые
 данные, score audit, fit budget или доказательство недостижимости целей.
+
+<a id="r7-followup-design"></a>
+### R7.2/R7.3: два следующих кандидата, проект от 29.11.2026
+
+Изначальный план перед retrieval pilot:402 classifier fits, allocated0 и
+training_ready=false. Позже Category pilot получил отдельное console approval и
+завершился; [результат](#r7-retrieval-results) ниже. Urgency pilot15+12 не разрешён.
+Current405/reserve24, nested not_run и Endava/overall acceptance_not_met сохранены.
+Source review и прежние audits не повторяем. Category A9 и Urgency context6+3
+остаются завершёнными failed screening; их параметры и gates не переписываются.
+
+**Category, R7-C02-GROUP-KNN5.** Проверяем, помогает ли близость к отдельным
+обучающим примерам Class1/3 при той же general routing policy. Это новый
+nonparametric head; предыдущие LR experts и encoder training не повторяются.
+Слабые rare-class neighbors в прежних audits ограничивают ожидания: gain не обещан.
+
+- Используются ровно три прежних Category inner scopes и сохранённые A02 control
+  predictions из `p097r7a-20261129-category-a-v1`. Membership, class ordering и
+  ancestry должны совпасть; при несовпадении остановка, не refit контроля.
+- Reference bank содержит только eligible Category inner train данного fold и
+  frozen E0 S02-J02 embeddings. Ненулевые векторы получают row L2 без fit;
+  D01/другие supervised caches, encoder forwards и новые text features исключены.
+- k=5 ближайших различных frozen groups по cosine. Вклад группы даёт её ближайшая
+  исходная строка; conflicting native labels не объединяются и не исправляются.
+  Равные distances разрешаются по group/row fingerprints. Для train diagnostics
+  исключается вся собственная группа; для inner подтверждается group overlap0.
+- При general predicted4 разрешена promotion в1; при predicted4/5 в3. Promotion
+  возможна только при не менее3 голосах соответствующего rare класса из5.
+  В остальных случаях остаётся general label. k, gates и votes не подбираются.
+- Zero-vector query оставляет general label; zero-vector reference не участвует
+  в поиске, counts/coverage показываются отдельно. NaN/Inf, недостаток пяти групп
+  или исчезновение training class останавливают этап. Frozen CSV не меняется.
+- Не строится полная NxN matrix: query/reference blocks не более64/2048 строк,
+  exact top5 distinct groups, без ANN и случайной выборки банка. Публикуются
+  unique groups/class, mixed-label groups и все origins новых FP/FN.
+- Три reference-bank `.fit` считаются тремя classifier fits, хотя optimizer steps=0.
+  Новых feature fits=0; general LR fits=0. Fused probability/CE и confidence=null;
+  cosine и vote fraction не выдаются за calibrated probability.
+
+Screening сохраняет правила прежнего Category A: mean Macro delta>0, Macro gain
+минимум в2/3 folds, TP gain для каждого Class1/3 минимум в2/3, mean rare F1 не падает,
+F1 классов4/5/12 не падает в каждом fold. Нужен полный десятиклассовый confusion,
+а не только routed subset. Train/group-excluded и inner errors сравниваются
+отдельно; general train predictions остаются in-sample, не clean cross-fitted.
+При fail эта fixed configuration закрывается без нового k или threshold search.
+
+**Urgency, R7-U02-PREDICTED-CATEGORY.** Гипотеза: собственные cross-fitted Category
+probabilities дают полезную информацию сверх subject/text. Семантические названия
+native codes для этого не нужны; codebook/chronology остаются not_verified.
+Используются прежние Oracle/all-type inner scopes R7.3 и control R7-U00-CONTROL
+из `p097r7u-20261129-oracle-v1`; старые control fits не повторяются.
+
+Для каждого из трёх outer folds T/I означают уже закреплённые all-type inner
+train/eval, T0/I0 их Oracle type0 части. Сам outer holdout остаётся исключённым.
+Upstream labels нужны только для обучения, true Category/Type/Urgency не features.
+
+1. Группы T делятся на3 cross-fitting части: сортировка SHA256 canonical JSON
+   `["r7-category-context-cf/1.0.0",9074,outer_fold,group]`, rank modulo3.
+   Сначала назначаются все группы, потом применяется Category eligibility.
+   Каждый upstream fit исключает целиком предсказываемую группу, включая другие
+   её строки и Type. Нет label stratification, seed search или resampling.
+2. На T без соответствующей части обучаются свой CountVectorizer и Category LR.
+   Text recipe: прежний combine_text/N00, word(1,2), min_df2, max_features60000,
+   row L2 плюс frozen E0 S02-J02 с multiplier1, без общей перенормировки.
+   LR: C3/lbfgs/max_iter500/tol1e-4/seed42, class_weight=None. Веса вычисляет
+   прежний `a02_weight_map` только по этим training labels: W03 exponent0.75,
+   mean1, factors1/3=4, затем mean1. Это A02 weighting, не прежний A02 feature pipeline.
+3. Три upstream fits дают out-of-group Category probabilities для T0. Четвёртый
+   Category pipeline fit на всём eligible T даёт probabilities для I0.
+   Во всех четырёх fits vocabulary и weights принадлежат только своему training
+   scope. Reuse vocabulary, обученного на всём T, внутри cross-fitting запрещён.
+4. Колонки приводятся из model.classes_ к прежнему каноническому списку10 Category
+   классов. Вектор probabilities получает row L2 и multiplier0.25; scale search нет.
+   Все Oracle строки сохраняются, включая3 записи вне Category target eligibility.
+5. Новая Urgency LR получает прежние control sparse/semantic matrices плюс этот
+   блок. C1/lbfgs/max_iter500/tol1e-4/seed42, W03 и T0/I0 остаются прежними.
+   Матрицы и control scores переиспользуются по SHA/scope, не fit-ятся заново.
+   Проверки ancestry/совместимости до fit обязательны; при fail остановка.
+
+На один fold:3 cross-fit Category +1 Category refit +1 Urgency head =5 classifier
+fits и4 CountVectorizer fits. Всего15 classifier +12 feature fits. Это новые scopes
+и новый downstream input, не повтор прежних6 Urgency fits. Если полный fit identity
+совпал с сохранённым результатом, проверяется reuse и уменьшается бюджет; повтор запрещён.
+Global historical OOF не заменяет эти upstream pipelines. Default StratifiedKFold
+или `prefit` не доказывают frozen-group isolation.
+
+Сохраняется Oracle screening: mean Macro/AP gain, Macro gain в2/3 folds и отсутствие
+добавочных U0 FN/FP в каждом fold. Natural/weighted CE без L2 используют одну W03
+карту из T0; обязательны train/inner gap, n_iter, convergence warnings и per-class
+precision/recall/F1/FPR. Сравниваются также entropy/coverage upstream probabilities.
+Epoch curves и отсутствие overfit не заявляются. Inner cuts перекрываются и
+использовались в research; это adaptive screening, не независимая оценка.
+В этом бюджете E2E metrics=null: Type gate ещё не построен на собственном T.
+
+Главные риски: sparse rare-class neighbors могут не дать promotions; малый support
+может убрать класс из cross-fit training; probabilities от cross-fit и full-T
+models могут различаться по распределению. Проверяются coverage, support и entropy;
+при отсутствии класса остановка без переназначения групп. Вероятности не калибруются,
+отсутствие gain не объясняется автоматически label noise или learnability ceiling.
+
+**Отдельные последующие решения, не автоматическое продолжение.** Для inner E2E
+нужны3 новых общих Type gates +3 vectorizers на all-type T. Фиксированный proposal:
+тот же F05/E0 input, LR C1/lbfgs/max_iter500/tol1e-4/seed42, W03 по Type labels T.
+Это новый matched research gate, не восстановленная historical Type SVC. Один gate
+общий для control/challenger, оцениваются все I, включая Type1/urgency3. Category
+refit и Urgency head переиспользуются; transform/predict на I не являются fit.
+True Type и global historical gate OOF на runtime вход не допускаются.
+
+| Отдельно разрешаемый этап | Classifier fits, максимум | Feature fits, максимум | Что разрешает |
+|---|---:|---:|---|
+|Category inner pilot|3 reference banks|0|Только R7-C02 screening|
+|Urgency Oracle inner pilot|12 Category +3 Urgency =15|12|Только R7-U02 Oracle screening|
+|Urgency inner E2E, после отдельного решения|3 Type|3|Matched E2E, не acceptance|
+|Outer research follow-up, отдельный бюджет|3 banks +12 Category +3 Urgency +3 Type =21|18|Новая adaptive train OOF, не independent final|
+
+Outer feature cap: на fold4 upstream Category +1 Urgency +1 Type. Проверенный
+existing fit с теми же scope/recipe/weights переиспользуется и вычитается из cap.
+Category outer control predictions можно переиспользовать только после проверки
+собственной outer-fold ancestry. При отсутствии evidence автоматического refit нет.
+Новые full-train artifacts/R7.6 в таблицу не включены.
+
+Category pilot402 ->405 выполнен после отдельного grant, gate не пройден.
+Urgency рассматривается отдельно: это другая гипотеза; его allocated fits=0.
+Новые encoder/calibration fits/forwards=0, reserve24 не выделяется ни одному этапу.
+R7.5 остаётся not_run; nested protocol и его outer refits требуют отдельной сметы,
+а не переименования этих cross-fitting fits в использование старого резерва.
+
+Перед любым fit нужны sealed job manifest, source/scopes/cache SHA, синтетические
+contracts и отдельный console grant. На момент этого design U02 runner ещё не был
+реализован; текущий код и ожидаемая проверка описаны в [U02 runtime](#r7-category-context-preparation).
+Предлагаемые ограничения:1 CPU thread, один actual worker, Windows Job/process tree,
+2GiB sampled tree RSS; Job commit accounting учитывается отдельно от RSS.
+180s на LR fit и1800s на retrieval fold measurement. Это caps, не прогноз
+времени. При error/warning сохраняются attempt/claim и выполненная работа; нет
+automatic retry, изменения C/scale/k/лимитов или незаявленных controls/refits.
+Вернувшийся fit с warning учитывается в completed fits, но не проходит gate;
+незавершённая попытка отражается отдельно, её работа не обнуляется.
+
+Category/Type/Urgency Macro0.72, Oracle/E2E U0 recall0.80 и dual-profile scope
+не меняются. Screening pass не означает acceptance или разрешение на следующий этап.
+Validation Endava/final, formal Endava freeze и deployment остаются закрытыми.
+
+Методические ссылки: [stacking](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html)
+использует cross-validated upstream predictions; frozen-group isolation задаётся
+нашим protocol дополнительно. [Nearest-neighbor vote](https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.KNeighborsClassifier.html)
+является основой, но group-distinct routing выше является собственной policy,
+а не готовым sklearn default. Ссылки не подтверждают gain этих кандидатов.
+
+<a id="r7-retrieval-core"></a>
+#### R7-C02: вычислительное ядро подготовлено, без разрешения на fit
+
+В существующих `src/recovery_research.py` и tests добавлены group-distinct bank,
+blocked exact search, whole-group-excluded train diagnostics и inner leakage guard.
+Смешанные native labels сохраняются; zero-only fit groups тоже запрещены в inner.
+Bank arrays после fit/load read-only. Safe NPZ проверяет SHA до загрузки, allowlist
+и размеры NPY headers/payload до выделения arrays; pickle отключён. Load не делает fit.
+Cosine/votes не становятся confidence или probability; screening остаётся прежним.
+
+Добавлены только `research retrieval-prepare --id endava-r7-retrieval-core-v1` и
+`research retrieval-verify --id endava-r7-retrieval-core-v1` через `scripts/project.py`.
+Они читают4 pinned run/summary JSON, recovery config и source snapshots; train,
+saved-score documents, model/cache bytes не нужны. Report имеет current402,
+allocated0, actual_reference_banks_created0 и training_ready=false. На этом этапе
+grant/runtime ещё не созданы; последующие inputs/runtime описаны ниже.
+Прежние результаты, claims и Polaris bundle/ZIP не меняются.
+
+Подготовлены30 новых synthetic contracts, всего278 в `test_recovery_research.py`:
+независимый scalar reference для соседей, chunk/batch/order parity, mixed labels,
+утечки/zero vectors, fixed voting, serialization без refit, corruption/header bounds,
+неизменность gates и metadata-only preparation. Синтетические bank fits не являются
+реальными Endava fits. Пользователь выполнил278 tests: OK за17.127s, затем
+prepare/verify `endava-r7-retrieval-core-v1`: оба markers получены. Manifest SHA-256:
+`744946ed5fad7cefb0f240871973591f2abbff2c6c61f9af5940a99ebddeb1b0`.
+Source/summary report сверены по этому SHA; actual banks0, allocated0/current402.
+Старые measurement/F4/G1/G2 function bodies не менялись.
+
+<a id="r7-retrieval-inputs"></a>
+#### R7-C02: inputs проверены без fit
+
+В том же module добавлены `research retrieval-inputs --parent endava-r7-retrieval-core-v1
+--id endava-r7-retrieval-inputs-v1` и `research retrieval-inputs-verify --id
+endava-r7-retrieval-inputs-v1`. Первый action читает только frozen train/folds,
+E0 ids/header/bytes и точные исторические inputs; второй проверяет sealed report,
+source snapshots, core parent и historical manifests, без перечитывания исходных
+CSV, cache, моделей или score documents. Live inputs после prepare не переаттестуются.
+
+Scopes берутся из D01 scope JSON, features из C02, general control из завершённого
+A02 run. D01 supervised embeddings не используются. Проверяются полный Category
+membership вне outer fold, train/inner group overlap0, ID order, C02 matrix/source
+fingerprints и saved A02 probabilities/classes/metrics. Original classifier class
+order сохраняется при ties. Исходные CSV/labels/splits не меняются.
+
+Семь binary inputs (E0 cache и3 pairs feature/model) хешируются без deserialization.
+Hash/header parity не означает verified load/transform/inference или численную
+проверку векторов. Report явно сохраняет эти ограничения, allocated0 и
+training_ready=false. Возврат к old LR fit, refit features или bank.fit исключён.
+Сохраняются immutable attempt/failure записи; failed ID не используется повторно.
+
+Пользователь выполнил287 recovery tests: OK за21.068s, затем inputs и sealed verify.
+Manifest SHA-256: `146044efb10a73e090d7b32e2de4a7887755ec8b7f914350d676a21817c3d358`.
+Во всех3 folds group overlap0; E0 shape33995x768. Девять новых binding contracts
+используют временные synthetic CSV/NPY/fake model bytes. Ассистент сверил только
+sealed JSON/source; реальные inputs/ML execution повторно не запускались.
+
+<a id="r7-retrieval-runtime"></a>
+#### R7-C02: подготовка runtime до разрешённого исполнения
+
+В существующем module/CLI реализованы preflight/verify, отдельный exact3 grant,
+monitored worker и run verifier. Новый runner/Markdown файл не добавлен.
+Runtime preflight читает только sealed metadata/source, оставляет allocated0,
+training_ready=false и не загружает модели. Это preparation snapshot: banks0,
+current402/reserve24; он не переписывается после последующего исполнения.
+
+Будущий worker сначала сверяет historical hashes, изолированные import sources,
+C02 feature matrices и fresh A02 probabilities/metrics. LR/feature fit методы
+блокируются. Только после этих проверок разрешены3 nonparametric reference-bank
+fits. Shared claim привязан к input execution: новый run/runtime ID не обходит запрет
+повтора. Durable fit-return receipt предшествует serialization/diagnostics; ошибка
+после fit не обнуляет счётчик. При partial failure claim/receipts сохраняются.
+
+Предусмотрены new-bank pre-save probe/save-load parity, group-excluded train и inner
+Macro/per-class/promotions, A02 natural/weighted CE с одинаковыми train weights.
+У fused retrieval CE/probability/confidence=null; epoch curves отсутствуют. Эти
+train diagnostics не доказывают отсутствие overfit или independent generalization.
+Новый monitor не подтверждает старое F0 resource enforcement.
+
+Пользователь выполнил301 recovery tests: OK за49.715s, включая14 новых runtime
+contracts. Они проверяют authorization, общий claim, ledger/warnings/partial
+failure, leakage guard и synthetic coordinator/serialization. На этом этапе сами
+tests ещё не подтверждали настоящий model load/inference или resource feasibility.
+Статически подтверждена неизменность165 прежних definitions, включая core/F4/G1/G2.
+Runtime preflight/verify `endava-r7-retrieval-runtime-v1` завершены пользователем.
+Manifest SHA-256: `9a698b6ef60f3d15bef2fdd2a3af5c6d0d8c3f980693dc6bb3ac9ccab2312b98`.
+Ассистент сверил sealed manifest/report и5 live source hashes без project execution.
+На момент preparation authorization/claim отсутствовали. Последующее отдельное
+console confirmation и исполнение записаны ниже; старый report не меняется.
+
+<a id="r7-retrieval-results"></a>
+#### R7-C02: 3 banks завершены, улучшения нет
+
+Пользователь разрешил только3 Category reference-bank fits и выполнил
+`p097r7k-20261129-category-v1`. Manifest SHA-256:
+`50f8ce3e1eeeb8f383a036a444117e95bf738643c7a53b0d13ded137f38eff11`.
+Run и sealed verify44 files завершены;402 ->405 classifier fits, warnings0,
+unresolved0; новые feature/LR/encoder/calibration fits0, encoder forwards0,
+optimizer steps0, reserve24 сохранён.
+Grant исчерпан, claim и artifacts сохраняются; повтор/outer follow-up не разрешены.
+
+| Fold | A02 inner Macro F1 | Retrieval inner Macro F1 | Delta | Inner promotions |
+|---|---:|---:|---:|---:|
+|0|0.598882|0.598882|0|0|
+|1|0.591019|0.591019|0|0|
+|2|0.589407|0.589407|0|0|
+|Mean по folds|0.593103|0.593103|0|0|
+
+Class1/3 TP gain0 во всех folds; screening gate failed. Fixed routed kNN5/3-vote
+policy не сработала ни на одной inner строке. Это не доказательство отсутствия
+rare neighbors, плохих native labels или недостижимости targets. Менять k/votes
+по этим результатам нельзя. Inner mean не сравнивается напрямую с A02 outer OOF0.652255.
+
+Train promotions0/3/0; в fold1 train Macro снизился0.927165 ->0.924703.
+Средние train/inner Macro0.919773/0.593103, gap0.326670. General A02 остаётся
+in-sample на train, только retrieval исключает собственную frozen group. Поэтому
+gap не является изолированным overfit effect retrieval. A02 natural CE gaps
+0.186953/0.203829/0.211857, weighted gaps1.483098/1.736607/1.553011 показывают
+существенное расхождение train/inner; epoch curves и independent validation нет.
+Fused CE/confidence/probability остаются null.
+
+Fresh A02/C02 load/matrix/inner prediction parity прошли до bank fits. Для каждого
+нового bank сохранён настоящий pre-save probe и save/load parity того же probe;
+это не полный all-record reload replay или ретроспективное pre-save evidence A02.
+Job monitoring/cleanup прошли для3 workers: sampled tree peak RSS около835-852MiB,
+elapsed180-194s/fold. Job committed bytes и launcher RSS учитываются отдельно;
+historical F0 enforcement остаётся unverified. Ассистент проверил только sealed
+aggregate/technical JSON hashes, не открывал CSV/cache/models и не запускал ML.
+
+Следующий допустимый шаг: zero-fit preparation R7-U02 predicted-Category context.
+До решения о15 classifier +12 feature fits нужны fixed group cross-fit membership,
+class coverage и ancestry preflight. True Category и global historical OOF не
+используются как готовый runtime input. Дополнительные fit не разрешены; Category
+gate не смягчается. Endava/overall acceptance_not_met, nested not_run и закрытые
+Endava validation/final сохраняются; Polaris bundle/ZIP не меняются.
+
+<a id="endava-finalization-plan"></a>
+### Единый план завершения Endava и момент nested verification
+
+R7-U02 сам по себе проверяет только Urgency и не закрывает Category0.72.
+Подтверждённого способа гарантировать цели за один run нет. Ни текущие scores,
+ни решение о последнем research cycle не дают статуса acceptance_met.
+Предлагается один пакет с последовательными условиями остановки; новых grants нет.
+
+| Шаг | Конкретная проверка | Fit budget/status |
+|---|---|---|
+|Category C03, completed failed screen|Проверена одна равная смесь raw probabilities R6-A02, R4-EC02 и R2-EC01. ID/fold/class/ancestry и historical metric checks пройдены; weights1/3 без поиска|0 fit; Macro0.639829 против A02 0.652255, minimum/gate failed. Условие продолжения не выполнено|
+|Urgency U02|Собственные group-cross-fitted Category probabilities, затем Urgency head; полное preparation/test/preflight в одном implementation пакете|Предложено15 classifier +12 feature fits; отдельный grant, запуск только при перспективном Category результате|
+|Oracle/E2E|После Oracle screening добавить общий matched predicted-Type gate для control/challenger; оценить U0 FN/FP, precision/FPR и полный scope|Отдельное предложение3 Type +3 feature fits; истинные Type/Category не runtime inputs|
+|R7.5 nested|Заранее закрепить shortlist и весь алгоритм выбора; воспроизвести необходимые upstream/features строго внутри inner train|Reserve24 inner fits сохранён; точный dependency/job ledger и outer refits требуют отдельного решения|
+|R7.6 delivery|Только после выполнения minima и необходимых проверок: full-train artifacts, parity, formal freeze; затем отдельное validation permission|Новые budgets и lifecycle grants ещё не выделены; final закрыт до №13|
+
+C03 является новым research candidate, не принятой моделью. Проверяются прежний
+registry и общий recipe claim; полная историческая эквивалентность всех методов
+не утверждается. R6.1 уже исследовал class multipliers
+и urgency thresholds; эти grids не повторяются. Equal raw-probability mix не
+считается calibration. Global OOF допустим здесь только для adaptive comparison
+фиксированной смеси, не для обучения stacking и не как independent acceptance.
+При несовместимости scores не пересчитываются модели и не исключаются строки.
+При отсутствии результата, поддерживающего Category minimum, U02/nested автоматически
+не запускаются. Неуспех этого пути не доказывает недостижимость целей для других методов.
+
+Nested protocol проектируется сейчас, исполняется после фиксации кандидатов/правил
+и до нового Endava full-train/freeze/validation. Он оценивает весь алгоритм выбора,
+а не только заново обученный победитель. Его результаты не используются для нового
+поиска вариантов без открытия следующего research cycle. Historical outer folds
+уже многократно использовались: последующий nested report не становится untouched
+independent test и не устраняет задним числом всю adaptive selection историю.
+
+Проверен historical config R6: `R6.2_inner_max=24`, extra outer refits и neural inner
+fits требуют separate approval. Это не общий бюджет всего финального пакета.
+Для stacking отдельно считаются Category, Urgency, Type и feature fits на каждом
+уровне; вместимость в24 не предполагается. Старые receipts/claims и Polaris F4/H
+не меняются; Polaris nested остаётся deferred/not_run. Текущий счёт405/reserve24.
+
+Методическая основа: [nested CV](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html)
+разделяет inner selection и outer evaluation; [stacking](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.StackingClassifier.html)
+требует подходящих upstream predictions. Это основания protocol, не прогноз gain.
+
+<a id="r7-category-mix-implementation"></a>
+#### C03: один zero-fit action и sealed verify подготовлены
+
+В существующем CLI добавлены `research category-mix --id endava-r7-category-mix-v1`
+и `research category-mix-verify --id endava-r7-category-mix-v1`, без нового runner.
+Первый action сразу проверяет inputs и считает единственную fixed mixture; отдельной
+цепочки preparation stages нет. Shared claim/attempt/failure запрещают незаявленный
+повтор. Original runs/labels/groups/folds не меняются; policy405/reserve24.
+
+Проверяются3 pinned manifests, candidate/registry identity, frozen train/fold hashes,
+training-derived W03/A02 weights, archived source bytes и original pooled/fold
+confusions. Это metadata/weight/source ancestry, не полный replay fit receipts.
+Скоры приводятся по native class names, exact full-train ID order сохраняется;
+9 unsupported Category rows остаются в локальном output с evaluation flag=false.
+New fits/feature fits/encoder forwards/model loads0; models/cache не читаются.
+
+Выход содержит pooled и fold Macro/per-class metrics, paired rescue/harm,
+descriptive complementarity и natural/weighted OOF CE. Для всех моделей CE
+использует одну и ту же A02 weight map из соответствующего outer train.
+Training CE/gap=null, epoch curves отсутствуют. Raw mixture не калибрована.
+Прежний Category screening применяется без смягчения. `supports_next_budget_review`
+требует также pooled Macro>=0.72; даже true не разрешает Urgency/nested автоматически.
+
+Verify проверяет sealed metadata/source и private output hash, не перечитывает
+original train/folds или historical scores. Пользователь выполнил322 tests: OK за
+47.471s, включая21 новый synthetic contract; evaluation и sealed verify завершены.
+Ассистент выполнил только source/metadata checks;181 прежних definitions, включая
+scientific core/F4/G1/G2, сохранены. Acceptance_not_met и закрытые scopes не меняются.
+
+<a id="r7-category-mix-results"></a>
+#### C03: minimum/gate failed, условное продолжение остановлено
+
+Execution `endava-r7-category-mix-v1`, manifest SHA-256:
+`47e0c8ec108594720c596b9fb4c93a5b1262d88d6b7a41b011f51f04cec4361f`.
+33995 frozen rows/32443 groups сохранены;33986 Category rows оценены,9 unsupported
+остались с исходными labels. New fits/feature fits/encoder forwards/model loads0;
+405 completed fits, reserve24/nested not_run. Claims и исторические runs не меняются.
+
+| Metric | R6-A02 | C03 equal mix |
+|---|---:|---:|
+|Pooled adaptive OOF Macro F1|0.652255|0.639829|
+|Accuracy|0.870947|0.872447|
+|Class1 TP / support51|7|4|
+|Class3 TP / support97|28|19|
+|Class12 TP / support32|23|23|
+|Natural OOF CE без L2|0.420152|0.409930|
+|Weighted OOF CE, same train-derived A02 maps|1.548648|1.612413|
+
+Macro delta=-0.012426; Macro ниже A02 во всех3 folds, все5 screening checks=false.
+Changed769/rescued356/harmed305, net+51 correct predictions. Улучшение accuracy и
+natural CE не компенсирует худшие rare-class metrics, Macro и weighted CE.
+Training CE/gap и epoch curves отсутствуют; отсутствие overfit не утверждается.
+Descriptive complementarity:895 A02 errors исправляет хотя бы один другой base,
+3491 eligible rows неверны у всех трёх. Это не работающий router, верхняя граница
+Macro или основание для подбора labels/weights. Такой поиск не выполнялся.
+
+`category_minimum_observed=false`, `supports_next_budget_review=false`.
+По заранее заданному stop condition финальный recovery proposal остановлен на
+Category. U02 15+12, Type3+3, nested, Endava artifacts/freeze/validation автоматически
+не открываются. C03 не повторяется; новые weights/thresholds не подбираются.
+Это отказ конкретной конфигурации, не доказательство невозможности иных моделей.
+
+R6-A02 сохраняется historical research reference, не принятым Endava artifact.
+Endava и overall dual-profile acceptance остаются acceptance_not_met. Следующее
+Endava исследование потребует нового проверяемого основания/отдельного решения;
+codebook/field chronology и связанная с source SHA lineage остаются открытыми.
+Подготовленные Polaris bundle/H ZIP и frozen splits не меняются. Условие для
+расходования nested reserve не выполнено; статус не превращается в completed.
+
+<a id="r7-category-context-preparation"></a>
+### U02: продолжение по запросу пользователя, без нового обучения
+
+Умут явно попросил продолжать приближение к F1/recall targets после C03 fail.
+Это новое направление research, а не изменение failed gate, minima или acceptance.
+Category reference остаётся R6-A02 с adaptive OOF Macro0.652255; gap до0.72 равен
+0.067745. При неизменных остальных8 классах суммарный F1 gain Class1/3 должен быть
+0.677452: это арифметический сценарий, не прогноз или learnability bound.
+
+Urgency references нельзя склеивать: R4-EU04 Macro0.559321/Oracle recall0.563621,
+R6-A06 Macro0.525148/Oracle recall0.789923. При support1171 нужен TP>=937;
+у A06 TP925, ещё12 до Oracle recall0.80. Его E2E TP913 требует ещё24, но Macro gap
+0.194852 остаётся большим. Эти targets не сводятся к выбору одного recall threshold;
+R6.1 threshold grids не повторяются. Новых accuracy evidence пока нет.
+
+В существующем CLI подготовлены `research category-context-prepare --id
+endava-r7-category-context-v1` и `research category-context-verify --id
+endava-r7-category-context-v1`. Preparation сохраняет прежние Oracle T0/I0,
+расширяет тот же group-rank boundary на все Type и назначает группы T в3 upstream
+CF parts до Category eligibility. Каждый CF train исключает всю query group,
+outer fold и I; все training rows предсказываются ровно один раз. Category0/2/10
+не переименовываются и сохраняются в Urgency/context rows.
+
+До fit проверяются support всех10 Category classes, own-training weights,27 planned
+operation identities и связь со старыми control IDs/matrices/scores. Проверяются SHA
+трёх старых LR и шести CSR files, E0 cache/IDs/header, без model loading/inference.
+Model restoration, numerical matrix replay, resource feasibility и полный fit
+equivalence audit ещё не подтверждены. Старые control/feature fits не повторяются.
+
+Предложено15 classifier fits (12 Category +3 Urgency) и12 новых CountVectorizer
+fits только внутри своих Category train scopes. Downstream Urgency сохраняет
+прежние sparse/semantic matrices и W03; Category probabilities приводятся по10
+колонкам, row L2 и multiplier0.25, без global renormalization/scale search.
+True Category/Type и global historical OOF не становятся input features.
+
+Preparation завершена пользователем:340 tests OK за57.484s, prepare/verify без fit.
+Manifest `20e1fcdb35fa03c0ebe7ae0716f7dd4b3786159b254c4d700ca552557b24fab1`.
+Исторический prepare сохраняет allocated0/current405/reserve24, training_ready=false
+и training_runner_implemented=false; последующая реализация не меняет этот receipt.
+Tests/prepare/verify ассистентом не запускались; выполнен только static review.
+Inner E2E требует отдельного Type3+3 решения, nested остаётся not_run; Endava
+validation/final и deployment закрыты, overall acceptance_not_met и Polaris ZIP сохранены.
+
+#### U02 runtime и последующее разрешённое выполнение
+
+В том же CLI добавлены runtime-preflight/verify, authorize, run/run-verify. Новых
+runner или Markdown files нет. Пользователь выполнил368 tests: OK за103.887s,
+включая28 новых contracts. Actual control probes0/1/2 и sealed runtime verify
+завершены. Ассистент проверил только source/metadata и сохранность прежних definitions.
+Runtime manifest SHA-256:
+`d3cf40dd45d633d6c1501e51a0473f91ae26a0ca9d08584d4906ff29f4c3a9b6`.
+
+Preflight запускает3 zero-fit control probes: проверяет historical SHA до joblib,
+восстанавливает старые CSR, сверяет class order/parameters, train/inner probabilities,
+metrics и CE с сохранёнными control scores. Все fit APIs заблокированы. Каждый probe
+загружает1 старый classifier; это3 model loads, не обучение. Результат фиксируется
+отдельным immutable runtime receipt. Он не разрешает fits, freeze или validation.
+Подтверждены class/parameter/CSR и prediction/metric/loss parity трёх controls.
+Семь текущих execution sources совпадают с runtime snapshots. Предварительная
+совместимость control не доказывает ресурсную выполнимость новых fits или полный
+historical fit equivalence. Старые модели не переобучались, training claim отсутствует.
+
+После отдельного точного grant предусмотрено27 процессов:12 CountVectorizer fits
+и15 LR fits, по1 операции в процессе. Windows Job monitor ограничивает каждый worker
+180s и2GiB process-tree RSS,1 thread. Start/return receipts fsync сохраняются до
+serialization; warnings, timeout или последующая ошибка останавливают весь run.
+Возвращённый fit учитывается даже при ошибке сохранения. Unresolved work не получает
+ложный статус zero-fit; shared claim нельзя обойти сменой runtime/run ID.
+
+Каждый upstream vocabulary/Category LR учится только на своём eligible train;
+CF probabilities для T0 исключают всю query group. FULL upstream предсказывает I0.
+Исторические control matrices неизменны, добавляются10 probabilities с row L2*0.25.
+Ни true Category/Type, ни global historical OOF не используются как runtime features.
+Новые artifacts имеют собственные pre-save probes/fresh reload checks; это не
+ретроспективное доказательство historical pre-save parity. За run загружаются18
+classifier objects (15 новых reloads +3 старых controls) и12 feature objects.
+
+После каждого classifier выводятся final train/inner natural и weighted CE без L2,
+оба gap, Macro и n_iter. Это final gap diagnostics, не epoch curves и не доказательство
+отсутствия overfit. Matched Oracle screening сохраняет прежние5 проверок; отдельный
+U02 не закрывает Category minimum, E2E или independent acceptance. Pooled independent
+OOF не строится: inner cuts пересекаются. Новые Type/outer/nested fits не разрешаются.
+
+При полном разрешённом выполнении:405+15=420 classifier fits и12 feature fits отдельно;
+До отдельного grant оставалось405 и budget0. Последующее выполнение приведено ниже.
+Reserve24/not_run, targets0.72/0.80, labels/groups/splits, failed C03 и Polaris
+bundle/ZIP сохраняются. Endava/overall acceptance_not_met.
+
+#### U02: завершён, screening не пройден
+
+User execution `p097r7u02-20261129-context-v1`, manifest SHA-256:
+`24ef1209be8b7ae17af4771384e030d3d25439c6f7f989123426db99059fe4b5`.
+Отдельный grant4e9bd4dd…e1284 использован:15 classifier +12 feature fits,27/27
+operations returned, unresolved0, warnings0. Current420, unused nested24/not_run.
+User run-verify проверил314 files без нового fit, model loading или dataset replay.
+Ассистент сверил только known manifest/report/worker JSON metadata и их SHA.
+
+| Fold | Control Macro | U02 Macro | Control U0 recall | U02 U0 recall | Delta FN | Delta FP |
+|---|---:|---:|---:|---:|---:|---:|
+|0|0.543774|0.552886|0.508571|0.548571|-7|+8|
+|1|0.563801|0.561032|0.612676|0.626761|-2|+3|
+|2|0.550779|0.552876|0.500000|0.500000|0|-4|
+
+Mean Macro0.552785 ->0.555598 (delta+0.002813), mean Oracle AP0.421386 ->0.423749
+(+0.002364). Четыре screening checks=true; no_extra_U0_FP=false. В этих overlapping
+inner occurrences FN меньше на9, FP больше на7; это не9 уникальных спасённых заявок,
+не независимый pooled OOF и не основание менять gate. Endava minimum0.72/recall0.80
+не подтверждены, E2E не измерен, automatic promotion=false, Type/outer fits не открыты.
+
+Urgency mean train Macro0.779166, inner0.555598; natural CE gaps0.225183/0.249238/
+0.237100 и weighted CE gaps0.271537/0.282568/0.294977. Generalization gap сохраняется;
+epoch curves отсутствуют, отсутствие overfit не доказано. Category FULL inner Macro
+0.660616/0.579193/0.596379 не заменяет historical A02 outer OOF0.652255: scopes разные.
+В FULL inner Class1 TP1/6,1/9,1/7; Class3 TP5/13,4/11,4/14. Редкие классы остаются
+слабым местом, их business semantics/human label verification не подтверждены.
+
+Все27 actual worker cleanup checks=true; максимальный sampled process-tree RSS
+784.57MiB. Это текущий U02 resource evidence, не historical F0 training peak или
+unique physical memory. Завершённый опыт не повторяется; claim и artifacts сохраняются.
+
+В существующий CLI добавлены `category-context-review` и `category-context-review-verify`.
+Подготовлены14 synthetic contracts;382 tests и actual review ещё ожидают user run.
+Review читает18 train-only saved score JSON и27 worker metadata, без model/cache
+bytes, original train CSV, новых predictions, fit или threshold search. Он сверяет
+loss/metrics, rescue/harm и новые/устранённые U0 FP, описывает strata по native и
+predicted Category. Native labels используются только для descriptive audit,
+не runtime input, causal proof или human-verified semantics. Числа overlapping
+occurrences и unique query rows разделены. Verify перечитывает sealed report,
+source/parent metadata, без score/model/cache replay. Нового бюджета нет; nested
+кандидат не финализирован. Polaris H и dual-profile acceptance scope сохранены.
+
+<a id="endava-last-fixed-cycle"></a>
+### Последний фиксированный метод и закрытие исследования
+
+Умут решил завершить исследование ближайшим результатом после одного отличающегося
+подхода. Это не снижение minima0.72/0.80 и не разрешение validation/final/deployment.
+Стартовый счёт420. CLI cycle prepare/repair, exact grant, run и sealed verify завершён;
+итог429. [Измеренный результат](#endava-final-results).
+Старые claims, успешные/failed experiments и Polaris bundle/H не меняются.
+
+**Метод:** text-only binary CountVectorizer(word1,2, min_df2, cap60000), собственный
+SelectKBest(chi2,k=min(1024,vocabulary)) и HistGradientBoostingClassifier. Это новая
+совместная feature/classifier recipe, не изолированная оценка эффекта дерева.
+Нет encoder/cache, sampling, calibration, workflow fields или native target inputs.
+Selector использует только native labels своего training scope, без sample weights;
+loss HGB получает own training weights: Category A02, Type/Urgency inverse-frequency
+power0.75/mean1. Labels/groups/folds не меняются, новый split не создаётся.
+
+Одна конфигурация для трёх heads: learning_rate0.05,128 iterations,7 leaves,
+depth3,min_leaf5,L2=5,max_bins2,seed42,early_stopping=false,validation_fraction=null.
+CountVectorizer/selector учатся заново внутри каждого собственного outer train;
+Category0/2/10 исключаются только из обучения/оценки Category и остаются в query rows.
+Urgency учится на native Type0 и предсказывает все query rows. E2E использует predicted
+Type gate; true Type нужен только для Oracle evaluation, true Category не feature.
+
+| Этап | Classifier fits | Feature fits |
+|---|---:|---:|
+|3 frozen folds x Category/Type/Urgency|9|18|
+|Full train только выбранных новых heads|0-3|0-6|
+|Максимум всего|12|24|
+
+Starting420, conditional completion429-432. Неиспользованный full-train budget
+истекает, дополнительный research cycle не открывается. Model-internal LabelEncoder/
+histogram binning и selector-internal LabelBinarizer не являются отдельными candidate
+fits. Каждый из трёх внешних learned steps имеет fsync start/return receipt.
+Windows Job ограничивает весь head process600s и2GiB sampled tree RSS,1 thread;
+warning/exception останавливает run, returned fits учитываются до serialization.
+Claim не удаляется, автоматического retry нет.
+
+Критерий «ближайший» фиксируется до запуска: сумма квадратов положительных относительных
+дефицитов пяти прежних targets. Далее худший дефицит, E2E FP, меньше новых heads,
+стабильный ID. Равные веса targets не являются business FN/FP costs. Macro и оба recall
+одной Urgency строки не заменяются лучшими числами от разных кандидатов. В ranking
+попадают complete historical same-Type-gate profiles; Oracle-only evidence показывается
+отдельно. По этому правилу historical reference включает Category R6-A02, Type
+ET-F03-W04-R00-M01-N00 и Urgency R6-A06; его Macro/recall trade-off сохраняется.
+Новый независимый Category head можно сопоставить с прежней Type/Urgency парой;
+новая Type/Urgency пара оценивается совместно на всех original frozen OOF rows.
+Результат не обязан быть новым методом: худший новый кандидат не вытесняет прежний.
+
+Для каждого head сохраняются train/outer natural и weighted CE без L2, gap,
+per-class metrics и post-fit staged inference curves на stages1,16,...128.
+Curves не являются online optimizer loss; outer labels не выбирают checkpoint.
+128 stages закреплены заранее. Новые full-train text pipelines содержат vectorizer,
+selector и HGB, принимают только subject/text, имеют uncalibrated probabilities,
+настоящий pre-save probe, fresh reload и independent-process loading. Batch/single,
+order, deterministic inference и corruption rejection проверяются на synthetic inputs,
+не считаются accuracy evidence. Bundle byte identity и extracted-runtime inference
+различаются; extracted bundle runtime import пока не проверяется.
+
+Nested остаётся not_run, reserve24 сохранён. Для фиксированного нового метода нет
+inner hyperparameter selection; сравнение с многократно адаптированным историческим
+OOF всё равно не является independent acceptance. Nested не повысит score само по
+себе и не отменит задним числом прежний selection bias. [Методическая основа](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html).
+[HGB, sample weights и staged probabilities](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html).
+
+Run закрывает исследование даже при acceptance_not_met. Локальный итоговый ZIP
+содержит HTML report, five-target ranking, recipe/dependencies/resource evidence,
+runtime source allowlist и только выбранные новые full-train pipelines. Historical
+heads остаются evidence references, не выдаются за materialized full-train models.
+Это research package, не R7.6 accepted serving bundle, formal freeze или deployment.
+CSV, row-level predictions, secrets и личные инструкции не включаются. Модели и
+источники имеют SHA; joblib требует доверенных fingerprints до загрузки. Оригинальные
+artifacts не перезаписываются. Sealed verify хеширует outputs/ZIP без model loading,
+inference или original dataset replay.
+
+Prepare завершает/переиспользует предыдущий U02 zero-fit review;
+отдельной серии маленьких запусков не требуется. Добавлены26 synthetic contracts
+последнего cycle; suite408 tests пользователь выполнил до schema repair.
+Ассистент выполняет только static/source/metadata checks, ML/tests не запускает.
+
+#### Исправление schema и продолжение незавершённой preparation
+
+408 tests прошли за192.237s, но real reconciliation содержит84 completed outer,
+11 recorded outer и5 overlapping-inner строк без status. Прежний reader ошибочно
+обращался к status каждой строки. Исправление отделяет scopes, допускает recorded
+outer aggregates с сохранением исходного lifecycle и читает wrapped oracle metrics.
+Отсутствующий status у outer evidence теперь вызывает понятную schema error.
+Original rows, labels, recipe и selection criterion не меняются.
+
+U02 review завершён, manifest5cc2b1c881c14b9741bac0dd7c4c42bc7bb1782352e8eade8bb66726c82720b9.
+3948 fold occurrences: changed153, rescued58, harmed56; U0 rescued15/lost6,
+new FP41/removed FP34. Это overlapping occurrences, не unique independent cases.
+Новых fits/model/cache reads не было; completed420/reserve24/not_run.
+
+Final attempt и failure сохранены без изменения: SHA cc144890…c93b2a иf985acd0…0ab4.
+На момент отказа preparation receipt, training authorization/claim и run-started отсутствовали.
+`research final-cycle-repair --id endava-r7-final-cycle-v1` разрешён только для этой
+известной zero-fit status failure при неизменном recipe и отсутствии training grant/claim.
+Он требует completed U02 review, переиспользует его sealed verification, не повторяет
+score audit. Recovery записывается отдельно, связывает original hashes и новый source;
+обычный prepare не обходит failed attempt. Повтор completed repair запрещён.
+
+Добавлены12 synthetic regressions; всего420 tests, либо38 focused `-k Final` вместе
+с26 прежними final-cycle tests. Они ещё не запускались ассистентом. Выполнены AST/
+compile/source checks:268 прежних definitions из исходника перед failure сохранены,
+кроме schema reader, preparation/recovery verification и CLI routing; classifier,
+tokenizer, recipe, цели и бюджеты прежние. Training запускает только пользователь
+после отдельного прежнего exact12+24 console grant.
+
+<a id="endava-final-results"></a>
+#### Результат последнего cycle: исследование закрыто (29.11.2026)
+
+Пользователь выполнил38 focused tests: OK за27.660s, explicit zero-fit repair,
+console authorization, run и sealed verify. Исходные failure/attempt и completed
+U02 review сохранены. Run `p097final-20261129-v1`, manifest SHA256
+`4e11519018273a7261f6857fb1bdb1bd3700185c3b13c1f7cd49c4ab9b512ce2`.
+Статус `research_closed_targets_not_met`:9 classifiers и18 feature fits завершены,
+warnings0/unresolved0, total429. Новые full-train heads не выбраны;3 условных refit
+не запускались, их budget истёк. Следующий research cycle не разрешён.
+
+| Метрика | Цель | Новый chi2/HGB | Сохранённые historical references |
+|---|---:|---:|---:|
+|Category Macro F1|0.72|0.444287|0.652255 (R6-A02)|
+|Type Macro F1|0.72|0.972498|0.991122 (ET-F03-W04-R00-M01-N00)|
+|Urgency Oracle Macro F1|0.72|0.523918|0.525148 (R6-A06)|
+|Oracle U0 recall|0.80|0.473954|0.789923 (R6-A06)|
+|E2E U0 recall|0.80|0.446627|0.779675 (R6-A06, historical Type gate)|
+
+Выбран `HIST-R6-A06` из5 complete comparison profiles: normalized squared shortfall
+0.082896 против0.582023 у полностью нового профиля. Urgency Macro и recall относятся
+к одному A06, без подстановки лучшего Macro от другого кандидата. Historical колонки
+являются metadata composite отдельных heads, не новым row-level replay единого graph.
+Это ближайший профиль по закреплённому правилу в данном comparison set, не доказательство
+глобального оптимума или исчерпания всех методов. Более сильный historical Oracle-only
+Macro не заменяет complete E2E evidence. Oracle AP у выбранной ссылки не представлен
+в sealed final comparison metadata и остаётся там null. Дополнительно исходный
+SHA-pinned R6.3 report подтверждает A06 AP0.430931; это source-level дополнение
+ниже, без переписывания final run/ZIP. AP нового метода0.376697 не подставляется вместо него.
+
+У A06 E2E U0: TP913, FN258, FP2183, precision0.294897, FPR0.066506.
+Oracle: TP925, FN246, FP2183, precision0.297619. Близость recall к0.80 достигнута
+при большом числе ложных тревог; соответствие operational FN/FP costs не установлено.
+Urgency Macro0.525148 остаётся существенно ниже0.72, поэтому «почти принят» не заявляется.
+
+У нового Category Class1 TP8/FP1203, F1=0.012678; Class3 TP60/FP6001, F1=0.019487.
+Рост rare recall не компенсировал ложные срабатывания. Для трёх Category folds
+weighted CE gaps0.520127/0.430502/0.398491; train Macro0.488-0.503 и outer0.444-0.447
+низки одновременно. Это не подтверждает, что единственная проблема была overfit.
+У Urgency natural CE gaps0.040911/0.053355/0.040187. Train/outer и staged curves
+сохранены; отсутствие overfit или learnability ceiling не доказаны. Checkpoint search
+по outer labels не проводился.
+
+Все9 worker cleanup подтверждены. Максимальный sampled process-tree RSS668.27MiB,
+время одного head19.85-150.84s. Это sampled RSS, не unique physical memory;
+старый F0 resource enforcement по-прежнему не подтверждён. Reserve24 сохранён,
+nested=`not_run`: отдельного inner selection для fixed recipe не было, а последующий
+nested не повысил бы измеренные scores и не устранил бы прошлую адаптацию OOF.
+Независимой оценки, Endava freeze/validation/final/deployment этот cycle не разрешал.
+
+Research ZIP `Endava_Final_Research_p097final-20261129-v1.zip`,12 файлов, SHA256
+`ba2a806d85022877787c3dadf25c54fe8513d1c06c152489ecb0bac1450f127a`.
+Внутри HTML, aggregate results, recipe/dependencies, evidence links и source allowlist.
+Моделей нет: выбранные heads исторические, а не новые full-train artifacts.
+Independent-process reload выбранных новых heads не запускался (их0), extracted-runtime
+inference не проверена. Это research evidence archive, не R7.6 accepted serving bundle.
+Endava и overall dual-profile остаются `acceptance_not_met`, targets прежние.
+Polaris F4/G1/G2/H и исходный ZIP сохранены. Следующий отдельный этап курса: №10,
+API/adapter/UI integration с сохранением ограничений Endava и SVC confidence=null.
+
+<a id="endava-final-selection"></a>
+#### Окончательный выбор исследовательских references
+
+По запросу Умута29.11.2026 завершён document-level selection review. Использованы
+95 historical aggregate records с объявленным scope outer_adaptive_train_OOF
+исходного reconciliation, результаты последующих screening и завершённого final cycle.
+Row-level comparability заново не проверялась. Это не429 разных finalists:
+счётчик включает fold fits, controls и другие задачи проекта. Inner means не
+ранжируются вместе с pooled outer OOF. Новый fit, score replay, threshold search
+и formal freeze не выполнялись; общий счёт429, nested reserve24/not_run.
+
+| Задача | Основной reference | Почему выбран | Ограничение |
+|---|---|---|---|
+|Category|R6-A02|Наибольший сопоставимый pooled outer Macro0.652255; Weighted0.873434, n33986|Ни minimum0.72, ни надёжное распознавание Class1/3 не достигнуты|
+|Type|ET-F03-W04-R00-M01-N00, LinearSVC|Наибольший сопоставимый Macro0.991122; Weighted0.992758, n33995|Gate также ошибается: Type0 FN148/9713; margin не probability|
+|Urgency|R6-A06|Максимальный найденный Oracle U0 recall0.789923 и ближайший complete profile по прежнему five-target shortfall rule|Oracle Macro0.525148 и E2E recall0.779675 ниже minima; E2E precision0.294897|
+|Urgency, reference по F1|R4-EU04|Наибольший сопоставимый Oracle Macro0.559321|Не второй активный router и не часть гибридного выбора; E2E U0 recall0.555935|
+
+**Category.** Следующие outer результаты: A01=0.645445, A03=0.643174,
+H01=0.641756, R4-EC04=0.639394, MLP C01=0.619513; новый HGB=0.444287.
+A02 использует прежний sparse/frozen-embedding hybrid LR и множитель4 для Class1/3
+в training weights. Эти labels не менялись, oversampling из этого не следует.
+У выбранного A02 Class1: support51, TP7/FP32/FN44, recall0.137255/F1=0.155556;
+Class3: support97, TP28/FP49/FN69, recall0.288660/F1=0.321839.
+Class12: support32, TP23/FP2/FN9, F1=0.807018. Локальные specialists не добавляются
+поверх A02 без нового проверенного fusion rule; failed experiments сохраняются.
+
+**Type.** Следующий LR reference ET-F03-W04-R02-M00-N00 имеет Macro0.989907;
+его разница с SVC около0.001215 не сопровождается заявлением statistical significance.
+Для выбранного SVC Type0 precision0.989858, recall0.984763, TP9565/FP98/FN148.
+Type0 используется как prediction-time gate, native Type/Category не runtime inputs.
+Дополнительные calibration/refit не открываются.
+
+**Urgency.** Ниже все четыре строки взяты из одного исторического R6.3 report,
+с общей цепочкой `ET-F03-W04-R00-M01-N00 + urgency candidate`. Macro/Oracle AP
+измерены на9713 native Type0, E2E U0 на33995 rows с support1171. Разные scopes
+названы явно; четырёхклассовый conditional Macro не подменяет Oracle Macro.
+
+| Candidate | Oracle Macro | Oracle U0 AP | Oracle U0 recall | E2E U0 recall | E2E precision | E2E TP/FN/FP | E2E FPR |
+|---|---:|---:|---:|---:|---:|---|---:|
+|R4-EU04|0.559321|0.437002|0.563621|0.555935|0.384071|651/520/1044|0.031806|
+|R6-A04|0.549649|0.434444|0.651580|0.643040|0.345571|753/418/1426|0.043444|
+|R6-A05|0.542836|0.432648|0.714774|0.705380|0.325967|826/345/1708|0.052035|
+|R6-A06|0.525148|0.430931|0.789923|0.779675|0.294897|913/258/2183|0.066506|
+
+A06 наследует R4-EU04 hybrid LR, увеличивая training weight U0 в3 раза.
+При добавлении EU04 к document-level сравнению тем же shortfall rule получаются
+0.239035/0.137746/0.094737/0.082896 для EU04/A04/A05/A06 соответственно:
+основной выбор A06 не меняется. Sealed final decision по-прежнему содержит свои
+исходные5 profiles; новый calculation не выдаётся за другой execution result.
+
+Относительно EU04 A06 находит262 дополнительных U0 и добавляет1139 ложных U0.
+Для упрощённой binary U0 cost модели разница равна1139*C_FP -262*C_FN:
+A06 дешевле лишь при C_FN/C_FP>4.3473. Реальные costs не заданы; экономический
+оптимум не заявляется. A05 остаётся документированным промежуточным trade-off,
+а не автоматически выбранным вариантом. При support1171 point recall>=0.80 требует
+TP>=937: A06 недостаёт12 Oracle TP и24 E2E TP. Эти числа не являются планом
+подгонки threshold или обещанием будущего gain. Отставание Category/Urgency Macro
+от0.72 составляет0.067745/0.194852; minima не снижаются.
+
+Источник дополнения: `runs/p097r6asym-20261127T140238Z-2f5743fb/report.json`,
+manifest SHA256 `81fbb0697e71a762bc63b72b9535c073583c9df66d305c6dc6966443b3806cc4`.
+Проверены manifest pin и hashes report/A02/A06 metadata, без model deserialization,
+нового inference или dataset replay. Исходный final run manifest4e115190…12ce2,
+research ZIP ba2a806d…f127a, claims и Polaris bundle/H не изменялись.
+
+**Решение о закрытии:** Category A02 + Type SVC + Urgency A06 сохраняются как
+итоговый research reference profile. EU04 остаётся F1 comparison reference;
+его F1 не объединяется с recall A06. R7 research закрыт, новые experiments,
+specialist fusion, calibration, nested и refit не запускаются. Полноценный Endava
+serving bundle не подготовлен; R7.6 acceptance, Endava freeze/validation/final и
+deployment не разрешены. Endava/overall dual-profile=`acceptance_not_met`.
+№9 Polaris package готов с прежними ограничениями, последующий этап №10 остаётся
+интеграцией; выпуск неподтверждённого Endava predictor из этого решения не следует.

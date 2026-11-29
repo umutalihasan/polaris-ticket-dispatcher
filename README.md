@@ -2,8 +2,17 @@
 
 ## Текущий статус (29.11.2026)
 
-Завершено **402 classifier fits**; последний Urgency run также содержит 3 feature
-fits отдельно. Сохранены Department Logistic Regression и Priority LinearSVC.
+Завершено **429 classifier fits**, включая 3 nonparametric retrieval banks;
+3+12+18 feature fits последних исследований учтены отдельно. Последний text-only
+chi2/HGB cycle завершён и проверен: 9 новых classifiers, улучшения нет.
+Endava research закрыт с `acceptance_not_met`. По заранее заданному критерию
+сохранены historical references: Category R6-A02 Macro F1 0.652255, Type 0.991122,
+Urgency R6-A06 Macro F1 0.525148, Oracle/E2E U0 recall 0.789923/0.779675.
+Это adaptive OOF evidence, не принятый Endava serving bundle. Цели 0.72/0.80 прежние;
+новый research budget не открыт. [Результаты и ограничения](docs/ml.md#endava-final-results).
+Окончательный research выбор A02 / Type SVC / A06 и отдельный Urgency F1 reference
+EU04 с ценой false positives описаны в [обосновании выбора](docs/ml.md#endava-final-selection).
+Сохранены Polaris Department Logistic Regression и Priority LinearSVC.
 Polaris bundle, F1-F4 и G1/G2 выполнены с ограничениями. На 4 000 validation
 Macro F1: Department 0.997230, Priority 0.998943; critical TP214/FN0/FP0.
 **24 nested inner fit** остаются в резерве. Endava и overall dual-profile acceptance
@@ -11,7 +20,7 @@ Macro F1: Department 0.997230, Priority 0.998943; critical TP214/FN0/FP0.
 HTML и ZIP. Интеграция приложения предстоит; independent final test закрыт.
 
 В parent RSS monitor найден дефект: измерялся launcher вместо actual worker.
-Старые записи сохранены; live RSS enforcement не подтверждён, fit не повторяем.
+Старые записи сохранены; historical F0 RSS enforcement не подтверждён, fit не повторяем.
 SVC confidence остаётся `null`; contract checks пройдены, live adapter/UI ещё открыты.
 
 Материалы №9 собраны без нового обучения:

@@ -3,9 +3,14 @@
 
 <!-- POLARIS-9.7-IMP:BEGIN -->
 
-**28.11.2026.** Завершено 387 fit; две full-train модели Polaris сохранены, synthetic reload2/2. Nested reserve24 нетронут. Bundle, formal validation reload и API integration открыты; Endava targets не достигнуты. [Текущий статус](backlog.md#current-status). Validation/final закрыты.
+**29.11.2026.** Завершено429 classifier fits; последние feature fits3+12+18 учтены отдельно. Пользователь выполнил38 focused `-k Final` tests: OK за27.660s после прежних408 tests OK. Repair, exact console grant, final run и sealed verify завершены. 9 classifiers +18 feature fits, warnings0/unresolved0, manifest4e115190…12ce2. Research ZIP SHA ba2a806d…f127a совпал с receipt; historical fallback, targets_not_met, бюджет0. Ассистент читал metadata/source и сверял hashes без project execution, model loading или original dataset replay. Polaris F4/G1/G2/H сохранены. Reserve24/not_run, Endava/overall acceptance_not_met; Endava validation и independent final закрыты. [Результат и границы](ml.md#endava-final-results).
 
 <!-- POLARIS-9.7-IMP:END -->
+
+Окончательный selection review: A02 / Type SVC / A06, EU04 отдельно по F1.
+SHA-pinned R6.3 manifest и report/A02/A06 metadata hashes совпали; Oracle AP
+дополнен из исходного report без изменения final decision/ZIP. Это static metadata
+review, без model loading, dataset replay или нового test run. [Выбор и ограничения](ml.md#endava-final-selection).
 
 <!-- POLARIS-9.6-IMP:BEGIN -->
 
