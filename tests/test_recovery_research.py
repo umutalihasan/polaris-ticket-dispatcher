@@ -3282,5 +3282,2577 @@ class PolarisValidationTests(unittest.TestCase):
                     r.p09_saved_predictions_contract(raw, g1, first, g2, case)
 
 
+class RetrievalCoreContracts(unittest.TestCase):
+    def setUp(self):
+        import numpy as np
+        self.np = np
+        self.labels = ['1'] * 5 + ['3'] * 5 + [c for c in r.CATEGORY if c not in ('1', '3')]
+        self.ids = ['synthetic-row-' + str(j) for j in range(len(self.labels))]
+        self.groups = ['synthetic-group-' + str(j) for j in range(len(self.labels))]
+        self.vectors = np.asarray([[1., 0.]] * 5 + [[0., 1.]] * 5 + [[-1., -1.]] * 8, dtype=np.float32)
+
+    def bank(self, **kwargs):
+        return r.CategoryRetrievalBank(**kwargs).fit(self.vectors, self.labels, self.ids, self.groups)
+
+    def queries(self):
+        return self.np.asarray([[1., 0.], [0., 1.], [1., 1.], [0., 0.]], dtype=self.np.float32)
+
+    def repack(self, raw, change):
+        with self.np.load(io.BytesIO(raw), allow_pickle=False) as archive:
+            arrays = {name: archive[name] for name in archive.files}
+        change(arrays)
+        output = io.BytesIO()
+        self.np.savez_compressed(output, **arrays)
+        return output.getvalue()
+
+    def test_five_distinct_groups_vote_and_routing_are_fixed(self):
+        bank = self.bank()
+        values = bank.predict(self.np.asarray([[1., 0.], [0., 1.], [1., 0.], [1., 0.]], dtype=float),
+                              ['4', '5', '5', '12'], scope='runtime')
+        self.assertEqual([v['predicted'] for v in values], ['1', '3', '5', '12'])
+        self.assertEqual(values[0]['rare_votes'], {'1': 5, '3': 0})
+        self.assertTrue(all(len({n['group_key'] for n in v['neighbors']}) == 5 for v in values))
+        self.assertTrue(all(v['confidence'] is None and v['probability'] is None for v in values))
+
+    def test_duplicate_group_rows_cannot_fill_five_votes(self):
+        self.groups[:5] = ['duplicate-synthetic-group'] * 5
+        result = self.bank(reference_block=1).predict(self.queries()[:1], ['4'], scope='runtime')[0]
+        self.assertEqual(result['rare_votes']['1'], 1)
+        self.assertEqual(sum(v['group_key'] == r.retrieval_key(self.groups[0]) for v in result['neighbors']), 1)
+
+    def test_mixed_labels_are_preserved_and_nearest_original_row_is_used(self):
+        self.groups[10] = self.groups[0]
+        bank = self.bank(reference_block=1)
+        result = bank.predict(self.queries()[:1], ['4'], scope='runtime')[0]
+        neighbor = next(v for v in result['neighbors'] if v['group_key'] == r.retrieval_key(self.groups[0]))
+        self.assertEqual(neighbor['label'], '1')
+        self.assertEqual(neighbor['row_key'], r.retrieval_key(self.ids[0]))
+        self.assertEqual(bank.metadata_['mixed_label_reference_groups'], 1)
+        self.assertEqual(sorted(bank.labels_.tolist()), sorted(self.labels))
+
+    def test_equal_distance_row_and_group_ties_use_identity_fingerprints(self):
+        self.groups[10] = self.groups[0]
+        self.vectors[10] = self.vectors[0]
+        bank = self.bank(reference_block=2)
+        result = bank.predict(self.queries()[:1], ['4'], scope='runtime')[0]
+        keys = [v['group_key'] for v in result['neighbors']]
+        self.assertEqual(keys, sorted(keys))
+        representative = next(v for v in result['neighbors'] if v['group_key'] == r.retrieval_key(self.groups[0]))
+        chosen = min((0, 10), key=lambda j: r.retrieval_key(self.ids[j]))
+        self.assertEqual(representative['row_key'], r.retrieval_key(self.ids[chosen]))
+        self.assertEqual(representative['label'], self.labels[chosen])
+
+    def test_reference_blocks_and_query_batch_sizes_do_not_change_neighbors(self):
+        expected = self.bank().predict(self.queries(), ['4'] * 4, scope='runtime')
+        for query_block, reference_block in ((1, 1), (2, 3), (3, 4)):
+            with self.subTest(query_block=query_block, reference_block=reference_block):
+                actual = self.bank(query_block=query_block, reference_block=reference_block).predict(
+                    self.queries(), ['4'] * 4, scope='runtime')
+                self.assertEqual(actual, expected)
+
+    def test_blocked_search_matches_independent_exhaustive_group_reference(self):
+        vectors = self.np.asarray([[float((j * 7 + c * 3) % 17 - 8) for c in range(3)]
+                                  for j in range(len(self.labels))], dtype=float)
+        groups = self.groups[:]
+        groups[1], groups[10], groups[6] = groups[0], groups[0], groups[5]
+        queries = self.np.asarray([[.25, -.4, .9], [-.7, .2, .1]])
+        bank = r.CategoryRetrievalBank(query_block=1, reference_block=2).fit(vectors, self.labels, self.ids, groups)
+        results = bank.predict(queries, ['4', '5'], scope='runtime')
+        def normalized(row):
+            scale = max(abs(float(v)) for v in row)
+            scaled = [float(v) / scale for v in row]
+            norm = math.sqrt(math.fsum(v * v for v in scaled))
+            return [v / norm for v in scaled]
+        reference = [normalized(row) for row in vectors]
+        for query, result in zip(queries, results, strict=True):
+            unit = normalized(query)
+            best = {}
+            for row, group, original_id, label in zip(reference, groups, self.ids, self.labels, strict=True):
+                g, key = r.retrieval_key(group), r.retrieval_key(original_id)
+                score = math.fsum(x * y for x, y in zip(unit, row, strict=True))
+                current = best.get(g)
+                if current is None or score > current[0] or (score == current[0] and key < current[1]):
+                    best[g] = (score, key, label)
+            expected = sorted(best, key=lambda g: (-best[g][0], g))[:5]
+            self.assertEqual([v['group_key'] for v in result['neighbors']], expected)
+            for key, neighbor in zip(expected, result['neighbors'], strict=True):
+                self.assertEqual((neighbor['row_key'], neighbor['label']), best[key][1:])
+                self.assertAlmostEqual(neighbor['cosine'], best[key][0], places=12)
+
+    def test_single_batch_query_order_and_fit_row_order_invariance(self):
+        bank = self.bank()
+        queries = self.queries()
+        expected = bank.predict(queries, ['4'] * 4, scope='runtime')
+        single = [bank.predict(queries[j:j + 1], ['4'], scope='runtime')[0] for j in range(len(queries))]
+        self.assertEqual(single, expected)
+        self.assertEqual(bank.predict(queries[::-1], ['4'] * 4, scope='runtime'), expected[::-1])
+        reverse = r.CategoryRetrievalBank().fit(self.vectors[::-1], self.labels[::-1], self.ids[::-1], self.groups[::-1])
+        self.assertEqual(reverse.predict(queries, ['4'] * 4, scope='runtime'), expected)
+
+    def test_training_diagnostic_excludes_the_complete_own_group(self):
+        self.groups[1] = self.groups[0]
+        bank = self.bank(reference_block=1)
+        result = bank.predict(self.queries()[:1], ['4'], scope='training_group_excluded', query_groups=[self.groups[0]])[0]
+        self.assertNotIn(r.retrieval_key(self.groups[0]), {v['group_key'] for v in result['neighbors']})
+        self.assertEqual(result['rare_votes']['1'], 3)
+
+    def test_group_exclusion_cannot_reuse_self_or_reduce_k(self):
+        self.groups = ['synthetic-group-' + str(j % 5) for j in range(len(self.labels))]
+        bank = self.bank()
+        with self.assertRaisesRegex(ValueError, 'Fewer than five groups after whole-group exclusion'):
+            bank.predict(self.queries()[:1], ['4'], scope='training_group_excluded', query_groups=[self.groups[0]])
+
+    def test_inner_leakage_includes_zero_only_fit_groups(self):
+        self.vectors[0] = 0
+        self.groups[0] = 'synthetic-zero-only-group'
+        bank = self.bank()
+        self.assertEqual(bank.metadata_['zero_reference_rows'], 1)
+        self.assertNotIn(r.retrieval_key(self.groups[0]), bank.group_keys_)
+        with self.assertRaisesRegex(ValueError, 'Inner query group leakage'):
+            bank.predict(self.queries()[:1], ['4'], scope='inner', query_groups=[self.groups[0]])
+
+    def test_zero_query_keeps_general_and_has_no_fake_confidence(self):
+        result = self.bank().predict(self.np.zeros((1, 2)), ['4'], scope='runtime')[0]
+        self.assertEqual((result['predicted'], result['reason'], result['neighbors']), ('4', 'zero_query', []))
+        self.assertIsNone(result['confidence'])
+        self.assertIsNone(result['probability'])
+
+    def test_inner_and_training_roles_require_valid_group_membership(self):
+        bank = self.bank()
+        actual = bank.predict(self.queries()[:1], ['4'], scope='inner', query_groups=['unseen-synthetic-group'])
+        self.assertEqual(actual[0]['predicted'], '1')
+        for kwargs in (dict(scope='inner'), dict(scope='training_group_excluded'),
+                       dict(scope='runtime', query_groups=['unseen']),
+                       dict(scope='training_group_excluded', query_groups=['unseen']), dict(scope='unknown')):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                bank.predict(self.queries()[:1], ['4'], **kwargs)
+
+    def test_fit_and_failed_fit_cannot_be_retried(self):
+        bank = self.bank()
+        with self.assertRaisesRegex(ValueError, 'already attempted'):
+            bank.fit(self.vectors, self.labels, self.ids, self.groups)
+        broken = r.CategoryRetrievalBank()
+        with self.assertRaises(ValueError):
+            broken.fit(self.vectors, ['1'] * len(self.labels), self.ids, self.groups)
+        with self.assertRaisesRegex(ValueError, 'already attempted'):
+            broken.fit(self.vectors, self.labels, self.ids, self.groups)
+
+    def test_duplicate_ids_missing_classes_and_insufficient_groups_are_rejected(self):
+        cases = [(self.labels, [self.ids[0]] * len(self.ids), self.groups),
+                 (['1'] * len(self.labels), self.ids, self.groups),
+                 (self.labels, self.ids, ['one-group'] * len(self.groups))]
+        for labels, ids, groups in cases:
+            with self.subTest(groups=len(set(groups))), self.assertRaises(ValueError):
+                r.CategoryRetrievalBank().fit(self.vectors, labels, ids, groups)
+
+    def test_zero_references_cannot_silently_remove_a_class(self):
+        self.vectors[10] = 0
+        with self.assertRaisesRegex(ValueError, 'entire training class'):
+            self.bank()
+
+    def test_nonfinite_wrong_dtype_dimensions_and_alignment_are_rejected(self):
+        for vectors in (self.np.asarray([[float('nan'), 0.]]), self.np.asarray([[float('inf'), 0.]]),
+                        self.np.asarray([[1, 0]], dtype=int), self.np.asarray([1., 0.]),
+                        self.np.zeros((1, 769)), self.np.zeros((34000, 1))):
+            with self.subTest(shape=vectors.shape), self.assertRaises(ValueError):
+                r.retrieval_vectors(vectors)
+        bank = self.bank()
+        for vectors, general in ((self.np.ones((1, 3)), ['4']), (self.queries(), ['4']),
+                                 (self.queries()[:1], ['unknown'])):
+            with self.assertRaises(ValueError):
+                bank.predict(vectors, general, scope='runtime')
+
+    def test_large_and_tiny_finite_vectors_normalize_without_overflow(self):
+        values, valid = r.retrieval_vectors(self.np.asarray([[1e308, -1e308], [1e-308, -1e-308], [0., 0.]]))
+        self.np.testing.assert_array_equal(valid, [True, True, False])
+        self.np.testing.assert_allclose(values[0], values[1], rtol=0, atol=1e-15)
+        self.assertTrue(self.np.isfinite(values).all())
+
+    def test_block_caps_unfitted_state_and_duplicate_vote_groups_are_rejected(self):
+        for kwargs in (dict(query_block=65), dict(reference_block=2049), dict(query_block=True), dict(reference_block=0)):
+            with self.assertRaises(ValueError):
+                r.CategoryRetrievalBank(**kwargs)
+        bank = r.CategoryRetrievalBank()
+        with self.assertRaises(ValueError):
+            bank.predict(self.queries(), ['4'] * 4, scope='runtime')
+        with self.assertRaises(ValueError):
+            bank.to_bytes()
+        neighbors = [dict(group_key='a' * 64, row_key='b' * 64, label='1', cosine=1.)] * 5
+        with self.assertRaisesRegex(ValueError, 'duplicate neighbor'):
+            r.retrieval_route('4', neighbors)
+
+    def test_save_load_prediction_parity_without_refit_or_pickle(self):
+        bank = self.bank()
+        raw = bank.to_bytes()
+        expected = bank.predict(self.queries(), ['4'] * 4, scope='runtime')
+        with patch.object(r.CategoryRetrievalBank, 'fit', side_effect=AssertionError('unexpected refit')):
+            restored = r.CategoryRetrievalBank.from_bytes(raw, r.sha(raw), query_block=1, reference_block=1)
+        self.assertEqual(restored.predict(self.queries(), ['4'] * 4, scope='runtime'), expected)
+        self.assertEqual(restored.metadata_, bank.metadata_)
+        self.assertTrue(all(not getattr(restored, name + '_').flags.writeable for name in restored.ARRAY_NAMES))
+
+    def test_wrong_artifact_hash_is_rejected_before_numpy_loading(self):
+        raw = self.bank().to_bytes()
+        with patch('numpy.load', side_effect=AssertionError('loading before integrity check')), \
+                self.assertRaisesRegex(ValueError, 'fingerprint mismatch'):
+            r.CategoryRetrievalBank.from_bytes(raw, 'f' * 64)
+
+    def test_unlisted_arrays_and_pickle_object_arrays_are_rejected(self):
+        raw = self.bank().to_bytes()
+        extra = self.repack(raw, lambda arrays: arrays.update(extra=self.np.asarray([1])))
+        with self.assertRaisesRegex(ValueError, 'Unlisted'):
+            r.CategoryRetrievalBank.from_bytes(extra, r.sha(extra))
+        objects = self.repack(raw, lambda arrays: arrays.update(labels=arrays['labels'].astype(object)))
+        with self.assertRaisesRegex(ValueError, 'Object arrays'):
+            r.CategoryRetrievalBank.from_bytes(objects, r.sha(objects))
+
+    def test_bad_npy_shapes_and_truncated_payload_stop_before_array_allocation(self):
+        import zipfile
+        original = self.bank().to_bytes()
+        for shape in ((33996, 2), (len(self.labels), 2)):
+            header = (repr(dict(descr='<f8', fortran_order=False, shape=shape)) + '\n').encode('ascii')
+            broken = b'\x93NUMPY\x01\x00' + struct.pack('<H', len(header)) + header
+            output = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(original)) as source, zipfile.ZipFile(output, 'w') as dest:
+                for entry in source.infolist():
+                    dest.writestr(entry, broken if entry.filename == 'vectors.npy' else source.read(entry))
+            raw = output.getvalue()
+            with self.subTest(shape=shape), patch('numpy.load', side_effect=AssertionError('allocation before header checks')), \
+                    self.assertRaisesRegex(ValueError, 'shape bounds|payload size mismatch'):
+                r.CategoryRetrievalBank.from_bytes(raw, r.sha(raw))
+
+    def test_rehashed_metadata_normalization_and_order_corruption_are_rejected(self):
+        raw = self.bank().to_bytes()
+        def policy(arrays):
+            metadata = r.decode(arrays['metadata'].tobytes())
+            metadata['classifier_fits'] = 3
+            arrays['metadata'] = self.np.frombuffer(r.encode(metadata), dtype=self.np.uint8)
+        def vectors(arrays):
+            arrays['vectors'][0] *= 2.
+        def ordering(arrays):
+            arrays['group_keys'] = arrays['group_keys'][::-1]
+        for change in (policy, vectors, ordering):
+            with self.subTest(change=change.__name__):
+                altered = self.repack(raw, change)
+                with self.assertRaises(ValueError):
+                    r.CategoryRetrievalBank.from_bytes(altered, r.sha(altered))
+
+    def test_screening_uses_unchanged_gates_and_does_not_claim_acceptance(self):
+        truth = r.CATEGORY * 2
+        base = ['12' if v == '12' else '4' for v in truth]
+        candidate = [v if v in ('1', '3') else p for v, p in zip(truth, base, strict=True)]
+        folds = [dict(fold=f, baseline=r.full_category_diagnostics(truth, base),
+                      retrieval=r.full_category_diagnostics(truth, candidate)) for f in range(3)]
+        gate = r.retrieval_screening_gate(folds)
+        self.assertTrue(gate['passes_proposed_screening_gate'])
+        self.assertEqual(gate['primary_policy'], 'R7-C02-GROUP-KNN5')
+        self.assertFalse(gate['phase_B_authorized'])
+        self.assertFalse(gate['independent_acceptance'])
+        self.assertEqual(gate['nested_verification'], 'not_run')
+        self.assertLess(folds[0]['retrieval']['macro'], .72)
+        degraded = candidate[:]
+        degraded[truth.index('12')] = '1'
+        folds[0]['retrieval'] = r.full_category_diagnostics(truth, degraded)
+        self.assertFalse(r.retrieval_screening_gate(folds)['passes_proposed_screening_gate'])
+
+
+def retrieval_preparation_fixture(root):
+    source_root = Path(r.__file__).resolve().parents[1]
+    for name in r.MEASUREMENT_SOURCES:
+        raw = (source_root / name).read_bytes() if name == 'src/recovery_research.py' else b'# synthetic source\n'
+        r.write_new(root / name, raw)
+    r.write_new(root / r.CONFIG, (source_root / r.CONFIG).read_bytes())
+    pins = {}
+    for key, run, accounting in (
+            ('SCORE_AUDIT_RUN_SHA', r.SCORE_AUDIT_RUN,
+             dict(completed_fits=396, new_completed_fits=9, unused_nested_inner_fits=24, unresolved_attempts=0)),
+            ('URGENCY_REVIEW_RUN_SHA', r.URGENCY_REVIEW_RUN,
+             dict(completed_fits=402, new_completed_classifier_fits=6, new_completed_feature_fits=3,
+                  unused_nested_inner_fits=24, unresolved_attempts=0))):
+        report = r.encode(dict(accounting=accounting))
+        manifest = r.encode(dict(files={'report.json': r.sha(report)}))
+        r.write_new(root / 'runs' / run / 'report.json', report)
+        r.write_new(root / 'runs' / run / 'manifest.json', manifest)
+        pins[key] = r.sha(manifest)
+    return pins
+
+
+class RetrievalPreparationContracts(unittest.TestCase):
+    def test_cli_retrieval_run_requires_authorization_before_any_IO(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('retrieval-prepare', 'retrieval-verify'):
+            args = parser.parse_args(['research', action, '--id', 'endava-r7-retrieval-synthetic'])
+            self.assertEqual(args.action, action)
+        args = parser.parse_args(['research', 'retrieval-run', '--id', 'p097r7k-synthetic',
+                                  '--parent', 'endava-r7-retrieval-runtime-synthetic'])
+        with patch.object(r, 'verify_retrieval_runtime', side_effect=AssertionError('IO before authorization')), \
+                self.assertRaisesRegex(ValueError, 'authorization SHA required'):
+            r.dispatch(args, Path(tempfile.gettempdir()))
+
+    def test_recipe_cannot_allocate_fits_or_use_nested_reserve(self):
+        recipe = r.retrieval_core_recipe()
+        self.assertEqual((recipe['k_distinct_groups'], recipe['promotion_votes']), (5, 3))
+        self.assertEqual(recipe['proposed_classifier_fits'], 3)
+        self.assertEqual(recipe['proposed_feature_fits'], 0)
+        self.assertEqual(recipe['nested_reserve_consumed'], 0)
+        self.assertIsNone(recipe['confidence'])
+
+    def test_metadata_prepare_and_verify_without_numpy_or_real_data(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-retrieval-core-') as temporary:
+            root = Path(temporary).resolve()
+            pins = retrieval_preparation_fixture(root)
+            original = Path.read_bytes
+            def read(path):
+                if path.suffix in ('.csv', '.joblib', '.npy', '.npz', '.safetensors'):
+                    raise AssertionError('real data/model/cache read during core preparation')
+                return original(path)
+            with patch.multiple(r, **pins), patch.object(Path, 'read_bytes', read), \
+                    patch.dict('sys.modules', {'numpy': None, 'joblib': None, 'sklearn': None}), \
+                    patch.object(r.CategoryRetrievalBank, 'fit', side_effect=AssertionError('unexpected fit')):
+                result = r.retrieval_prepare(root, 'endava-r7-retrieval-synthetic')
+                verified = r.verify_retrieval_core(root, 'endava-r7-retrieval-synthetic')
+            self.assertEqual(result['policy']['completed_fits'], 402)
+            self.assertEqual(verified['allocated_fits'], 0)
+            self.assertFalse(verified['training_ready'])
+            self.assertEqual(verified['actual_reference_banks_created'], 0)
+
+    def test_preparation_cannot_overwrite_completed_core_or_default_parent(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-retrieval-repeat-') as temporary:
+            root = Path(temporary).resolve()
+            with patch.object(r, 'read', side_effect=AssertionError('IO before explicit ID')), self.assertRaises(ValueError):
+                r.retrieval_prepare(root, 'endava-r7-evidence-v1')
+            pins = retrieval_preparation_fixture(root)
+            with patch.multiple(r, **pins):
+                r.retrieval_prepare(root, 'endava-r7-retrieval-synthetic')
+                with self.assertRaisesRegex(ValueError, 'no overwrite/retry'):
+                    r.retrieval_prepare(root, 'endava-r7-retrieval-synthetic')
+
+    def test_parent_corruption_and_source_snapshot_corruption_are_rejected(self):
+        for target in ('parent', 'source'):
+            with self.subTest(target=target), tempfile.TemporaryDirectory(prefix='polaris-retrieval-seal-') as temporary:
+                root = Path(temporary).resolve()
+                pins = retrieval_preparation_fixture(root)
+                with patch.multiple(r, **pins):
+                    r.retrieval_prepare(root, 'endava-r7-retrieval-synthetic')
+                    if target == 'parent':
+                        path = root / 'runs' / r.SCORE_AUDIT_RUN / 'report.json'
+                    else:
+                        _, report = r.verify_stage(root, 'endava-r7-retrieval-synthetic', 'retrieval-core')
+                        path = root / report['source_snapshots']['src/recovery_research.py']['path']
+                    path.write_bytes(b'corrupt synthetic source/metadata')
+                    with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'):
+                        r.verify_retrieval_core(root, 'endava-r7-retrieval-synthetic')
+
+    def test_resealed_claim_of_training_readiness_or_allocation_is_rejected(self):
+        for field, value in (('training_ready', True), ('allocated_fits', 3), ('actual_reference_banks_created', 3)):
+            with self.subTest(field=field), tempfile.TemporaryDirectory(prefix='polaris-retrieval-false-ready-') as temporary:
+                root = Path(temporary).resolve()
+                pins = retrieval_preparation_fixture(root)
+                execution = 'endava-r7-retrieval-synthetic'
+                with patch.multiple(r, **pins):
+                    r.retrieval_prepare(root, execution)
+                    folder, receipt_path = r.stage_paths(root, execution, 'retrieval-core')
+                    report = r.decode((folder / 'report.json').read_bytes())
+                    report[field] = value
+                    raw = r.encode(report)
+                    (folder / 'report.json').write_bytes(raw)
+                    manifest = r.decode((folder / 'manifest.json').read_bytes())
+                    manifest['files']['report.json'] = r.sha(raw)
+                    raw = r.encode(manifest)
+                    (folder / 'manifest.json').write_bytes(raw)
+                    receipt = r.decode(receipt_path.read_bytes())
+                    receipt['manifest_sha256'] = r.sha(raw)
+                    receipt_path.write_bytes(r.encode(receipt))
+                    with self.assertRaisesRegex(ValueError, 'budget mismatch|cannot claim real fit'):
+                        r.verify_retrieval_core(root, execution)
+
+
+def retrieval_inputs_fixture(root):
+    import numpy as np
+    pins = retrieval_preparation_fixture(root)
+    runtime = {}
+    for name in r.FEATURE_RUNTIME:
+        r.write_new(root / name, b'# synthetic frozen runtime source\n')
+        runtime[name] = r.sha((root / name).read_bytes())
+    rows, assignments = [], []
+    for fold in range(3):
+        for index, category in enumerate(r.CATEGORY):
+            value = f'synthetic-f{fold}-c{category}'
+            rows.append(dict(zip(r.HEADERS, [value, 'Synthetic subject', 'Synthetic body', '0', category,
+                'sub1', 'sub2', 'service', str(index % 3), '0'], strict=True)))
+            assignments.append(dict(id=value, fold=str(fold), group='synthetic-group-' + value))
+    frozen = {}
+    for name, values, header in ((r.TRAIN, rows, r.HEADERS), (r.FOLDS, assignments, ['id', 'fold', 'group'])):
+        output = io.StringIO(newline='')
+        writer = csv.DictWriter(output, fieldnames=header, lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(values)
+        raw = output.getvalue().encode()
+        r.write_new(root / name, raw)
+        frozen[name] = r.sha(raw)
+    truth = {row['id']: row['category'] for row in rows}
+    native = {row['id']: int(row['fold']) for row in assignments}
+    groups = {row['id']: row['group'] for row in assignments}
+    files = {key: {} for key in ('C02', 'D01', 'E0', 'A02')}
+    arguments = []
+    for fold in range(3):
+        tr = [row['id'] for row in rows if native[row['id']] == (fold + 1) % 3]
+        iv = [row['id'] for row in rows if native[row['id']] == (fold + 2) % 3]
+        scope = dict(train_ids=tr, inner_ids=iv)
+        feature_raw = ('synthetic feature object ' + str(fold)).encode()
+        model_raw = ('synthetic A02 model, never deserialize ' + str(fold)).encode()
+        feature = dict(fold=fold, feature_fit_scope='inner_train_only', fit_ids_sha256=r.ids_sha(tr),
+            inner_ids_sha256=r.ids_sha(iv), features_sha256=r.sha(feature_raw), feature_count=1000,
+            train_matrix_sha256='a' * 64, inner_matrix_sha256='b' * 64)
+        job = dict(id=f'A-f{fold}-A02', role='A02', fold=fold, fit_rows=len(tr), prediction_rows_for_fusion=len(iv),
+            feature_sha256=r.sha(feature_raw), feature_columns=1000,
+            train_matrix_sha256='a' * 64, inner_matrix_sha256='b' * 64)
+        request = dict(mode='phase_a_fit', fold=fold, job=job, runtime_sources=runtime)
+        scores = [[float(c == truth[i]) for c in r.CATEGORY] for i in iv]
+        score = dict(job=job['id'], fold=fold, ids=iv, native_truth=[truth[i] for i in iv],
+            native_folds=[native[i] for i in iv], scope='overlapping_inner_holdout_not_independent_acceptance',
+            scores=scores, classes=r.CATEGORY, classifier_original_classes=sorted(r.CATEGORY))
+        score_raw = r.encode(score)
+        result = dict(job=job, status='completed', model_sha256=r.sha(model_raw), inner_scores_sha256=r.sha(score_raw),
+            training_metrics=r.full_category_diagnostics([truth[i] for i in tr], [truth[i] for i in tr]),
+            inner_metrics=r.full_category_diagnostics([truth[i] for i in iv], [truth[i] for i in iv]))
+        files['D01'][f'fold{fold}/scope.json'] = r.encode(scope)
+        files['C02'].update({f'fold{fold}/features.json': r.encode(feature), f'fold{fold}/features.joblib': feature_raw})
+        prefix = f'jobs/A-f{fold}-A02/'
+        files['A02'].update({prefix + 'request.json': r.encode(request), prefix + 'scratch/inner-scores.json': score_raw,
+            prefix + 'scratch/result.json': r.encode(result), prefix + 'scratch/model.joblib': model_raw})
+        arguments.append([fold, scope, feature, request, score, result, truth, native, groups, r.sha(model_raw), r.sha(score_raw)])
+    buffer = io.BytesIO()
+    np.save(buffer, np.zeros((len(rows), 768), dtype=np.float32), allow_pickle=False)
+    files['E0'] = {'ids.json': r.encode(list(truth)), 'S02-J02.npy': buffer.getvalue()}
+    config = r.decode((root / r.CONFIG).read_bytes())
+    for key, run in r.RETRIEVAL_HISTORICAL_RUNS.items():
+        for name, raw in files[key].items():
+            r.write_new(root / run / name, raw)
+        manifest = r.encode(dict(files={name: r.sha(raw) for name, raw in files[key].items()}))
+        r.write_new(root / run / 'manifest.json', manifest)
+        next(v for v in config['sources'] if v['run'] == run)['manifest_sha256'] = r.sha(manifest)
+    a_base = root / 'runs' / r.SCORE_AUDIT_RUN
+    for name, raw in files['A02'].items():
+        r.write_new(a_base / name, raw)
+    existing_report = (a_base / 'report.json').read_bytes()
+    a_manifest = r.encode(dict(files={'report.json': r.sha(existing_report),
+                                     **{name: r.sha(raw) for name, raw in files['A02'].items()}}))
+    (a_base / 'manifest.json').write_bytes(a_manifest)
+    pins['SCORE_AUDIT_RUN_SHA'] = r.sha(a_manifest)
+    for value in config['frozen_inputs'].values():
+        value['sha256'] = frozen[value['path']]
+    raw = r.encode(config)
+    (root / r.CONFIG).write_bytes(raw)
+    pins.update(CONFIG_SHA=r.sha(raw), FROZEN=frozen)
+    with patch.multiple(r, **pins):
+        core = r.retrieval_prepare(root, r.RETRIEVAL_CORE_PARENT)
+    pins['RETRIEVAL_CORE_PARENT_SHA'] = core['manifest_sha256']
+    return pins, arguments
+
+
+class RetrievalInputBindingContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-retrieval-inputs-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins, arguments = retrieval_inputs_fixture(root)
+        return root, pins, arguments
+
+    def prepare(self, root):
+        with patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)), patch('sys.stdout', io.StringIO()):
+            return r.retrieval_inputs_prepare(root, 'endava-r7-retrieval-inputs-synthetic', r.RETRIEVAL_CORE_PARENT)
+
+    def test_real_input_preflight_uses_synthetic_bytes_without_fit_or_numpy_loading(self):
+        root, pins, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.dict('sys.modules', {'numpy': None, 'joblib': None, 'sklearn': None}), \
+                patch.object(r.CategoryRetrievalBank, 'fit', side_effect=AssertionError('unexpected fit')), \
+                patch.object(r.CategoryRetrievalBank, 'from_bytes', side_effect=AssertionError('unexpected model load')):
+            result = self.prepare(root)
+            verified = r.verify_retrieval_inputs(root, 'endava-r7-retrieval-inputs-synthetic')
+            _, report = r.verify_stage(root, 'endava-r7-retrieval-inputs-synthetic', 'retrieval-inputs')
+        self.assertEqual(result['policy']['completed_fits'], 402)
+        self.assertEqual(verified['allocated_fits'], 0)
+        self.assertFalse(verified['training_ready'])
+        self.assertFalse(report['runtime_deserialization_verified'])
+        self.assertFalse(report['cache']['numerical_vectors_revalidated'])
+        self.assertFalse(report['new_model_performance_evidence'])
+        self.assertEqual(report['cache']['shape'], [30, 768])
+        self.assertTrue(all(v['group_overlap'] == 0 and not v['fresh_model_prediction_replay'] for v in report['folds']))
+
+    def test_scope_overlap_and_outer_fold_rows_are_rejected(self):
+        _, _, arguments = self.fixture()
+        for change in ('group', 'outer'):
+            values = copy.deepcopy(arguments[0])
+            fold, scope, _, _, _, _, truth, native, groups, _, _ = values
+            if change == 'group':
+                groups[scope['inner_ids'][0]] = groups[scope['train_ids'][0]]
+            else:
+                scope['train_ids'][0] = next(i for i in truth if native[i] == fold)
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'group leakage|outer evaluation'):
+                r.retrieval_bound_fold(*values)
+
+    def test_saved_control_id_truth_and_native_fold_drift_are_rejected(self):
+        _, _, arguments = self.fixture()
+        for field in ('ids', 'native_truth', 'native_folds'):
+            values = copy.deepcopy(arguments[0])
+            score = values[4]
+            if field == 'native_folds':
+                score[field][0] = values[0]
+            else:
+                score[field] = score[field][::-1]
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'score ID/truth/native-fold drift'):
+                r.retrieval_bound_fold(*values)
+
+    def test_original_classifier_order_controls_probability_ties(self):
+        _, _, arguments = self.fixture()
+        values = copy.deepcopy(arguments[0])
+        score, result, truth = values[4], values[5], values[6]
+        scores = score['scores']
+        scores[0] = [float(c in ('3', '12')) * .5 for c in r.CATEGORY]
+        expected = [truth[i] for i in score['ids']]
+        expected[0] = '12'
+        result['inner_metrics'] = r.full_category_diagnostics(score['native_truth'], expected)
+        binding = r.retrieval_bound_fold(*values)
+        self.assertEqual(binding['saved_inner_labels_sha256'], r.ids_sha(expected))
+
+    def test_feature_matrix_model_and_runtime_source_mismatches_stop_binding(self):
+        _, _, arguments = self.fixture()
+        for target in ('matrix', 'model', 'sources'):
+            values = copy.deepcopy(arguments[0])
+            if target == 'matrix':
+                values[2]['inner_matrix_sha256'] = 'f' * 64
+            elif target == 'model':
+                values[5]['model_sha256'] = 'f' * 64
+            else:
+                values[3]['runtime_sources']['data/validation.csv'] = 'f' * 64
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                r.retrieval_bound_fold(*values)
+
+    def test_binary_cache_corruption_stops_before_any_reference_bank_fit(self):
+        root, pins, _ = self.fixture()
+        cache = root / r.RETRIEVAL_HISTORICAL_RUNS['E0'] / 'S02-J02.npy'
+        with cache.open('ab') as stream:
+            stream.write(b'corrupt')
+        with patch.multiple(r, **pins), patch.object(r.CategoryRetrievalBank, 'fit', side_effect=AssertionError('unexpected fit')), \
+                self.assertRaisesRegex(ValueError, 'binary fingerprint mismatch'):
+            self.prepare(root)
+        folder, _ = r.stage_paths(root, 'endava-r7-retrieval-inputs-synthetic', 'retrieval-inputs')
+        self.assertTrue((folder.parent / 'retrieval-inputs-attempt.json').is_file())
+        self.assertTrue((folder.parent / 'retrieval-inputs-failure.json').is_file())
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'no overwrite/retry'):
+            self.prepare(root)
+
+    def test_wrong_cache_row_order_is_rejected_even_if_decoder_was_faulty(self):
+        root, pins, _ = self.fixture()
+        original = r.read
+        def faulty(base, name, pin=None):
+            raw = original(base, name, pin)
+            return r.encode(r.decode(raw)[::-1]) if name.endswith('/ids.json') else raw
+        with patch.multiple(r, **pins), patch.object(r, 'read', faulty), \
+                self.assertRaisesRegex(ValueError, 'cache row order'):
+            self.prepare(root)
+
+    def test_verify_does_not_reopen_train_cache_models_scopes_or_saved_scores(self):
+        root, pins, _ = self.fixture()
+        original = Path.read_bytes
+        def guarded(path):
+            if path.suffix in ('.csv', '.npy', '.joblib') or path.name in ('scope.json', 'inner-scores.json', 'features.json'):
+                raise AssertionError('original data replay during seal verification')
+            return original(path)
+        with patch.multiple(r, **pins):
+            self.prepare(root)
+            with patch.object(Path, 'read_bytes', guarded), \
+                    patch.object(r, 'retrieval_binary_pin', side_effect=AssertionError('binary rehash during verify')), \
+                    patch.object(r, 'frozen_rows', side_effect=AssertionError('original train reread')):
+                verified = r.verify_retrieval_inputs(root, 'endava-r7-retrieval-inputs-synthetic')
+        self.assertEqual(verified['original_train_reads_this_invocation'], 0)
+        self.assertFalse(verified['live_model_cache_or_score_files_rechecked'])
+
+    def test_input_preflight_cannot_overwrite_or_claim_training_readiness(self):
+        root, pins, _ = self.fixture()
+        execution = 'endava-r7-retrieval-inputs-synthetic'
+        with patch.multiple(r, **pins):
+            self.prepare(root)
+            with self.assertRaisesRegex(ValueError, 'no overwrite/retry'):
+                self.prepare(root)
+            folder, receipt_path = r.stage_paths(root, execution, 'retrieval-inputs')
+            report = r.decode((folder / 'report.json').read_bytes())
+            report['training_ready'] = True
+            raw = r.encode(report)
+            (folder / 'report.json').write_bytes(raw)
+            manifest = r.decode((folder / 'manifest.json').read_bytes())
+            manifest['files']['report.json'] = r.sha(raw)
+            raw = r.encode(manifest)
+            (folder / 'manifest.json').write_bytes(raw)
+            receipt = r.decode(receipt_path.read_bytes())
+            receipt['manifest_sha256'] = r.sha(raw)
+            receipt_path.write_bytes(r.encode(receipt))
+            with self.assertRaisesRegex(ValueError, 'cannot claim model compatibility'):
+                r.verify_retrieval_inputs(root, execution)
+
+
+def retrieval_runtime_fixture(root):
+    pins, _ = retrieval_inputs_fixture(root)
+    input_id = 'endava-r7-retrieval-inputs-synthetic'
+    runtime_id = 'endava-r7-retrieval-runtime-synthetic'
+    with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)), \
+            patch('sys.stdout', io.StringIO()):
+        result = r.retrieval_inputs_prepare(root, input_id, r.RETRIEVAL_CORE_PARENT)
+    pins.update(RETRIEVAL_INPUT_PARENT=input_id, RETRIEVAL_INPUT_PARENT_SHA=result['manifest_sha256'])
+    with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)):
+        result = r.retrieval_runtime_prepare(root, runtime_id, input_id)
+    return pins, runtime_id, result['manifest_sha256']
+
+
+def retrieval_synthetic_worker(root, command, **kwargs):
+    import numpy as np
+    request_name, request_sha, _ = command[-3:]
+    request = r.decode(r.read(root, request_name, request_sha))
+    fold = request['job']['fold']
+    runtime, inputs, _ = r.retrieval_authority(root, request['runtime'], request['run'], request['authorization_sha256'])
+    scope_path = inputs['historical_inputs']['D01']['run'] + f'/fold{fold}/scope.json'
+    scope = r.decode(r.read(root, scope_path, inputs['input_sha256'][scope_path]))
+    rows, assignments, _ = r.frozen_rows(root)
+    truth = {v['id']: v['category'] for v in rows}
+    groups = {v['id']: v['group'] for v in assignments}
+    native = {v['id']: int(v['fold']) for v in assignments}
+    ids = dict(training=scope['train_ids'], inner=scope['inner_ids'])
+    basis = np.eye(10, 768, dtype=np.float32)
+    vectors = {role: basis[[r.CATEGORY.index(truth[i]) for i in selected]] for role, selected in ids.items()}
+    general = {role: [truth[i] for i in selected] for role, selected in ids.items()}
+    metrics = {role: r.full_category_diagnostics(general[role], general[role]) for role in ids}
+    weights = r.a02_weight_map(general['training'])
+    losses = {role: r.cross_entropy_diagnostics(general[role],
+        [[float(c == truth[i]) for c in r.CATEGORY] for i in selected], r.CATEGORY,
+        [weights[truth[i]] for i in selected], task_id='A02', comparison_key='c' * 64, split_scope=role)
+        for role, selected in ids.items()}
+    bound = inputs['folds'][fold]
+    control = dict(metrics=metrics, losses=r.task_loss_gap(losses['training'], losses['inner']),
+        model_sha256=bound['model_sha256'], features_sha256=bound['features_sha256'],
+        saved_inner_prediction_parity=True, new_LR_fits=0, feature_fit_calls=0,
+        historical_pre_save_evidence_created=False)
+    scratch = root / 'runs' / request['run'] / 'jobs' / request['job']['id'] / 'scratch'
+    scratch.mkdir()
+    r.durable_record(scratch / 'control-reload.json', control)
+    identity = dict(run=request['run'], job=request['job']['id'], fold=fold,
+        request_sha256=request_sha, authorization_sha256=request['authorization_sha256'],
+        fit_kind='nonparametric_reference_bank')
+    payload = r.retrieval_fit_payload(scratch, identity, vectors, ids, truth, groups, native,
+                                      general, control, dict(fit_attempts=0))
+    return dict(payload=payload, monitor=dict(real_training_executed=False,
+        cleanup_verified_for_observed_processes=True, sampled_tree_peak_rss_bytes=4096))
+
+
+class RetrievalRuntimeContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-retrieval-runtime-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins, runtime_id, runtime_sha = retrieval_runtime_fixture(root)
+        return root, pins, runtime_id, runtime_sha
+
+    def authorize(self, root, runtime_id):
+        return r.retrieval_authorize(root, runtime_id, 'p097r7k-synthetic', 'TRAIN_RETRIEVAL_CATEGORY_3_FITS_ONLY')
+
+    def test_runtime_prepare_and_verify_load_no_models_and_allocate_no_fits(self):
+        root, pins, runtime_id, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.dict('sys.modules', {'numpy': None, 'joblib': None, 'sklearn': None}), \
+                patch.object(r, 'frozen_rows', side_effect=AssertionError('original data during runtime verify')):
+            report, _ = r.verify_retrieval_runtime(root, runtime_id)
+        self.assertEqual(report['allocated_fits'], 0)
+        self.assertFalse(report['training_ready'])
+        self.assertFalse(report['real_models_loaded'])
+        self.assertTrue(report['training_runner_implemented'])
+        self.assertEqual(report['recipe']['classifier_fits'], 3)
+        self.assertEqual(report['recipe']['feature_fits'], 0)
+        self.assertEqual(report['policy']['unused_nested_inner_fits'], 24)
+
+    def test_exact_console_authorization_is_required_before_metadata_IO(self):
+        with patch.object(r, 'verify_retrieval_runtime', side_effect=AssertionError('IO before confirmation')), \
+                self.assertRaisesRegex(ValueError, 'Explicit console confirmation required'):
+            r.retrieval_authorize(Path(tempfile.gettempdir()), 'unused', 'p097r7k-synthetic', None)
+
+    def test_grant_rejects_extra_fits_nested_access_and_changed_closed_actions(self):
+        root, pins, runtime_id, runtime_sha = self.fixture()
+        with patch.multiple(r, **pins):
+            auth = self.authorize(root, runtime_id)
+            folder, _ = r.stage_paths(root, runtime_id, 'retrieval-runtime')
+            grant = r.decode(r.read(folder.parent, 'retrieval-authorization.json', auth['authorization_sha256']))
+            runtime, _ = r.verify_retrieval_runtime(root, runtime_id)
+            for change in ('extra_bank', 'features', 'nested', 'closed_actions', 'float_counter', 'different_run'):
+                bad = copy.deepcopy(grant)
+                if change == 'extra_bank': bad['budget']['classifier_fits'] = 4
+                elif change == 'features': bad['budget']['feature_fits'] = 1
+                elif change == 'nested': bad['budget']['nested_inner_fits'] = 1
+                elif change == 'closed_actions': bad['closed_actions'].remove('validation')
+                elif change == 'float_counter': bad['starting_completed_fits'] = 402.
+                else: bad['run'] = 'p097r7k-other'
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    r.retrieval_grant_contract(bad, runtime, 'p097r7k-synthetic', runtime_sha)
+
+    def test_grant_source_fingerprints_and_runtime_identity_are_bound(self):
+        root, pins, runtime_id, runtime_sha = self.fixture()
+        with patch.multiple(r, **pins):
+            auth = self.authorize(root, runtime_id)
+            runtime, _ = r.verify_retrieval_runtime(root, runtime_id)
+            folder, _ = r.stage_paths(root, runtime_id, 'retrieval-runtime')
+            grant = r.decode(r.read(folder.parent, 'retrieval-authorization.json', auth['authorization_sha256']))
+            for change in ('manifest', 'source'):
+                bad = copy.deepcopy(grant)
+                if change == 'manifest': bad['runtime_manifest_sha256'] = 'f' * 64
+                else: bad['execution_source_sha256']['src/recovery_research.py'] = 'f' * 64
+                with self.subTest(change=change), self.assertRaises(ValueError):
+                    r.retrieval_grant_contract(bad, runtime, 'p097r7k-synthetic', runtime_sha)
+
+    def test_live_source_drift_blocks_authority_but_preserves_sealed_runtime_verification(self):
+        root, pins, runtime_id, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)):
+            auth = self.authorize(root, runtime_id)
+            source = root / 'src/recovery_research.py'
+            source.write_bytes(source.read_bytes() + b'\n# synthetic later source revision\n')
+            r.verify_retrieval_runtime(root, runtime_id)
+            with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'):
+                r.retrieval_authority(root, runtime_id, 'p097r7k-synthetic', auth['authorization_sha256'])
+
+    def test_shared_input_claim_cannot_be_bypassed_by_a_new_runtime_id(self):
+        root, pins, runtime_id, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)):
+            second = 'endava-r7-retrieval-runtime-second'
+            r.retrieval_runtime_prepare(root, second, r.RETRIEVAL_INPUT_PARENT)
+            r.durable_record(r.retrieval_claim_path(root), dict(synthetic_existing_claim=True))
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                r.retrieval_authorize(root, second, 'p097r7k-second', 'TRAIN_RETRIEVAL_CATEGORY_3_FITS_ONLY')
+            with self.assertRaisesRegex(ValueError, 'already claimed'):
+                r.retrieval_runtime_prepare(root, 'endava-r7-retrieval-runtime-third', r.RETRIEVAL_INPUT_PARENT)
+
+    def test_bank_fit_receipt_precedes_serialization_failure_and_never_resets_counter(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-bank-receipt-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        identity = dict(run='p097r7k-synthetic', job='K-f0', fold=0, fit_kind='nonparametric_reference_bank')
+        scratch = root / 'runs/p097r7k-synthetic/jobs/K-f0/scratch'
+        r.retrieval_bank_fit(lambda: None, lambda n, v: r.durable_record(scratch / n, v), identity)
+        ledger = r.retrieval_accounting(root, identity['run'])
+        self.assertEqual(ledger['completed_fits'], 403)
+        self.assertEqual(ledger['new_completed_fits'], 1)
+        self.assertEqual(ledger['optimizer_steps'], 0)
+        self.assertFalse(ledger['automatic_retry'])
+
+    def test_group_leakage_stops_before_bank_fit_or_receipt(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-bank-leakage-') as temporary:
+            scratch = Path(temporary).resolve()
+            with patch.object(r.CategoryRetrievalBank, 'fit', side_effect=AssertionError('fit after leakage')), \
+                    self.assertRaisesRegex(ValueError, 'group/outer leakage'):
+                r.retrieval_fit_payload(scratch, dict(fold=0),
+                    dict(training=[[1.]], inner=[[1.]]), dict(training=['train'], inner=['inner']),
+                    dict(train='1', inner='1'), dict(train='same-group', inner='same-group'),
+                    dict(train=1, inner=2), dict(training=['4'], inner=['4']), {}, dict(fit_attempts=0))
+            self.assertFalse((scratch / 'fit-started.json').exists())
+
+    def test_bank_fit_warning_still_counts_returned_fit_without_retry(self):
+        import warnings
+        with tempfile.TemporaryDirectory(prefix='polaris-bank-warning-') as temporary:
+            root = Path(temporary).resolve()
+            identity = dict(run='p097r7k-synthetic', job='K-f0', fold=0, fit_kind='nonparametric_reference_bank')
+            scratch = root / 'runs/p097r7k-synthetic/jobs/K-f0/scratch'
+            returned = r.retrieval_bank_fit(lambda: warnings.warn('synthetic warning', RuntimeWarning),
+                lambda n, v: r.durable_record(scratch / n, v), identity)
+            ledger = r.retrieval_accounting(root, identity['run'])
+        self.assertEqual(len(returned['warnings']), 1)
+        self.assertEqual((ledger['completed_fits'], ledger['unresolved_attempts']), (403, 0))
+
+    def test_partial_bank_exception_is_unresolved_without_fake_optimizer_work(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-bank-partial-') as temporary:
+            root = Path(temporary).resolve()
+            identity = dict(run='p097r7k-synthetic', job='K-f0', fold=0, fit_kind='nonparametric_reference_bank')
+            scratch = root / 'runs/p097r7k-synthetic/jobs/K-f0/scratch'
+            def fail(): raise ValueError('synthetic interrupted bank construction')
+            with self.assertRaises(ValueError):
+                r.retrieval_bank_fit(fail, lambda n, v: r.durable_record(scratch / n, v), identity)
+            ledger = r.retrieval_accounting(root, identity['run'])
+            evidence = r.decode(r.read(scratch, 'fit-exception.json'))
+        self.assertEqual((ledger['completed_fits'], ledger['unresolved_attempts']), (402, 1))
+        self.assertTrue(evidence['partial_bank_construction_possible'])
+        self.assertEqual(evidence['optimizer_steps'], 0)
+        self.assertNotIn('partial_optimizer_work_possible', evidence)
+
+    def test_complete_three_bank_coordinator_and_seal_verification_with_synthetic_workers(self):
+        root, pins, runtime_id, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)), \
+                patch('src.process_monitor.run_worker', side_effect=lambda command, **kw: retrieval_synthetic_worker(root, command, **kw)), \
+                patch('sys.stdout', io.StringIO()):
+            auth = self.authorize(root, runtime_id)
+            result = r.retrieval_run(root, runtime_id, 'p097r7k-synthetic', auth['authorization_sha256'])
+            with patch.object(r, 'frozen_rows', side_effect=AssertionError('original train during result verification')), \
+                    patch.object(r.CategoryRetrievalBank, 'from_bytes', side_effect=AssertionError('model load during verify')):
+                verified = r.verify_retrieval_run(root, runtime_id, 'p097r7k-synthetic')
+            report = r.decode(r.read(root, 'runs/p097r7k-synthetic/report.json'))
+        self.assertEqual(result['accounting']['completed_fits'], 405)
+        self.assertEqual(verified['new_fits_this_invocation'], 0)
+        self.assertEqual(verified['verified_files'], 44)
+        self.assertFalse(report['independent_acceptance'])
+        self.assertFalse(report['proposed_gate']['passes_proposed_screening_gate'])
+        self.assertEqual(report['policy']['endava_acceptance'], 'acceptance_not_met')
+        self.assertEqual(report['policy']['model_objects_loaded'], 6)
+        self.assertTrue(all(v['fused_CE'] is None and v['new_LR_fits'] == 0 for v in report['folds']))
+
+    def test_post_fit_failure_preserves_returned_fit_claim_and_stops_without_retry(self):
+        root, pins, runtime_id, _ = self.fixture()
+        with patch.multiple(r, **pins), patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)), \
+                patch('src.process_monitor.run_worker', side_effect=lambda command, **kw: retrieval_synthetic_worker(root, command, **kw)) as worker, \
+                patch.object(r.CategoryRetrievalBank, 'to_bytes', side_effect=RuntimeError('synthetic save interruption')), \
+                patch('sys.stdout', io.StringIO()):
+            auth = self.authorize(root, runtime_id)
+            with self.assertRaisesRegex(RuntimeError, 'synthetic save interruption'):
+                r.retrieval_run(root, runtime_id, 'p097r7k-synthetic', auth['authorization_sha256'])
+            failure = r.decode(r.read(root, 'runs/p097r7k-synthetic/failure.json'))
+            self.assertEqual(failure['accounting']['completed_fits'], 403)
+            self.assertEqual(worker.call_count, 1)
+            self.assertTrue(r.retrieval_claim_path(root).exists())
+            with self.assertRaisesRegex(ValueError, 'already claimed'):
+                r.retrieval_run(root, runtime_id, 'p097r7k-synthetic', auth['authorization_sha256'])
+
+    def test_forged_fold_or_request_identity_cannot_reuse_a_bank_return_receipt(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-bank-ledger-') as temporary:
+            root = Path(temporary).resolve()
+            scratch = root / 'runs/p097r7k-synthetic/jobs/K-f0/scratch'
+            identity = dict(run='p097r7k-synthetic', job='K-f0', fold=0, fit_kind='nonparametric_reference_bank', request_sha256='a' * 64)
+            r.retrieval_bank_fit(lambda: None, lambda n, v: r.durable_record(scratch / n, v), identity)
+            returned = r.decode(r.read(scratch, 'fit-returned.json'))
+            returned['identity']['request_sha256'] = 'b' * 64
+            (scratch / 'fit-returned.json').write_bytes(r.encode(returned))
+            with self.assertRaisesRegex(ValueError, 'Invalid bank return receipt'):
+                r.retrieval_accounting(root, identity['run'])
+
+    def test_worker_without_authorization_never_reads_training_data(self):
+        with tempfile.TemporaryDirectory(prefix='polaris-bank-worker-auth-') as temporary:
+            root = Path(temporary).resolve()
+            name = 'runs/p097r7k-synthetic/jobs/K-f0/request.json'
+            raw = r.encode(dict(mode='retrieval_bank_fit', root=str(root), runtime='unused', run='p097r7k-synthetic',
+                                job=dict(id='K-f0', fold=0), authorization_sha256=None))
+            r.write_new(root / name, raw)
+            with patch.object(r, '__file__', str(root / 'src/recovery_research.py')), patch('src.process_monitor.handshake'), \
+                    patch.object(r, 'frozen_rows', side_effect=AssertionError('data before authorization')), \
+                    self.assertRaisesRegex(ValueError, 'authorization SHA required'):
+                r.retrieval_worker(name, r.sha(raw), 'synthetic-token')
+
+
+def category_mix_csv(truth, native, classes=None):
+    classes = classes or sorted(r.CATEGORY)
+    stream = io.StringIO(newline='')
+    writer = csv.writer(stream, lineterminator='\n')
+    writer.writerow(['id', 'fold', 'predicted', 'confidence', 'score_semantics', *('score_' + c for c in classes)])
+    for i, label in truth.items():
+        label = label if label in r.CATEGORY else '4'
+        writer.writerow([i, native[i], label, .7, 'raw_probability',
+                         *(.7 if c == label else .3 / 9 for c in classes)])
+    return stream.getvalue().encode()
+
+
+def category_mix_fixture(root):
+    source_root = Path(r.__file__).resolve().parents[1]
+    for name in r.MEASUREMENT_SOURCES:
+        raw = (source_root / name).read_bytes() if name == 'src/recovery_research.py' else b'# synthetic source, never executed\n'
+        r.write_new(root / name, raw)
+    rows, assignments = [], []
+    for fold in range(3):
+        for category in [*r.CATEGORY, ('0', '2', '10')[fold]]:
+            i = f'synthetic-mix-f{fold}-c{category}'
+            supported = category in r.CATEGORY
+            rows.append(dict(zip(r.HEADERS, [i, 'Synthetic subject', 'Synthetic body', '0' if supported else '1',
+                category, 'sub1', 'sub2', 'service', '0' if supported else '3', '0'], strict=True)))
+            assignments.append(dict(id=i, fold=str(fold), group='synthetic-group-' + i))
+    truth = {v['id']: v['category'] for v in rows}
+    native = {v['id']: int(v['fold']) for v in assignments}
+    frozen = {}
+    for name, values, headers in ((r.TRAIN, rows, r.HEADERS), (r.FOLDS, assignments, ['id', 'fold', 'group'])):
+        stream = io.StringIO(newline='')
+        writer = csv.DictWriter(stream, fieldnames=headers, lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(values)
+        raw = stream.getvalue().encode()
+        r.write_new(root / name, raw)
+        frozen[name] = r.sha(raw)
+    sources, registry = [], []
+    for cid, run in r.CATEGORY_MIX_RUNS.items():
+        module = {'R6-A02': 'research_r6_asymmetric_run.py', 'R4-EC02': 'research_r4.py', 'R2-EC01': 'research_r2.py'}[cid]
+        source_name = 'src/ml/' + module
+        source_raw = ('# synthetic historical source ' + cid + '\n').encode()
+        r.write_new(root / source_name, source_raw)
+        source = {source_name: r.sha(source_raw)}
+        common = dict(validation_read=False, final_test_read=False, deployable=False)
+        if cid == 'R2-EC01':
+            meta = dict(common, provenance=dict(legacy=dict(train_sha256={'endava-native-v1': frozen[r.TRAIN]}),
+                source_sha256=source), fold_hashes={'endava-native-v1': frozen[r.FOLDS]})
+        else:
+            meta = dict(common, train_sha256=frozen[r.TRAIN], fold_sha256=frozen[r.FOLDS], source_sha256=source)
+        eligible = [i for i in truth if truth[i] in r.CATEGORY]
+        metrics = r.full_category_diagnostics([truth[i] for i in eligible], [truth[i] for i in eligible])
+        spec = r.category_mix_specs()[cid]
+        candidate = dict(id=cid, run=run, spec=spec, fingerprint=r.sha(r.encode(spec)), status='completed',
+                         attempted_fits=3, metrics=metrics)
+        weights, fold_metrics = [], []
+        for fold in range(3):
+            if cid == 'R6-A02':
+                value = dict(fold=fold, support={c: 2 for c in r.CATEGORY}, base={c: 1. for c in r.CATEGORY},
+                             adjusted={c: 2.5 if c in ('1', '3') else .625 for c in r.CATEGORY})
+            else:
+                value = dict(fold=fold, weights={c: 1. for c in r.CATEGORY})
+            weights.append(value)
+            selected = [i for i in eligible if native[i] == fold]
+            fold_metrics.append(dict(fold=fold, **r.full_category_diagnostics([truth[i] for i in selected], [truth[i] for i in selected])))
+        prefix = 'candidates/' + cid + '/'
+        files = {'metadata.json': r.encode(meta), prefix + 'candidate.json': r.encode(candidate),
+            prefix + 'fold_metrics.json': r.encode(fold_metrics), prefix + 'weights.json': r.encode(weights),
+            prefix + 'predictions.csv': category_mix_csv(truth, native)}
+        for name, raw in files.items(): r.write_new(root / run / name, raw)
+        manifest = r.encode(dict(status='completed', deployable=False, files={name: r.sha(raw) for name, raw in files.items()}))
+        r.write_new(root / run / 'manifest.json', manifest)
+        sources.append(dict(id=cid, run=run, manifest_sha256=r.sha(manifest), metadata_members=[]))
+        if cid != 'R6-A02': registry.append(candidate)
+    config = r.decode((source_root / r.CONFIG).read_bytes())
+    registry_raw = r.encode(registry)
+    r.write_new(root / config['registry']['path'], registry_raw)
+    config['registry']['sha256'] = r.sha(registry_raw)
+    config['sources'] = sources
+    config['frozen_train_rows'], config['frozen_groups'] = len(rows), len(rows)
+    for item in config['frozen_inputs'].values(): item['sha256'] = frozen[item['path']]
+    raw = r.encode(config)
+    r.write_new(root / r.CONFIG, raw)
+    parent_report = r.encode(dict(run=r.CATEGORY_MIX_PARENT, validation_read=False, final_test_read=False,
+        accounting=dict(completed_fits=405, new_completed_fits=3, unresolved_attempts=0, unused_nested_inner_fits=24)))
+    parent_manifest = r.encode(dict(run=r.CATEGORY_MIX_PARENT, files={'report.json': r.sha(parent_report)}))
+    r.write_new(root / 'runs' / r.CATEGORY_MIX_PARENT / 'report.json', parent_report)
+    r.write_new(root / 'runs' / r.CATEGORY_MIX_PARENT / 'manifest.json', parent_manifest)
+    return dict(CONFIG_SHA=r.sha(raw), FROZEN=frozen, CATEGORY_MIX_PARENT_SHA=r.sha(parent_manifest)), truth, native
+
+
+class CategoryFixedMixContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-category-mix-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins, truth, native = category_mix_fixture(root)
+        return root, pins, truth, native
+
+    def run_mix(self, root, pins):
+        with patch.multiple(r, **pins), patch('sys.stdout', io.StringIO()):
+            return r.category_mix_run(root, 'endava-r7-category-mix-synthetic')
+
+    def documents(self, truth, native):
+        return {cid: r.category_mix_read_scores(category_mix_csv(truth, native), truth, native) for cid in r.CATEGORY_MIX_IDS}
+
+    def reseal(self, root, mutate):
+        folder, receipt_path = r.stage_paths(root, 'endava-r7-category-mix-synthetic', 'category-mix')
+        report = r.decode((folder / 'report.json').read_bytes())
+        mutate(report)
+        raw = r.encode(report)
+        (folder / 'report.json').write_bytes(raw)
+        manifest = r.decode((folder / 'manifest.json').read_bytes())
+        manifest['files']['report.json'] = r.sha(raw)
+        raw = r.encode(manifest)
+        (folder / 'manifest.json').write_bytes(raw)
+        receipt = r.decode(receipt_path.read_bytes())
+        receipt['manifest_sha256'] = r.sha(raw)
+        receipt_path.write_bytes(r.encode(receipt))
+
+    def test_column_order_is_mapped_by_native_class_and_all_rows_are_kept(self):
+        truth, native = {'a': '1', 'unsupported': '0'}, {'a': 0, 'unsupported': 1}
+        result = r.category_mix_read_scores(category_mix_csv(truth, native, list(reversed(r.CATEGORY))), truth, native)
+        self.assertEqual(list(result['scores']), list(truth))
+        self.assertEqual(result['scores']['a'][0], .7)
+        self.assertEqual(result['predicted']['unsupported'], '4')
+        self.assertEqual(truth['unsupported'], '0')
+
+    def test_reordered_missing_duplicate_and_wrong_fold_rows_are_rejected(self):
+        truth, native = {'a': '1', 'b': '3'}, {'a': 0, 'b': 1}
+        raw = category_mix_csv(truth, native).decode().splitlines()
+        variants = [raw[:1] + raw[:0:-1], raw[:-1], raw + raw[1:2], [raw[0], raw[1].replace('a,0,', 'a,2,'), raw[2]]]
+        for lines in variants:
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                r.category_mix_read_scores(('\n'.join(lines) + '\n').encode(), truth, native)
+
+    def test_margin_nonfinite_nonunit_and_confidence_drift_are_rejected(self):
+        truth, native = {'a': '1'}, {'a': 0}
+        raw = category_mix_csv(truth, native)
+        variants = [raw.replace(b'raw_probability', b'decision_margin'), raw.replace(b',0.7,', b',nan,'),
+                    raw.replace(b',0.7,', b',0.9,'), raw.replace(b'1,0.7,raw_probability', b'1,0.6,raw_probability')]
+        for bad in variants:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                r.category_mix_read_scores(bad, truth, native)
+
+    def test_equal_mean_is_fixed_and_candidate_order_does_not_change_output(self):
+        truth, native = {'a': '1'}, {'a': 0}
+        docs = self.documents(truth, native)
+        docs['R4-EC02']['scores']['a'] = [.1, .6, *([.3 / 8] * 8)]
+        docs['R2-EC01']['scores']['a'] = [.4, .3, *([.3 / 8] * 8)]
+        scores, predicted = r.category_mix_probabilities(docs, ['a'])
+        self.assertAlmostEqual(scores['a'][0], .4)
+        self.assertEqual(predicted['a'], '1')
+        self.assertEqual(r.category_mix_probabilities(dict(reversed(list(docs.items()))), ['a']), (scores, predicted))
+
+    def test_ties_keep_anchor_then_use_canonical_class_order(self):
+        truth, native = {'a': '1'}, {'a': 0}
+        docs = self.documents(truth, native)
+        for value in docs.values(): value['scores']['a'] = [.5, .5] + [0.] * 8
+        docs['R6-A02']['predicted']['a'] = '3'
+        self.assertEqual(r.category_mix_probabilities(docs, ['a'])[1]['a'], '3')
+        docs['R6-A02']['predicted']['a'] = '12'
+        self.assertEqual(r.category_mix_probabilities(docs, ['a'])[1]['a'], '1')
+
+    def test_extra_candidate_or_unaligned_rows_cannot_change_the_recipe(self):
+        truth, native = {'a': '1'}, {'a': 0}
+        for bad in (dict(self.documents(truth, native), other={}),
+                    {cid: dict(scores={}, predicted={}) for cid in r.CATEGORY_MIX_IDS}):
+            with self.assertRaises(ValueError): r.category_mix_probabilities(bad, ['a'])
+
+    def test_confusion_metrics_match_independent_existing_metrics(self):
+        truth = r.CATEGORY * 2
+        predicted = ['4'] * 10 + r.CATEGORY
+        expected = r.full_category_diagnostics(truth, predicted)
+        self.assertEqual(r.category_mix_metrics(expected['confusion_matrix']), expected)
+
+    def test_invalid_or_empty_confusion_matrix_is_rejected(self):
+        for cm in ([[0] * 10 for _ in range(10)], [[0.] * 10 for _ in range(10)], [[-1] * 10 for _ in range(10)]):
+            with self.assertRaises(ValueError): r.category_mix_metrics(cm)
+
+    def test_pooled_evaluation_preserves_unsupported_labels_and_does_not_invent_train_loss(self):
+        _, _, truth, native = self.fixture()
+        before = dict(truth)
+        result, _, _ = r.category_mix_evaluate(truth, native, self.documents(truth, native))
+        self.assertEqual(truth, before)
+        self.assertEqual(result['unsupported_category'], dict(rows=3, counts={'0': 1, '2': 1, '10': 1}))
+        self.assertFalse(result['supports_next_budget_review'])
+        self.assertFalse(result['urgency_training_authorized'])
+        self.assertIsNone(result['train_OOF_gap'])
+        self.assertTrue(all(v['loss']['training_CE'] is None for v in result['pooled'].values()))
+        self.assertTrue(all(v['paired']['changed'] == 0 for v in result['folds']))
+
+    def test_training_ancestry_and_weights_must_match_frozen_outer_train(self):
+        root, pins, truth, native = self.fixture()
+        cid = 'R6-A02'
+        run = root / r.CATEGORY_MIX_RUNS[cid]
+        meta = r.decode((run / 'metadata.json').read_bytes())
+        weights = r.decode((run / f'candidates/{cid}/weights.json').read_bytes())
+        with patch.multiple(r, **pins):
+            ancestry = r.category_mix_training_contract(meta, cid, weights, truth, native)
+            self.assertEqual([v['train_rows'] for v in ancestry['training_scopes']], [20, 20, 20])
+            bad = copy.deepcopy(meta)
+            bad['fold_sha256'] = 'f' * 64
+            with self.assertRaisesRegex(ValueError, 'ancestry mismatch'):
+                r.category_mix_training_contract(bad, cid, weights, truth, native)
+            weights[0]['support']['1'] = 3
+            with self.assertRaisesRegex(ValueError, 'training-only weight ancestry'):
+                r.category_mix_training_contract(meta, cid, weights, truth, native)
+
+    def test_closed_split_provenance_is_rejected_before_score_loading(self):
+        with self.assertRaisesRegex(ValueError, 'closed split'):
+            r.category_mix_provenance(dict(validation_read=True, final_test_read=False, deployable=False), 'R6-A02')
+
+    def test_run_and_verify_use_no_model_imports_fit_or_original_replay_during_verify(self):
+        root, pins, _, _ = self.fixture()
+        original = Path.read_bytes
+        def guarded(path):
+            if path.name == 'predictions.csv' or path == root / r.TRAIN or path == root / r.FOLDS:
+                raise AssertionError('original data replay during sealed verify')
+            return original(path)
+        with patch.dict('sys.modules', {'numpy': None, 'sklearn': None, 'joblib': None, 'torch': None}):
+            result = self.run_mix(root, pins)
+            with patch.multiple(r, **pins), patch.object(Path, 'read_bytes', guarded), \
+                    patch.object(r, 'frozen_rows', side_effect=AssertionError('original train reread')):
+                verified = r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+        self.assertEqual(result['policy']['completed_fits'], 405)
+        self.assertEqual(result['policy']['new_fits'], 0)
+        self.assertEqual(verified['new_fits_this_invocation'], 0)
+        self.assertEqual(verified['policy']['unused_nested_inner_fits'], 24)
+        self.assertEqual(verified['policy']['endava_acceptance'], 'acceptance_not_met')
+
+    def test_score_hash_failure_preserves_claim_and_prevents_retry_under_another_id(self):
+        root, pins, _, _ = self.fixture()
+        path = root / r.CATEGORY_MIX_RUNS['R6-A02'] / 'candidates/R6-A02/predictions.csv'
+        with path.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'score fingerprint mismatch'): self.run_mix(root, pins)
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'already claimed'):
+            r.category_mix_run(root, 'endava-r7-category-mix-second')
+        failure = root / 'artifacts/praktikum09/endava-r7/endava-r7-category-mix-synthetic/category-mix-failure.json'
+        self.assertEqual(r.decode(failure.read_bytes())['policy']['completed_fits'], 405)
+        self.assertTrue((root / r.CATEGORY_MIX_CLAIM).is_file())
+
+    def test_completed_mix_cannot_be_repeated_with_new_execution_id(self):
+        root, pins, _, _ = self.fixture()
+        self.run_mix(root, pins)
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'already claimed'):
+            r.category_mix_run(root, 'endava-r7-category-mix-second')
+
+    def test_private_output_corruption_is_rejected_without_original_score_read(self):
+        root, pins, _, _ = self.fixture()
+        self.run_mix(root, pins)
+        path = root / 'artifacts/praktikum09/endava-r7/endava-r7-category-mix-synthetic/category-mix-predictions.csv'
+        with path.open('ab') as stream: stream.write(b'corrupt')
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'output bytes changed'):
+            r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+
+    def test_live_source_revision_does_not_invalidate_sealed_result_verification(self):
+        root, pins, _, _ = self.fixture()
+        self.run_mix(root, pins)
+        source = root / 'src/recovery_research.py'
+        source.write_bytes(source.read_bytes() + b'\n# synthetic later revision\n')
+        with patch.multiple(r, **pins):
+            r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+
+    def test_recipe_keeps_budget_and_nested_reserve_separate(self):
+        value = r.category_mix_recipe()
+        self.assertEqual(value['weights'], [1 / 3] * 3)
+        self.assertEqual(value['new_fits'], value['new_feature_fits'])
+        self.assertEqual(value['nested_reserve_consumed'], 0)
+        self.assertFalse(value['threshold_search'])
+        self.assertFalse(value['weight_search'])
+
+    def test_resealed_minimum_or_permission_claim_is_rejected(self):
+        for field in ('minimum', 'permission'):
+            root, pins, _, _ = self.fixture()
+            self.run_mix(root, pins)
+            def mutate(report):
+                if field == 'minimum': report['result']['category_minimum_observed'] = False
+                else: report['urgency_training_authorized'] = True
+            self.reseal(root, mutate)
+            with patch.multiple(r, **pins), self.assertRaises(ValueError):
+                r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+
+    def test_resealed_historical_ancestry_cannot_override_frozen_fold_pin(self):
+        root, pins, _, _ = self.fixture()
+        self.run_mix(root, pins)
+        self.reseal(root, lambda report: report['historical_inputs']['R6-A02']['ancestry'].update(fold_sha256='f' * 64))
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'ancestry drift'):
+            r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+
+    def test_resealed_fold_matrix_must_match_pooled_scope(self):
+        root, pins, _, _ = self.fixture()
+        self.run_mix(root, pins)
+        def mutate(report):
+            metric = report['result']['folds'][0]['mixed']
+            metric['confusion_matrix'][0][0] -= 1
+            metric['confusion_matrix'][0][2] += 1
+            report['result']['folds'][0]['mixed'] = r.category_mix_metrics(metric['confusion_matrix'])
+            report['result']['gate'] = r.category_mix_gate(report['result']['folds'])
+        self.reseal(root, mutate)
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'pooled/fold scope mismatch'):
+            r.verify_category_mix(root, 'endava-r7-category-mix-synthetic')
+
+    def test_cli_exposes_single_evaluation_and_sealed_verify(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('category-mix', 'category-mix-verify'):
+            args = parser.parse_args(['research', action, '--id', 'endava-r7-category-mix-synthetic'])
+            self.assertEqual(args.action, action)
+
+
+def category_context_rows():
+    rows, folds = [], []
+    for fold in range(3):
+        for category in r.CATEGORY:
+            for repeat in range(18):
+                i = f'synthetic-context-f{fold}-c{category}-r{repeat}'
+                oracle = repeat % 4 != 0
+                rows.append(dict(zip(r.HEADERS, [i, 'Synthetic subject', 'Synthetic body', '0' if oracle else '1',
+                    category, 'sub1', 'sub2', 'service', str(repeat % 3) if oracle else '3', '0'], strict=True)))
+                folds.append(dict(id=i, fold=str(fold), group=f'synthetic-context-f{fold}-c{category}-g{repeat // 2}'))
+        for label in ('0', '2', '10'):
+            i = f'synthetic-context-f{fold}-unsupported{label}'
+            rows.append(dict(zip(r.HEADERS, [i, 'Synthetic', 'Body', '0', label,
+                'sub1', 'sub2', 'service', str(fold), '0'], strict=True)))
+            folds.append(dict(id=i, fold=str(fold), group='synthetic-group-' + i))
+    return rows, folds
+
+
+def category_context_fixture(root):
+    source_root = Path(r.__file__).resolve().parents[1]
+    for name in r.URGENCY_EXECUTION_SOURCES:
+        raw = (source_root / name).read_bytes() if name == 'src/recovery_research.py' else b'# synthetic source only\n'
+        r.write_new(root / name, raw)
+    rows, folds = category_context_rows()
+    frozen = {}
+    for name, values, headers in ((r.TRAIN, rows, r.HEADERS), (r.FOLDS, folds, ['id', 'fold', 'group'])):
+        stream = io.StringIO(newline='')
+        writer = csv.DictWriter(stream, fieldnames=headers, lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(values)
+        raw = stream.getvalue().encode()
+        r.write_new(root / name, raw)
+        frozen[name] = r.sha(raw)
+    config = r.decode((source_root / r.CONFIG).read_bytes())
+    for item in config['frozen_inputs'].values(): item['sha256'] = frozen[item['path']]
+    config_raw = r.encode(config)
+    r.write_new(root / r.CONFIG, config_raw)
+    pins = dict(CONFIG_SHA=r.sha(config_raw), FROZEN=frozen)
+    def stage(execution, name, report):
+        folder, _ = r.stage_paths(root, execution, name)
+        raw = r.encode(report)
+        r.write_new(folder / 'report.json', raw)
+        manifest = r.encode(dict(files={'report.json': r.sha(raw)}))
+        r.write_new(folder / 'manifest.json', manifest)
+        return r.sha(manifest)
+    pins['CATEGORY_CONTEXT_PARENT_SHA'] = stage(r.CATEGORY_CONTEXT_PARENT, 'category-mix',
+        dict(policy=r.research_stage_policy('category-context'), result=dict(supports_next_budget_review=False)))
+    readiness = dict(scope_plan=r.urgency_readiness_plan(rows, folds))
+    pins['URGENCY_READY_SHA'] = stage(r.URGENCY_READY_PARENT, 'urgency-readiness', readiness)
+    array = b'synthetic cached vectors, never numerically loaded'
+    ids = r.encode([v['id'] for v in rows])
+    r.write_new(root / r.URGENCY_CACHE_RUN / 'S02-J02.npy', array)
+    r.write_new(root / r.URGENCY_CACHE_RUN / 'ids.json', ids)
+    cache = dict(array_path=r.URGENCY_CACHE_RUN + '/S02-J02.npy', array_sha256=r.sha(array),
+        ids_path=r.URGENCY_CACHE_RUN + '/ids.json', ids_sha256=r.sha(ids), shape=[len(rows), 768], dtype='float32',
+        bytes_verified=True, row_order_matches_frozen_train=True, numeric_values_revalidated=False,
+        model_objects_loaded=0, encoder_forwards=0)
+    package = dict(recipe=r.urgency_measurement_recipe(), jobs=r.urgency_measurement_jobs(readiness),
+        all_type_scopes=r.urgency_all_type_scopes(rows, folds, readiness),
+        evidence=dict(S02=dict(cache_array_sha256=r.sha(array), cache_ids_sha256=r.sha(ids))))
+    pins['URGENCY_MEASURE_SHA'] = stage(r.URGENCY_MEASURE_PARENT, 'urgency-measurement', package)
+    base, files = root / 'runs' / r.URGENCY_REVIEW_RUN, {}
+    def record(name, value):
+        raw = value if isinstance(value, bytes) else r.encode(value)
+        r.write_new(base / name, raw)
+        files[name] = r.sha(raw)
+        return files[name]
+    record('report.json', dict(accounting=dict(completed_fits=402, new_completed_classifier_fits=6,
+                                               new_completed_feature_fits=3, unresolved_attempts=0)))
+    for fold in range(3):
+        training, inner = r.urgency_partition_indices(rows, folds, fold)
+        indices = dict(training=training, inner=inner)
+        matrices, artifacts, scores = {}, {}, {}
+        for role, selected in indices.items():
+            name = f'jobs/U-f{fold}-FEATURE/scratch/{role}-control.npz'
+            artifacts[role + '-control.npz'] = record(name, b'synthetic matrix, never loaded')
+            matrices[role] = dict(rows=len(selected), columns=1000, ordered_ids_sha256=r.ids_sha([rows[i]['id'] for i in selected]),
+                                  control_sha256='a' * 64)
+            truth = [rows[i]['urgency'] for i in selected]
+            scores[role] = dict(ids=[rows[i]['id'] for i in selected], truth=truth,
+                native_folds=[folds[i]['fold'] for i in selected], classes=list(r.URGENCY_LABELS),
+                scores=[[float(c == value) for c in r.URGENCY_LABELS] for value in truth])
+        feature = dict(unit=dict(id=f'U-f{fold}-FEATURE', kind='feature', outer_fold=fold),
+                       status='completed', warnings=[], matrices=matrices, artifacts=artifacts)
+        record(f'jobs/U-f{fold}-FEATURE/scratch/result.json', feature)
+        prefix = f'jobs/U-f{fold}-R7-U00-CONTROL/scratch/'
+        model_sha = record(prefix + 'model.joblib', b'synthetic classifier, never deserialized')
+        record(prefix + 'scores.json', dict(scope='synthetic historical scores', **scores))
+        job = next(v for v in package['jobs'] if v['id'] == f'U-f{fold}-R7-U00-CONTROL')
+        record(prefix + 'result.json', dict(unit=dict(id=job['id'], kind='classifier', outer_fold=fold,
+            classifier_job=job), status='completed', warnings=[], model_sha256=model_sha))
+    raw = r.encode(dict(files=files))
+    r.write_new(base / 'manifest.json', raw)
+    pins['URGENCY_REVIEW_RUN_SHA'] = r.sha(raw)
+    return pins, rows, folds, cache
+
+
+class CategoryContextPreparationContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-category-context-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins, rows, folds, cache = category_context_fixture(root)
+        return root, pins, rows, folds, cache
+
+    def prepare(self, root, pins, cache):
+        with patch.multiple(r, **pins), patch.object(r, 'urgency_cache_check', return_value=cache), \
+                patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True)), patch('sys.stdout', io.StringIO()):
+            return r.category_context_prepare(root, 'endava-r7-category-context-synthetic')
+
+    def reseal(self, root, change):
+        folder, receipt = r.stage_paths(root, 'endava-r7-category-context-synthetic', 'category-context')
+        report = r.decode((folder / 'report.json').read_bytes())
+        change(report)
+        raw = r.encode(report)
+        (folder / 'report.json').write_bytes(raw)
+        manifest = r.decode((folder / 'manifest.json').read_bytes())
+        manifest['files']['report.json'] = r.sha(raw)
+        raw = r.encode(manifest)
+        (folder / 'manifest.json').write_bytes(raw)
+        external = r.decode(receipt.read_bytes())
+        external['manifest_sha256'] = r.sha(raw)
+        receipt.write_bytes(r.encode(external))
+
+    def test_crossfit_excludes_complete_group_outer_fold_and_historical_inner_holdout(self):
+        rows, folds = category_context_rows()
+        before = copy.deepcopy((rows, folds))
+        summaries, private = r.category_context_scopes(rows, folds)
+        self.assertEqual((rows, folds), before)
+        for outer, local in enumerate(private):
+            held = {folds[i]['group'] for i in local['all_inner']}
+            covered = []
+            for item in local['crossfit']:
+                fit = {folds[i]['group'] for i in item['training']}
+                evaluation = {folds[i]['group'] for i in item['evaluation']}
+                self.assertFalse(fit & evaluation or fit & held)
+                self.assertTrue(all(int(folds[i]['fold']) != outer for i in item['training'] + item['evaluation']))
+                self.assertEqual({rows[i]['category'] for i in item['training']}, set(r.CATEGORY))
+                covered.extend(item['evaluation'])
+            self.assertEqual(len(covered), len(set(covered)))
+            self.assertEqual(set(covered), set(local['all_training']))
+            self.assertTrue(summaries[outer]['training_rows_predicted_exactly_once'])
+
+    def test_group_assignment_does_not_depend_on_native_category_or_urgency_labels(self):
+        rows, folds = category_context_rows()
+        first, _ = r.category_context_scopes(rows, folds)
+        other = copy.deepcopy(rows)
+        for row in other:
+            if row['category'] in r.CATEGORY:
+                row['category'] = r.CATEGORY[(r.CATEGORY.index(row['category']) + 1) % 10]
+            if row['ticket_type'] == '0': row['urgency'] = str((int(row['urgency']) + 1) % 3)
+        second, _ = r.category_context_scopes(other, folds)
+        self.assertEqual([v['assignment_sha256'] for v in first], [v['assignment_sha256'] for v in second])
+
+    def test_historical_Oracle_membership_and_unsupported_rows_are_preserved(self):
+        rows, folds = category_context_rows()
+        summaries, private = r.category_context_scopes(rows, folds)
+        readiness = dict(scope_plan=r.urgency_readiness_plan(rows, folds))
+        self.assertEqual([v['all_type_scope'] for v in summaries], r.urgency_all_type_scopes(rows, folds, readiness))
+        for fold, local in enumerate(private):
+            training, inner = r.urgency_partition_indices(rows, folds, fold)
+            self.assertEqual((local['oracle_training'], local['oracle_inner']), (training, inner))
+            self.assertTrue(all(i in local['all_training'] for i in training))
+            self.assertTrue(all(i in local['all_inner'] for i in inner))
+            self.assertEqual(summaries[fold]['oracle']['training'], readiness['scope_plan']['folds'][fold]['training'])
+
+    def test_missing_Category_class_stops_without_resampling_or_relabelling(self):
+        rows, folds = category_context_rows()
+        _, private = r.category_context_scopes(rows, folds)
+        local = private[0]['crossfit'][0]
+        training = [i for i in local['training'] if rows[i]['category'] != '1']
+        with self.assertRaisesRegex(ValueError, 'missing training classes'):
+            r.category_context_category_scope(rows, folds, training, local['evaluation'], 0)
+
+    def test_category_scope_rejects_query_group_and_outer_fold_leakage(self):
+        rows, folds = category_context_rows()
+        _, private = r.category_context_scopes(rows, folds)
+        local = private[0]['crossfit'][0]
+        changed = copy.deepcopy(folds)
+        changed[local['evaluation'][0]]['group'] = changed[local['training'][0]]['group']
+        with self.assertRaisesRegex(ValueError, 'group/outer-fold leakage'):
+            r.category_context_category_scope(rows, changed, local['training'], local['evaluation'], 0)
+        selected = [i for i in range(len(rows)) if folds[i]['fold'] == '0'][:1]
+        with self.assertRaisesRegex(ValueError, 'group/outer-fold leakage'):
+            r.category_context_category_scope(rows, folds, local['training'], selected, 0)
+
+    def test_unit_budget_is_15_classifiers_12_vocabularies_not_nested(self):
+        scopes, _ = r.category_context_scopes(*category_context_rows())
+        units = r.category_context_units(scopes)
+        self.assertEqual(len(units), 27)
+        self.assertEqual(sum(v['kind'] == 'classifier' for v in units), 15)
+        self.assertEqual(sum(v['kind'] == 'feature' for v in units), 12)
+        self.assertEqual(sum(v['task'] == 'Urgency' for v in units), 3)
+        self.assertTrue(all(v['new_feature_fit'] is False for v in units if v['task'] == 'Urgency'))
+        self.assertEqual(r.category_context_recipe()['proposed_budget']['nested_inner_fits'], 0)
+
+    def test_probability_block_maps_class_order_and_has_fixed_L2_norm(self):
+        classes = list(reversed(r.CATEGORY))
+        rows = [[float(c == '3') for c in classes], [.1] * 10]
+        block = r.category_context_block(rows, classes)
+        self.assertEqual(block[0][1], .25)
+        self.assertAlmostEqual(math.sqrt(sum(v * v for v in block[1])), .25)
+        self.assertEqual(r.category_context_recipe()['context']['multiplier'], .25)
+
+    def test_invalid_probability_or_native_class_columns_are_rejected(self):
+        for row in ([0.] * 10, [-.1, 1.1] + [0.] * 8, [float('nan')] + [.1] * 9):
+            with self.assertRaises(ValueError): r.category_context_block([row], r.CATEGORY)
+        with self.assertRaises(ValueError): r.category_context_block([[.1] * 10], ['1'] * 10)
+
+    def test_prepare_and_sealed_verify_require_no_model_libraries_or_live_input_replay(self):
+        root, pins, _, _, cache = self.fixture()
+        original = Path.read_bytes
+        def guarded(path):
+            if path == root / r.TRAIN or path == root / r.FOLDS or path.suffix in ('.npy', '.npz', '.joblib') or path.name == 'scores.json':
+                raise AssertionError('live input replay during verification')
+            return original(path)
+        with patch.dict('sys.modules', {'numpy': None, 'sklearn': None, 'joblib': None, 'torch': None}):
+            result = self.prepare(root, pins, cache)
+            with patch.multiple(r, **pins), patch.object(Path, 'read_bytes', guarded), \
+                    patch.object(r, 'frozen_rows', side_effect=AssertionError('original train reread')), \
+                    patch.object(r, 'urgency_cache_check', side_effect=AssertionError('cache reread')):
+                verified = r.verify_category_context(root, 'endava-r7-category-context-synthetic')
+        self.assertEqual(result['policy']['completed_fits'], 405)
+        self.assertEqual(verified['policy']['unused_nested_inner_fits'], 24)
+        self.assertFalse(verified['training_ready'])
+        self.assertFalse(verified['training_runner_implemented'])
+
+    def test_corrupted_historical_control_model_stops_before_training(self):
+        root, pins, _, _, cache = self.fixture()
+        model = root / 'runs' / r.URGENCY_REVIEW_RUN / 'jobs/U-f0-R7-U00-CONTROL/scratch/model.joblib'
+        with model.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'control binary fingerprint mismatch'): self.prepare(root, pins, cache)
+        attempt = root / 'artifacts/praktikum09/endava-r7/endava-r7-category-context-synthetic/category-context-attempt.json'
+        self.assertTrue(attempt.is_file())
+        self.assertTrue(attempt.with_name('category-context-failure.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'no overwrite or retry'): self.prepare(root, pins, cache)
+
+    def test_corrupted_saved_control_scores_stop_without_fitting(self):
+        root, pins, _, _, cache = self.fixture()
+        score = root / 'runs' / r.URGENCY_REVIEW_RUN / 'jobs/U-f0-R7-U00-CONTROL/scratch/scores.json'
+        with score.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'): self.prepare(root, pins, cache)
+
+    def test_completed_preparation_cannot_be_overwritten(self):
+        root, pins, _, _, cache = self.fixture()
+        self.prepare(root, pins, cache)
+        with self.assertRaisesRegex(ValueError, 'no overwrite or retry'): self.prepare(root, pins, cache)
+
+    def test_resealed_readiness_claim_does_not_open_new_training(self):
+        root, pins, _, _, cache = self.fixture()
+        self.prepare(root, pins, cache)
+        self.reseal(root, lambda report: report.update(training_ready=True))
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'cannot claim training readiness'):
+            r.verify_category_context(root, 'endava-r7-category-context-synthetic')
+
+    def test_resealed_true_Category_feature_is_rejected(self):
+        root, pins, _, _, cache = self.fixture()
+        self.prepare(root, pins, cache)
+        self.reseal(root, lambda report: report['scopes'][0].update(real_Category_used_as_feature=True))
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'Oracle/CF scope metadata'):
+            r.verify_category_context(root, 'endava-r7-category-context-synthetic')
+
+    def test_resealed_sample_weights_cannot_use_holdout_labels(self):
+        root, pins, _, _, cache = self.fixture()
+        self.prepare(root, pins, cache)
+        self.reseal(root, lambda report: report['scopes'][0]['crossfit_parts'][0]['sample_weights'].update({'1': 99.}))
+        with patch.multiple(r, **pins), self.assertRaisesRegex(ValueError, 'weights/leakage drift'):
+            r.verify_category_context(root, 'endava-r7-category-context-synthetic')
+
+    def test_sealed_preparation_survives_a_later_live_source_revision(self):
+        root, pins, _, _, cache = self.fixture()
+        self.prepare(root, pins, cache)
+        source = root / 'src/recovery_research.py'
+        source.write_bytes(source.read_bytes() + b'\n# synthetic later source revision\n')
+        with patch.multiple(r, **pins): r.verify_category_context(root, 'endava-r7-category-context-synthetic')
+
+    def test_recipe_preserves_targets_and_research_permission_boundaries(self):
+        recipe = r.category_context_recipe()
+        self.assertEqual(recipe['acceptance_targets'], r.TARGETS)
+        self.assertEqual(recipe['category_classifier']['C'], 3.)
+        self.assertEqual(recipe['urgency_classifier']['C'], 1.)
+        self.assertFalse(recipe['context']['true_Category_input'])
+        self.assertFalse(recipe['historical_OOF_as_context_allowed'])
+        self.assertFalse(recipe['E2E']['Type_gate_fits_included'])
+        self.assertIsNone(recipe['E2E']['metrics'])
+
+    def test_cli_exposes_train_only_preparation_and_sealed_verification(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('category-context-prepare', 'category-context-verify'):
+            args = parser.parse_args(['research', action, '--id', 'endava-r7-category-context-synthetic'])
+            self.assertEqual(args.action, action)
+
+
+def u02_synthetic_launch(root, prepared, rows, folds, request_path, request_sha, recipe):
+    """Только synthetic coordinator fixture; ни model loading, ни estimator fit."""
+    request = r.decode(r.read(root, request_path.relative_to(root).as_posix(), request_sha))
+    scratch = request_path.parent / 'scratch'
+    scratch.mkdir()
+    _, private = r.category_context_scopes(rows, folds)
+    fold = request['fold']
+    local = private[fold]
+    def probabilities(indices, target, labels):
+        return [[.9 if label == rows[i][target] else .1 / (len(labels) - 1) for label in labels]
+                if rows[i][target] in labels else [1 / len(labels)] * len(labels) for i in indices]
+    def urgency(indices, role, key='a' * 64):
+        return r.u02_diagnostics([rows[i]['urgency'] for i in indices],
+            probabilities(indices, 'urgency', list(r.URGENCY_LABELS)),
+            dict(r.Counter(rows[i]['urgency'] for i in local['oracle_training'])), key, role)
+    train = urgency(local['oracle_training'], 'training')
+    inner = urgency(local['oracle_inner'], 'inner')
+    baseline = dict(fold=fold, model_sha256=prepared['controls'][fold]['model_sha256'],
+        fresh_control_prediction_parity=True, training_metrics=train['metrics'], inner_metrics=inner['metrics'],
+        matrix_fingerprints={role: prepared['controls'][fold]['matrices'][role]['control_sha256'] for role in ('training', 'inner')},
+        losses=r.task_loss_gap(train['loss'], inner['loss']), model_objects_loaded=1, new_fits=0,
+        blocked_fit_attempts=0, historical_pre_save_parity_claimed=False, full_historical_fit_equivalence_reconciled=False,
+        validation_read=False, final_test_read=False)
+    monitor = dict(cleanup_verified_for_observed_processes=True, real_training_executed=False,
+                   worker_pid=123, sampled_tree_peak_rss_bytes=1000)
+    if request['mode'] == 'u02-control-probe':
+        r.durable_record(scratch / 'result.json', baseline)
+        return dict(payload=baseline, monitor=monitor)
+    unit = request['unit']
+    identity = dict(run=request['run'], unit=unit['id'], runtime=request['runtime'],
+                    request_sha256=request_sha, authorization_sha256=request['authorization_sha256'])
+    artifacts = {}
+    def record(name, value):
+        raw = value if isinstance(value, bytes) else r.encode(value)
+        pin = r.u02_write_blob(scratch / name, raw)
+        artifacts[name] = pin
+        return pin
+    r.urgency_operation(lambda: None, record, identity, unit['kind'])
+    payload = dict(identity=identity, unit=unit, fold=fold, status='completed', warnings=[], encoder_forwards=0,
+        classifier_objects_loaded=0, feature_objects_loaded=0, validation_read=False, final_test_read=False,
+        inner_E2E_metrics=None, blocked_fit_attempts=0)
+    category = unit['task'] == 'Category'
+    part = local['crossfit'][int(unit['role'][-1])] if unit['role'].startswith('CF') else dict(
+        training=local['full_category_training'], evaluation=local['all_inner']) if category else dict(
+        training=local['oracle_training'], evaluation=local['oracle_inner'])
+    if unit['kind'] == 'feature':
+        pin = record('vectorizer.joblib', b'synthetic vectorizer bytes; never deserialize')
+        record('serialization.json', dict(vectorizer_sha256=pin, fresh_transform_parity=True,
+                                          before_sha256='b' * 64, after_sha256='b' * 64, new_fits=0))
+        metadata = {}
+        for role in ('training', 'evaluation'):
+            record(role + '.npz', b'synthetic CSR bytes; never load')
+            metadata[role] = dict(shape=[len(part[role]), 1000], ordered_ids_sha256=r.ids_sha([rows[i]['id'] for i in part[role]]),
+                                  csr_sha256='c' * 64)
+        payload.update(matrices=metadata, feature_objects_loaded=1)
+    else:
+        labels, target = (r.CATEGORY, 'category') if category else (list(r.URGENCY_LABELS), 'urgency')
+        scores, diagnostics = {}, {}
+        weights = r.a02_weight_map([rows[i]['category'] for i in part['training']]) if category else None
+        for role, source_role in (('training', 'training'), ('inner', 'evaluation')):
+            indices = part[source_role]
+            values = probabilities(indices, target, labels)
+            scores[source_role] = dict(ids=[rows[i]['id'] for i in indices], truth=[rows[i][target] for i in indices],
+                native_folds=[folds[i]['fold'] for i in indices], scores=values, classes=list(labels))
+            diagnostics[role] = r.u02_category_diagnostics(rows, indices, values, weights, 'a' * 64, role, unit['id']) \
+                if category else urgency(indices, role)
+        before = dict(classes=list(labels), scores=scores['training']['scores'][:8])
+        record('pre-save-probe.json', before)
+        pin = record('model.joblib', b'synthetic classifier bytes; never deserialize')
+        record('serialization.json', dict(model_sha256=pin, pre_save_prediction_sha256=r.sha(r.encode(before)),
+            after_load_prediction_sha256=r.sha(r.encode(before)), fresh_save_load_parity=True,
+            historical_pre_save_evidence_created=False, new_fits=0, probability_tolerance=1e-12))
+        record('scores.json', dict(fit_ids_sha256=unit['fit_ids_sha256'], **scores))
+        loss = r.task_loss_gap(diagnostics['training']['loss'], diagnostics['inner']['loss'])
+        record('diagnostics.json', dict(training=diagnostics['training'], inner=diagnostics['inner'], losses=loss))
+        payload.update(training_metrics=diagnostics['training']['metrics'], inner_metrics=diagnostics['inner']['metrics'],
+            losses=loss, n_iter=[5], model_sha256=pin, classifier_objects_loaded=1 if category else 2)
+        if not category: payload['control'] = baseline
+    payload['artifacts'] = artifacts
+    r.durable_record(scratch / 'result.json', payload)
+    return dict(payload=payload, monitor=monitor)
+
+
+class CategoryContextRuntimeContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-u02-synthetic-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        pins, rows, folds, cache = category_context_fixture(root)
+        context = patch.multiple(r, **pins)
+        context.start()
+        self.addCleanup(context.stop)
+        environment = patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True))
+        environment.start()
+        self.addCleanup(environment.stop)
+        with patch.object(r, 'urgency_cache_check', return_value=cache), patch('sys.stdout', io.StringIO()):
+            result = r.category_context_prepare(root, r.U02_PARENT)
+        parent_pin = patch.object(r, 'U02_PARENT_SHA', result['manifest_sha256'])
+        parent_pin.start()
+        self.addCleanup(parent_pin.stop)
+        prepared, _ = r.u02_parent(root)
+        self.root, self.rows, self.folds, self.prepared = root, rows, folds, prepared
+        self.runtime_id = 'endava-r7-category-context-runtime-synthetic'
+        self.run = 'p097r7u02-synthetic'
+        return root
+
+    def launch(self, root, request_path, request_sha, recipe):
+        return u02_synthetic_launch(root, self.prepared, self.rows, self.folds, request_path, request_sha, recipe)
+
+    def runtime(self):
+        if not hasattr(self, 'root'): self.fixture()
+        with patch.object(r, 'u02_launch', side_effect=self.launch), patch('sys.stdout', io.StringIO()):
+            r.u02_runtime_prepare(self.root, self.runtime_id, r.U02_PARENT)
+        return r.u02_runtime_verify(self.root, self.runtime_id)[0]
+
+    def authorize(self):
+        return r.u02_authorize(self.root, self.runtime_id, self.run, r.U02_CONFIRMATION)['authorization_sha256']
+
+    def complete(self):
+        self.runtime()
+        grant = self.authorize()
+        with patch.object(r, 'u02_launch', side_effect=self.launch), patch('sys.stdout', io.StringIO()):
+            return r.u02_run(self.root, self.runtime_id, self.run, grant)
+
+    def test_missing_authorization_is_rejected_before_metadata_data_or_model_IO(self):
+        with patch.object(r, 'u02_runtime_verify', side_effect=AssertionError('IO before approval')):
+            for pin in (None, '', 'invalid'):
+                with self.assertRaisesRegex(ValueError, 'missing authorization SHA'):
+                    r.u02_authority(Path(tempfile.gettempdir()), 'unused', 'unused', pin)
+
+    def test_runtime_recipe_has_per_operation_hard_limits_and_separate_nested_budget(self):
+        value = r.u02_execution_recipe()
+        self.assertEqual((value['classifier_fits'], value['feature_fits'], value['nested_inner_fits']), (15, 12, 0))
+        self.assertEqual((value['workers'], value['operations_per_process']), (27, 1))
+        self.assertEqual(value['timeout_seconds_per_operation'], 180.)
+        self.assertEqual(value['rss_limit'], 2 * 1024**3)
+        self.assertEqual(value['unused_nested_inner_fits'], 24)
+        self.assertEqual(value['scientific_recipe'], r.category_context_recipe())
+
+    def test_zero_fit_preflight_runs_three_control_probes_and_allocates_nothing(self):
+        report = self.runtime()
+        self.assertEqual(report['policy']['completed_fits'], 405)
+        self.assertEqual(report['policy']['model_objects_loaded'], 3)
+        self.assertTrue(report['fresh_control_prediction_parity_verified'])
+        self.assertTrue(report['training_runner_implemented'])
+        self.assertFalse(report['training_ready'])
+        self.assertEqual(report['allocated_fits'], 0)
+        self.assertFalse(r.u02_claim_path(self.root).exists())
+
+    def test_sealed_runtime_verify_does_not_reread_live_inputs_or_load_model_libraries(self):
+        self.runtime()
+        with patch.object(r, 'frozen_rows', side_effect=AssertionError('train reread')), \
+             patch.object(r, 'u02_binary', side_effect=AssertionError('binary load')), \
+             patch.object(r, 'u02_launch', side_effect=AssertionError('inference replay')), \
+             patch.dict('sys.modules', {'joblib': None, 'numpy': None, 'sklearn': None}):
+            r.u02_runtime_verify(self.root, self.runtime_id)
+
+    def test_changed_scientific_kernel_is_rejected_before_control_probe_claim(self):
+        self.fixture()
+        path = self.root / 'src/recovery_research.py'
+        path.write_bytes(path.read_bytes().replace(b"candidate='R7-U02-PREDICTED-CATEGORY'", b"candidate='CHANGED-U02'", 1))
+        with patch.object(r, 'u02_launch', side_effect=AssertionError('probe after kernel drift')), \
+             self.assertRaisesRegex(ValueError, 'changed a sealed historical definition'):
+            r.u02_runtime_prepare(self.root, self.runtime_id, r.U02_PARENT)
+
+    def test_failed_preflight_preserves_shared_probe_claim_and_cannot_retry_under_new_name(self):
+        self.fixture()
+        with patch.object(r, 'u02_launch', side_effect=RuntimeError('synthetic probe failure')), self.assertRaises(RuntimeError):
+            r.u02_runtime_prepare(self.root, self.runtime_id, r.U02_PARENT)
+        with self.assertRaisesRegex(ValueError, 'already claimed'):
+            r.u02_runtime_prepare(self.root, self.runtime_id + '-retry', r.U02_PARENT)
+        folder, _ = r.stage_paths(self.root, self.runtime_id, 'category-context-runtime')
+        self.assertTrue((folder.parent / 'category-context-runtime-failure.json').is_file())
+
+    def test_confirmation_cannot_be_replaced_with_generic_continue(self):
+        with patch.object(r, 'u02_runtime_verify', side_effect=AssertionError('IO before exact confirmation')), \
+             self.assertRaisesRegex(ValueError, 'exact15 classifier'):
+            r.u02_authorize(Path(tempfile.gettempdir()), 'unused', 'unused', 'continue')
+
+    def test_grant_binds_exact_budget_targets_sources_and_reserve(self):
+        runtime = self.runtime()
+        pin = self.authorize()
+        path = r.u02_claim_path(self.root).with_name('u02-authorization.json')
+        grant = r.decode(r.read(path.parent, path.name, pin))
+        for mutate in (lambda x: x['budget'].update(classifier_fits=16),
+                       lambda x: x['budget'].update(nested_inner_fits=1),
+                       lambda x: x.update(unused_nested_inner_fits=23),
+                       lambda x: x['acceptance_targets'].update(urgency_macro=.70),
+                       lambda x: x.update(validation_read=True),
+                       lambda x: x.update(Type_gate_fits_authorized=True)):
+            altered = copy.deepcopy(grant)
+            mutate(altered)
+            with self.assertRaisesRegex(ValueError, 'exact grant'):
+                r.u02_grant_contract(altered, runtime, self.run, grant['runtime_manifest_sha256'])
+
+    def test_live_source_change_blocks_granted_run_before_training_claim(self):
+        self.runtime()
+        pin = self.authorize()
+        with (self.root / 'src/text.py').open('ab') as stream: stream.write(b'# changed\n')
+        with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'):
+            r.u02_run(self.root, self.runtime_id, self.run, pin)
+        self.assertFalse(r.u02_claim_path(self.root).exists())
+
+    def test_complete_27_operation_coordinator_and_sealed_verifier_with_synthetic_callbacks(self):
+        result = self.complete()
+        self.assertEqual(result['accounting']['completed_fits'], 420)
+        self.assertEqual(result['accounting']['new_completed_classifier_fits'], 15)
+        self.assertEqual(result['accounting']['new_completed_feature_fits'], 12)
+        self.assertEqual(result['accounting']['unresolved_attempts'], 0)
+        with patch.object(r, 'frozen_rows', side_effect=AssertionError('original train reread')), \
+             patch.object(r, 'u02_binary', side_effect=AssertionError('deserialization during verify')), \
+             patch.object(r, 'u02_launch', side_effect=AssertionError('new worker during verify')):
+            verified = r.u02_run_verify(self.root, self.runtime_id, self.run)
+        self.assertEqual(verified['new_fits_this_invocation'], 0)
+        self.assertEqual(verified['unused_nested_inner_fits'], 24)
+        self.assertFalse(verified['final_test_read'])
+
+    def test_returned_classifier_counts_even_when_serialization_fails(self):
+        self.runtime()
+        pin = self.authorize()
+        def fail(root, path, request_sha, recipe):
+            request = r.decode(r.read(root, path.relative_to(root).as_posix(), request_sha))
+            if request['unit']['kind'] == 'feature': return self.launch(root, path, request_sha, recipe)
+            scratch = path.parent / 'scratch'
+            scratch.mkdir()
+            identity = dict(run=self.run, unit=request['unit']['id'])
+            r.urgency_operation(lambda: None, lambda name, value: r.durable_record(scratch / name, value), identity, 'classifier')
+            raise RuntimeError('synthetic serialization failure after returned fit')
+        with patch.object(r, 'u02_launch', side_effect=fail), patch('sys.stdout', io.StringIO()), self.assertRaises(RuntimeError):
+            r.u02_run(self.root, self.runtime_id, self.run, pin)
+        failure = r.decode(r.read(self.root, 'runs/' + self.run + '/failure.json'))
+        self.assertEqual(failure['accounting']['completed_fits'], 406)
+        self.assertEqual(failure['accounting']['new_completed_feature_fits'], 1)
+        self.assertTrue(failure['preserve_claim'])
+        with self.assertRaisesRegex(ValueError, 'already claimed'):
+            r.u02_run(self.root, self.runtime_id, self.run, pin)
+
+    def test_interrupted_feature_remains_unresolved_without_fabricated_classifier_fit(self):
+        self.runtime()
+        pin = self.authorize()
+        def fail(root, path, request_sha, recipe):
+            request = r.decode(r.read(root, path.relative_to(root).as_posix(), request_sha))
+            scratch = path.parent / 'scratch'
+            scratch.mkdir()
+            r.durable_record(scratch / 'operation-started.json', dict(identity=dict(run=self.run,
+                unit=request['unit']['id']), kind='feature'))
+            raise RuntimeError('synthetic interrupted feature')
+        with patch.object(r, 'u02_launch', side_effect=fail), patch('sys.stdout', io.StringIO()), self.assertRaises(RuntimeError):
+            r.u02_run(self.root, self.runtime_id, self.run, pin)
+        ledger = r.u02_accounting(self.root, self.run, self.prepared['units'])
+        self.assertEqual((ledger['completed_fits'], ledger['new_completed_feature_fits'], ledger['unresolved_attempts']), (405, 0, 1))
+
+    def test_sealed_verifier_rejects_corrupted_output_bytes(self):
+        self.complete()
+        path = self.root / 'runs' / self.run / 'jobs/U2-f0-CF0-feature/scratch/vectorizer.joblib'
+        with path.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'sealed output fingerprint mismatch'):
+            r.u02_run_verify(self.root, self.runtime_id, self.run)
+
+    def test_shared_grant_cannot_be_reused_for_a_different_run(self):
+        self.runtime()
+        pin = self.authorize()
+        with self.assertRaisesRegex(ValueError, 'exact grant'):
+            r.u02_authority(self.root, self.runtime_id, self.run + '-other', pin)
+
+    def test_warning_receipt_counts_returned_fit_before_any_acceptance(self):
+        self.fixture()
+        unit = self.prepared['units'][1]
+        scratch = r.u02_unit_path(self.root, self.run, unit['id']) / 'scratch'
+        def warned(): warnings.warn('synthetic convergence warning', RuntimeWarning)
+        _, receipt = r.urgency_operation(warned, lambda n, v: r.durable_record(scratch / n, v),
+                                        dict(run=self.run, unit=unit['id']), 'classifier')
+        self.assertEqual(len(receipt['warnings']), 1)
+        self.assertEqual(r.u02_accounting(self.root, self.run, self.prepared['units'])['completed_fits'], 406)
+
+    def test_unresolved_monitor_does_not_claim_zero_training(self):
+        value = r.u02_monitor_evidence(dict(real_training_executed=False), dict(kind='classifier', returned=False, unresolved=True))
+        self.assertIsNone(value['real_training_executed'])
+        self.assertTrue(value['unresolved_work_possible'])
+        self.assertFalse(value['historical_F0_enforcement_verified'])
+
+    def test_feature_monitor_does_not_claim_a_classifier_fit(self):
+        value = r.u02_monitor_evidence({}, dict(kind='feature', returned=True, unresolved=False))
+        self.assertFalse(value['real_training_executed'])
+        self.assertTrue(value['feature_fit_executed'])
+
+    def test_crossfit_join_accepts_only_own_group_excluded_training_scores(self):
+        rows, folds = category_context_rows()
+        _, private = r.category_context_scopes(rows, folds)
+        local = private[0]
+        documents = []
+        for part in local['crossfit']:
+            indices = part['evaluation']
+            documents.append(dict(fit_ids_sha256=r.ids_sha([rows[i]['id'] for i in part['training']]),
+                evaluation=dict(ids=[rows[i]['id'] for i in indices], truth=[rows[i]['category'] for i in indices],
+                    native_folds=[folds[i]['fold'] for i in indices], classes=list(reversed(r.CATEGORY)),
+                    scores=[[.1] * 10 for _ in indices])))
+        values = r.u02_join_crossfit(rows, folds, local, documents)
+        self.assertEqual(len(values), len(local['oracle_training']))
+        documents[0]['fit_ids_sha256'] = r.ids_sha([rows[i]['id'] for i in local['all_training']])
+        with self.assertRaisesRegex(ValueError, 'training ancestry mismatch'):
+            r.u02_join_crossfit(rows, folds, local, documents)
+
+    def test_crossfit_missing_part_is_rejected(self):
+        rows, folds = category_context_rows()
+        _, private = r.category_context_scopes(rows, folds)
+        with self.assertRaisesRegex(ValueError, 'exactly three'):
+            r.u02_join_crossfit(rows, folds, private[0], [])
+
+    def test_score_document_rejects_native_fold_or_row_order_drift(self):
+        rows, folds = category_context_rows()
+        indices = [0, 1, 2]
+        document = dict(ids=[rows[i]['id'] for i in indices], truth=[rows[i]['category'] for i in indices],
+            native_folds=[folds[i]['fold'] for i in indices], classes=list(r.CATEGORY), scores=[[.1] * 10] * 3)
+        document['native_folds'][0] = '2'
+        with self.assertRaisesRegex(ValueError, 'membership/order'):
+            r.u02_score_document(document, rows, folds, indices, 'Category')
+
+    def test_urgency_loss_is_tagged_as_new_U02_and_uses_same_train_derived_weights(self):
+        truth = ['0', '1', '2'] * 2
+        scores = [[.8, .1, .1], [.1, .8, .1], [.1, .1, .8]] * 2
+        tr = r.u02_diagnostics(truth, scores, {'0': 2, '1': 2, '2': 2}, 'a' * 64, 'training')
+        iv = r.u02_diagnostics(truth, [[1 / 3] * 3] * 6, {'0': 2, '1': 2, '2': 2}, 'a' * 64, 'inner')
+        gap = r.task_loss_gap(tr['loss'], iv['loss'])
+        self.assertEqual(tr['loss']['task_id'], r.category_context_recipe()['candidate'])
+        self.assertGreater(gap['natural_CE_gap'], 0)
+        self.assertFalse(gap['per_epoch_curves_available'])
+        self.assertFalse(gap['overfit_absence_proven'])
+
+    def test_fusion_keeps_control_prefix_and_appends_exactly_ten_scaled_columns(self):
+        import numpy as np
+        from scipy.sparse import csr_matrix
+        matrix = csr_matrix(np.eye(3, 770, dtype=np.float64))
+        before = r.csr_feature_fingerprint(matrix)
+        fused = r.u02_fusion(matrix, [[.1] * 10] * 3)
+        self.assertEqual(fused.shape, (3, 780))
+        self.assertEqual(r.csr_feature_fingerprint(fused[:, :770]), before)
+        self.assertTrue(np.allclose(np.linalg.norm(fused[:, 770:].toarray(), axis=1), .25))
+
+    def test_hash_verification_precedes_any_model_loader(self):
+        from src.artifact_bundle import verified_deserialize
+        with self.assertRaisesRegex(ValueError, 'fingerprint'):
+            verified_deserialize(b'corrupt synthetic bytes', '0' * 64, lambda _: self.fail('loader called before hash check'))
+
+    def test_actual_new_synthetic_classifier_save_load_parity_without_project_data(self):
+        import numpy as np
+        import joblib
+        from scipy.sparse import csr_matrix
+        from sklearn.linear_model import LogisticRegression
+        # This tiny authored fixture is not one of the real research fit units.
+        matrix = csr_matrix(np.tile(np.eye(3), (4, 1)))
+        model = LogisticRegression(random_state=42).fit(matrix, ['0', '1', '2'] * 4)
+        with tempfile.TemporaryDirectory(prefix='polaris-u02-serialization-') as temporary:
+            scratch = Path(temporary)
+            artifacts = {}
+            def binary(name, raw):
+                artifacts[name] = r.u02_write_blob(scratch / name, raw)
+                return artifacts[name]
+            r.u02_save_classifier(model, matrix, scratch, binary, lambda n, v: binary(n, r.encode(v)), joblib)
+            evidence = r.decode((scratch / 'serialization.json').read_bytes())
+            self.assertTrue(evidence['fresh_save_load_parity'])
+            self.assertFalse(evidence['historical_pre_save_evidence_created'])
+            self.assertEqual(evidence['model_sha256'], artifacts['model.joblib'])
+
+    def test_actual_synthetic_control_restore_matches_saved_scores_and_rejects_changed_matrix(self):
+        import numpy as np
+        import joblib
+        from scipy.sparse import csr_matrix, save_npz, load_npz
+        from sklearn.linear_model import LogisticRegression
+        rows = [dict(id=str(i), urgency=str(i % 3)) for i in range(9)]
+        local = dict(oracle_training=list(range(6)), oracle_inner=list(range(6, 9)))
+        matrix = csr_matrix(np.tile(np.eye(3, 770), (2, 1)))
+        model = LogisticRegression(**r.category_context_recipe()['urgency_classifier']).fit(matrix, [v['urgency'] for v in rows[:6]])
+        buffer = io.BytesIO()
+        joblib.dump(model, buffer, compress=3)
+        model_raw = buffer.getvalue()
+        model_path = 'runs/synthetic-control/jobs/U-f0-R7-U00-CONTROL/scratch/model.joblib'
+        value = dict(raw={model_path: model_raw}, model_path=model_path, scores={},
+                     bound=dict(fold=0, model_sha256=r.sha(model_raw), matrices={}), metadata=dict(losses={}))
+        for role, indices in (('training', local['oracle_training']), ('inner', local['oracle_inner'])):
+            data = matrix if role == 'training' else matrix[:3]
+            buffer = io.BytesIO()
+            save_npz(buffer, data)
+            path = 'runs/synthetic-control/jobs/U-f0-FEATURE/scratch/' + role + '-control.npz'
+            value['raw'][path] = buffer.getvalue()
+            value['bound']['matrices'][role] = dict(columns=770, control_sha256=r.csr_feature_fingerprint(data))
+            probabilities = model.predict_proba(data).tolist()
+            value['scores'][role] = dict(scores=probabilities)
+            diagnostic = r.urgency_score_diagnostics([rows[i]['urgency'] for i in indices], probabilities,
+                {'0': 2, '1': 2, '2': 2}, task_id=r.URGENCY_CANDIDATES[0], comparison_key='a' * 64, split_scope=role)
+            value['metadata'][role + '_metrics'] = diagnostic['metrics']
+            value['metadata']['losses'][role] = diagnostic['loss']
+        summary, restored = r.u02_restore_control(value, rows, local, np, joblib, load_npz, LogisticRegression)
+        self.assertTrue(summary['fresh_control_prediction_parity'])
+        self.assertEqual(summary['model_objects_loaded'], 1)
+        self.assertEqual(restored['training'].shape, (6, 770))
+        changed = copy.deepcopy(value)
+        changed['bound']['matrices']['training']['control_sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'CSR parity failed'):
+            r.u02_restore_control(changed, rows, local, np, joblib, load_npz, LogisticRegression)
+
+    def test_ledger_rejects_a_return_receipt_without_a_matching_start(self):
+        self.fixture()
+        unit = self.prepared['units'][0]
+        scratch = r.u02_unit_path(self.root, self.run, unit['id']) / 'scratch'
+        r.durable_record(scratch / 'operation-returned.json', dict(identity=dict(run=self.run, unit=unit['id']), kind='feature'))
+        with self.assertRaisesRegex(ValueError, 'without a start receipt'):
+            r.u02_accounting(self.root, self.run, self.prepared['units'])
+
+    def test_run_id_and_operation_allowlist_reject_path_traversal(self):
+        for run, unit in (('../escape', 'U2-f0-CF0-feature'), ('p097r7u02-synthetic', '../escape'),
+                          ('p097r7u02-synthetic', 'U2-f3-CF0-feature')):
+            with self.assertRaises(ValueError): r.u02_unit_path(Path(tempfile.gettempdir()), run, unit)
+
+    def test_cli_exposes_complete_runtime_grant_execution_and_verification(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('category-context-runtime-preflight', 'category-context-runtime-verify',
+                       'category-context-authorize', 'category-context-run', 'category-context-run-verify'):
+            self.assertEqual(parser.parse_args(['research', action]).action, action)
+
+
+def u02_review_pair_fixture():
+    truth = ['0', '1', '2'] * 2
+    training = dict(ids=['tr' + str(i) for i in range(6)], truth=truth[:], native_folds=['1'] * 6,
+        classes=list(r.URGENCY_LABELS), scores=[[.8 if c == t else .1 for c in r.URGENCY_LABELS] for t in truth])
+    old_labels, new_labels = ['1', '1', '2', '0', '0', '2'], ['0', '0', '2', '0', '1', '2']
+    def document(predictions):
+        return dict(ids=['iv' + str(i) for i in range(6)], truth=truth[:], native_folds=['2'] * 6,
+            classes=list(r.URGENCY_LABELS), scores=[[.8 if c == t else .1 for c in r.URGENCY_LABELS] for t in predictions])
+    control = dict(training=training, inner=document(old_labels))
+    challenger = dict(training=copy.deepcopy(training), evaluation=document(new_labels), fit_ids_sha256=r.ids_sha(training['ids']))
+    expected = dict(control={})
+    for key, source in (('control', control), ('challenger', challenger)):
+        values = {}
+        for role, input_role in (('training', 'training'), ('inner', 'inner' if key == 'control' else 'evaluation')):
+            values[role] = r.u02_diagnostics(source[input_role]['truth'], source[input_role]['scores'],
+                {'0': 2, '1': 2, '2': 2}, 'a' * 64, role)
+        value = dict(training_metrics=values['training']['metrics'], inner_metrics=values['inner']['metrics'],
+                     losses=r.task_loss_gap(values['training']['loss'], values['inner']['loss']))
+        if key == 'control': expected['control'] = value
+        else: expected.update(value)
+    upstream = {identity: dict(truth='1' if j % 2 else '3', predicted='1', native_fold='2')
+                for j, identity in enumerate(control['inner']['ids'])}
+    return control, challenger, upstream, expected
+
+
+class CategoryContextSavedReviewContracts(unittest.TestCase):
+    def fixture(self):
+        original = category_context_fixture
+        def with_saved_control_probabilities(root):
+            pins, rows, folds, cache = original(root)
+            base = root / 'runs' / r.URGENCY_REVIEW_RUN
+            manifest = r.decode((base / 'manifest.json').read_bytes())
+            for fold in range(3):
+                name = f'jobs/U-f{fold}-R7-U00-CONTROL/scratch/scores.json'
+                values = r.decode((base / name).read_bytes())
+                for role in ('training', 'inner'):
+                    values[role]['scores'] = [[.9 if c == truth else .05 for c in r.URGENCY_LABELS]
+                                             for truth in values[role]['truth']]
+                raw = r.encode(values)
+                (base / name).write_bytes(raw)
+                manifest['files'][name] = r.sha(raw)
+            raw = r.encode(manifest)
+            (base / 'manifest.json').write_bytes(raw)
+            pins['URGENCY_REVIEW_RUN_SHA'] = r.sha(raw)
+            return pins, rows, folds, cache
+        harness = CategoryContextRuntimeContracts(methodName='runTest')
+        self.addCleanup(harness.doCleanups)
+        real_launch = harness.launch
+        def launch(*args):
+            result = real_launch(*args)
+            result['monitor'].update(elapsed_seconds=.1, worker_peak_rss_bytes=900)
+            return result
+        harness.launch = launch
+        with patch(__name__ + '.category_context_fixture', side_effect=with_saved_control_probabilities):
+            result = harness.complete()
+        folder, _ = r.stage_paths(harness.root, harness.runtime_id, 'category-context-runtime')
+        pins = patch.multiple(r, U02_REVIEW_RUN=harness.run, U02_REVIEW_RUN_SHA=result['manifest_sha256'],
+            U02_REVIEW_RUNTIME=harness.runtime_id, U02_REVIEW_RUNTIME_SHA=r.sha((folder / 'manifest.json').read_bytes()))
+        pins.start()
+        self.addCleanup(pins.stop)
+        self.root, self.harness = harness.root, harness
+        self.execution = 'endava-r7-u02-review-synthetic'
+        return harness.root
+
+    def review(self):
+        if not hasattr(self, 'root'): self.fixture()
+        with patch('sys.stdout', io.StringIO()):
+            return r.u02_score_review(self.root, self.execution)
+
+    def pair(self, values=None):
+        control, challenger, upstream, expected = values or u02_review_pair_fixture()
+        return r.u02_review_pair(control, challenger, upstream,
+            expected_training_ids_sha=r.ids_sha(control['training']['ids']),
+            expected_inner_ids_sha=r.ids_sha(control['inner']['ids']), expected=expected)
+
+    def test_pair_reconciles_rescue_harm_and_new_removed_false_alarms(self):
+        result, identities = self.pair()
+        self.assertEqual(result['changes'], dict(rows=6, changed=3, rescued=2, harmed=1,
+            new_U0_FP=1, removed_U0_FP=1, rescued_U0=1, lost_U0=0))
+        self.assertEqual(len(identities), 6)
+        self.assertTrue(result['descriptive_strata_only'])
+        self.assertFalse(result['causal_attribution_claimed'])
+
+    def test_true_Category_is_used_for_descriptive_strata_only(self):
+        values = u02_review_pair_fixture()
+        before, _ = self.pair(values)
+        for value in values[2].values(): value['truth'] = '10'
+        after, _ = self.pair(values)
+        self.assertEqual(before['changes'], after['changes'])
+        self.assertEqual(before['inner'], after['inner'])
+        self.assertEqual(after['strata']['unsupported_native_Category']['rows'], 6)
+
+    def test_changed_Urgency_truth_is_rejected_before_comparison(self):
+        values = u02_review_pair_fixture()
+        values[1]['evaluation']['truth'][0] = '2'
+        with self.assertRaisesRegex(ValueError, 'control/challenger rows differ'): self.pair(values)
+
+    def test_saved_score_metric_mismatch_is_rejected(self):
+        values = u02_review_pair_fixture()
+        values[3]['inner_metrics']['macro'] += .01
+        with self.assertRaisesRegex(ValueError, 'metric/loss mismatch'): self.pair(values)
+
+    def test_upstream_native_fold_mismatch_is_rejected(self):
+        values = u02_review_pair_fixture()
+        values[2]['iv0']['native_fold'] = '1'
+        with self.assertRaisesRegex(ValueError, 'native fold mismatch'): self.pair(values)
+
+    def test_missing_Category_query_prediction_is_rejected(self):
+        values = u02_review_pair_fixture()
+        del values[2]['iv0']
+        with self.assertRaisesRegex(ValueError, 'query coverage mismatch'): self.pair(values)
+
+    def test_duplicate_ids_or_nonfinite_probabilities_are_rejected(self):
+        _, challenger, _, _ = u02_review_pair_fixture()
+        value = challenger['evaluation']
+        value['ids'][1] = value['ids'][0]
+        with self.assertRaisesRegex(ValueError, 'identity/order mismatch'):
+            r.u02_review_document(value, r.ids_sha(value['ids']), list(r.URGENCY_LABELS))
+        value['ids'][1] = 'iv1'
+        value['scores'][0][0] = float('nan')
+        with self.assertRaises(ValueError): r.u02_review_document(value, r.ids_sha(value['ids']), list(r.URGENCY_LABELS))
+
+    def test_upstream_train_query_overlap_cannot_be_reported_as_crossfit(self):
+        value = dict(ids=['same'], truth=['1'], native_folds=['1'], classes=list(r.CATEGORY), scores=[[.1] * 10])
+        document = dict(training=value, evaluation=copy.deepcopy(value), fit_ids_sha256=r.ids_sha(['same']))
+        with self.assertRaisesRegex(ValueError, 'train/query overlap'):
+            r.u02_review_upstream(document, r.ids_sha(['same']), r.ids_sha(['same']))
+
+    def test_complete_saved_score_review_requires_no_model_or_original_train_access(self):
+        self.fixture()
+        original = r.read
+        def guard(base, name, pin=None):
+            path = Path(base) / name
+            if path.suffix in ('.joblib', '.npz', '.npy', '.csv'): self.fail('model/cache/original input accessed')
+            return original(base, name, pin)
+        with patch.object(r, 'read', side_effect=guard), patch.object(r, 'frozen_rows', side_effect=AssertionError('dataset reread')), \
+             patch.object(r, 'u02_binary', side_effect=AssertionError('binary read')), \
+             patch.dict('sys.modules', {'numpy': None, 'sklearn': None, 'joblib': None, 'torch': None}):
+            result = self.review()
+            verified = r.u02_score_review_verify(self.root, self.execution)
+        self.assertEqual(result['policy']['completed_fits'], 420)
+        self.assertEqual(result['policy']['new_fits'], 0)
+        self.assertEqual(result['policy']['unused_nested_inner_fits'], 24)
+        self.assertFalse(result['model_or_embedding_bytes_read'])
+        self.assertEqual(verified['model_objects_loaded_this_invocation'], 0)
+
+    def test_sealed_review_verify_does_not_reread_scores_or_live_worker_outputs(self):
+        self.review()
+        original = r.read
+        def guard(base, name, pin=None):
+            path = Path(base) / name
+            if path.is_relative_to(self.root / 'runs') and path.name in ('scores.json', 'worker-result.json'):
+                self.fail('live score/worker replay during sealed verify')
+            return original(base, name, pin)
+        with patch.object(r, 'read', side_effect=guard): r.u02_score_review_verify(self.root, self.execution)
+
+    def test_corrupted_score_stops_review_and_preserves_failure_attempt(self):
+        self.fixture()
+        score = self.root / 'runs' / self.harness.run / 'jobs/U2-f0-URGENCY-classifier/scratch/scores.json'
+        with score.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'): self.review()
+        folder, _ = r.stage_paths(self.root, self.execution, 'category-context-review')
+        self.assertTrue((folder.parent / 'u02-review-failure.json').is_file())
+        with self.assertRaisesRegex(ValueError, 'no overwrite/retry'): self.review()
+
+    def test_resealed_review_cannot_claim_promotion_or_nested_completion(self):
+        self.review()
+        folder, receipt = r.stage_paths(self.root, self.execution, 'category-context-review')
+        report = r.decode((folder / 'report.json').read_bytes())
+        report['automatic_promotion'] = True
+        raw = r.encode(report)
+        (folder / 'report.json').write_bytes(raw)
+        manifest = r.decode((folder / 'manifest.json').read_bytes())
+        manifest['files']['report.json'] = r.sha(raw)
+        raw = r.encode(manifest)
+        (folder / 'manifest.json').write_bytes(raw)
+        external = r.decode(receipt.read_bytes())
+        external['manifest_sha256'] = r.sha(raw)
+        receipt.write_bytes(r.encode(external))
+        with self.assertRaisesRegex(ValueError, 'policy, screening or provenance changed'):
+            r.u02_score_review_verify(self.root, self.execution)
+
+    def test_review_preserves_failed_gate_and_reports_overlapping_occurrences(self):
+        self.review()
+        folder, _ = r.stage_paths(self.root, self.execution, 'category-context-review')
+        report = r.decode((folder / 'report.json').read_bytes())
+        self.assertFalse(report['screening']['passes_proposed_screening_gate'])
+        self.assertFalse(report['screening_gate_changed'])
+        self.assertFalse(report['pooled_independent_OOF_allowed'])
+        self.assertLessEqual(report['unique_inner_Oracle_rows'], report['inner_fold_occurrences'])
+        self.assertEqual(report['remaining_approved_classifier_fits'], 0)
+        self.assertIsNone(report['inner_E2E_metrics'])
+
+    def test_cli_exposes_review_without_training_authorization_arguments(self):
+        import argparse
+        parser = argparse.ArgumentParser()
+        r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('category-context-review', 'category-context-review-verify'):
+            args = parser.parse_args(['research', action, '--id', 'endava-r7-u02-review-synthetic'])
+            self.assertEqual(args.action, action)
+            self.assertIsNone(args.authorization_sha)
+
+
+def final_synthetic_launch(root, rows, folds, path, request_sha):
+    request = r.decode(r.read(root, path.relative_to(root).as_posix(), request_sha))
+    unit = request['unit']; scope = unit['scope']; scratch = path.parent / 'scratch'; scratch.mkdir()
+    monitor = dict(cleanup_verified_for_observed_processes=True, real_training_executed=False,
+                   sampled_tree_peak_rss_bytes=1000, worker_peak_rss_bytes=900, elapsed_seconds=.1)
+    if request['mode'] == 'final-reload':
+        previous = r.decode((root / 'runs' / request['run'] / 'jobs' / unit['id'] / 'worker-result.json').read_bytes())['payload']
+        payload = dict(unit=unit, status='independent_reload_passed', pipeline_sha256=previous['pipeline_sha256'],
+                       new_fits=0, classifier_objects_loaded=1, feature_objects_loaded=2, blocked_fit_attempts=0)
+    else:
+        artifacts = {}
+        def record(name, value):
+            raw = value if isinstance(value, bytes) else r.encode(value)
+            artifacts[name] = r.u02_write_blob(scratch / name, raw)
+            return artifacts[name]
+        identity = dict(run=request['run'], unit=unit['id'], parent=request['parent'], request_sha256=request_sha,
+                        authorization_sha256=request['authorization_sha256'])
+        for phase in ('count', 'select', 'classifier'):
+            r.urgency_operation(lambda: None, lambda n, v, p=phase: record(p + '-' + n, v), dict(identity, phase=phase),
+                                'classifier' if phase == 'classifier' else 'feature')
+        record('vectorizer.joblib', b'synthetic vectorizer; never load')
+        record('selector.joblib', b'synthetic selector; never load')
+        pin = record('pipeline.joblib', b'synthetic full pipeline; never load')
+        training, query, _ = r.final_population(rows, folds, scope['task'], scope['fold'], full=unit['conditional'])
+        target = dict(Category='category', Type='ticket_type', Urgency='urgency')[scope['task']]
+        labels = scope['labels']
+        truth = [rows[i][target] for i in training]
+        probabilities = [[.9 if c == label else .1 / (len(labels) - 1) for c in labels] for label in truth]
+        loss = r.final_loss(truth, probabilities, labels, scope['weights'])
+        metrics = r.final_generic_metrics(truth, truth, labels)
+        document = None
+        if query:
+            predicted = [rows[i][target] if rows[i][target] in labels else labels[0] for i in query]
+            document = dict(ids=[rows[i]['id'] for i in query], native_folds=[folds[i]['fold'] for i in query],
+                predicted=predicted, scores=[[.9 if c == label else .1 / (len(labels) - 1) for c in labels] for label in predicted], classes=labels)
+        record('scores.json', dict(query=document, training_ids_sha256=scope['training_ids_sha256']))
+        record('pre-save-probe.json', dict(classes=labels, predicted=[labels[0]] * 3, scores=[[1. if c == labels[0] else 0. for c in labels]] * 3))
+        record('serialization.json', dict(pipeline_sha256=pin, fresh_save_load_parity=True, historical_pre_save_evidence_created=False,
+                                          pre_save_probe_sha256=artifacts['pre-save-probe.json'], new_fits=0))
+        record('learning-curves.json', dict(curves=[dict(stage=1, training=loss), dict(stage=128, training=loss)],
+                                           checkpoint_selection_performed=False))
+        payload = dict(unit=unit, identity=identity, status='completed', warnings=[], blocked_fit_attempts=0,
+            training_metrics=metrics, outer_metrics=None if not query else metrics, training_loss=loss, outer_loss=None if not query else loss,
+            natural_CE_gap=None if not query else 0., weighted_CE_gap=None if not query else 0., n_iter=128,
+            native_classes=labels, pipeline_sha256=pin, artifacts=artifacts, classifier_objects_loaded=1, feature_objects_loaded=2)
+    r.durable_record(scratch / 'result.json', payload)
+    return dict(payload=payload, monitor=monitor)
+
+
+class FinalCycleContracts(unittest.TestCase):
+    def fixture(self, keep_history=False):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-final-cycle-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        source = Path(r.__file__).resolve().parents[1]
+        for name in (*r.URGENCY_EXECUTION_SOURCES, r.CONFIG): r.write_new(root / name, (source / name).read_bytes())
+        rows, folds = category_context_rows()
+        scopes = [r.final_population(rows, folds, task, fold)[2] for fold in range(3) for task in r.FINAL_TASKS]
+        scopes.extend(r.final_population(rows, folds, task, full=True)[2] for task in r.FINAL_TASKS)
+        vector = {key: 1. if keep_history else .1 for key in r.TARGETS}
+        reference = dict(id='SYNTH-REFERENCE', heads=dict(Category='REF-C', Type='REF-T', Urgency='REF-U'), metrics=vector,
+            distance=r.final_distance(vector), e2e_U0=dict(fp=0, recall=vector['e2e_u0_recall']), new_heads=[])
+        history = dict(category_reference='REF-C', type_reference='REF-T', profiles=[reference], excluded_incomplete=[])
+        snapshots, pins = {}, {r.CONFIG: r.CONFIG_SHA}
+        for name in r.URGENCY_EXECUTION_SOURCES:
+            path, pin = r.snapshot_source(root, name); snapshots[name] = dict(path=path, sha256=pin); pins[path] = pin
+        environment = dict(executable='synthetic', runtime=dict(os='Windows', machine='AMD64', python='3.15.2'), packages=r.FEATURE_PACKAGES)
+        parent = 'endava-r7-final-cycle-synthetic'
+        report = dict(stage='9.7.R7.FINAL.PREP', status='last_fixed_method_prepared_not_authorized', execution=parent,
+            policy=r.research_stage_policy('final-cycle'), acceptance_targets=r.TARGETS, recipe=r.final_cycle_recipe(),
+            scopes=scopes, units=r.final_head_units(scopes), history=history, environment=environment,
+            source_snapshots=snapshots, input_sha256=pins, allocated_fits=0, training_ready=False, next_research_cycle_authorized=False)
+        r.write_stage(root, parent, 'final-cycle', report, pins)
+        (root / 'Downloads').mkdir()
+        for context in (patch.object(r, 'feature_environment', return_value=environment),
+                        patch.object(r, 'frozen_rows', return_value=(rows, folds, dict(r.FROZEN))),
+                        patch.object(Path, 'home', return_value=root)):
+            context.start(); self.addCleanup(context.stop)
+        self.root, self.parent, self.run, self.rows, self.folds, self.prepared = root, parent, 'p097final-synthetic', rows, folds, report
+        return root
+
+    def launch(self, root, path, pin): return final_synthetic_launch(root, self.rows, self.folds, path, pin)
+
+    def complete(self, keep_history=False):
+        self.fixture(keep_history)
+        pin = r.final_cycle_authorize(self.root, self.parent, self.run, r.FINAL_CONFIRMATION)['authorization_sha256']
+        with patch.object(r, 'final_launch', side_effect=self.launch), patch('sys.stdout', io.StringIO()):
+            return r.final_cycle_run(self.root, self.parent, self.run, pin)
+
+    def test_distance_clips_surplus_and_preserves_all_five_targets(self):
+        self.assertEqual(r.final_distance(dict(r.TARGETS))['normalized_squared_shortfall'], 0.)
+        self.assertTrue(r.final_distance({k: 1. for k in r.TARGETS})['observed_targets_pass'])
+        value = dict(r.TARGETS, urgency_macro=.36)
+        self.assertAlmostEqual(r.final_distance(value)['normalized_squared_shortfall'], .25)
+
+    def test_distance_rejects_missing_nonfinite_or_out_of_range_metrics(self):
+        for value in ({}, dict(r.TARGETS, urgency_macro=float('nan')), dict(r.TARGETS, type_macro=1.1)):
+            with self.assertRaises(ValueError): r.final_distance(value)
+
+    def test_historical_ranking_keeps_macro_and_recalls_from_one_urgency_candidate(self):
+        candidates = [dict(id='CAT', task='EC', macro=.652, status='completed', scope='outer_adaptive_train_OOF', metrics=dict(n=33986)),
+                      dict(id='TYPE', task='ET', macro=.991, status='completed', scope='outer_adaptive_train_OOF', metrics=dict(n=33995))]
+        for cid, macro, oracle_tp, e2e_tp in (('U-A04', .549649, 763, 753), ('U-A06', .525148, 925, 913)):
+            u0 = dict(label='0', support=1171, tp=oracle_tp, fn=1171-oracle_tp, fp=1000, recall=oracle_tp/1171)
+            e0 = dict(u0, tp=e2e_tp, fn=1171-e2e_tp, recall=e2e_tp/1171)
+            candidates.append(dict(id=cid, task='EU', macro=macro, status='completed', scope='outer_adaptive_train_OOF', fixed_gate_id='TYPE',
+                metrics=dict(n=9713, per_class=[u0]), fixed_gate_outcome=dict(n=33995, per_class=[e0])))
+        candidates.append(dict(id='ORACLE-ONLY', task='EU', macro=.7, status='completed', scope='outer_adaptive_train_OOF', metrics=dict(n=9713)))
+        result = r.final_historical_profiles(candidates)
+        winner = result['profiles'][0]
+        self.assertEqual(winner['heads']['Urgency'], 'U-A06')
+        self.assertEqual(winner['metrics']['urgency_macro'], .525148)
+        self.assertEqual(winner['metrics']['oracle_u0_recall'], 925/1171)
+        self.assertEqual(result['excluded_incomplete'][0]['id'], 'ORACLE-ONLY')
+
+    def test_recipe_is_one_fixed_nonlinear_text_method_without_hidden_validation(self):
+        recipe = r.final_cycle_recipe()
+        self.assertEqual(recipe['classifier']['max_iter'], 128)
+        self.assertFalse(recipe['classifier']['early_stopping'])
+        self.assertIsNone(recipe['classifier']['validation_fraction'])
+        self.assertTrue(recipe['feature']['binary'])
+        self.assertEqual(recipe['feature']['selector'], 'SelectKBest/chi2')
+        self.assertFalse(recipe['feature']['embedding_cache_used'])
+        self.assertEqual(recipe['budget']['classifier_fits_max'], 12)
+        self.assertEqual(recipe['budget']['feature_fits_max'], 24)
+        self.assertEqual(recipe['nested_reserve_consumed'], 0)
+
+    def test_outer_scopes_preserve_whole_groups_and_native_category_exclusions(self):
+        rows, folds = category_context_rows()
+        before = copy.deepcopy((rows, folds))
+        for fold in range(3):
+            for task in r.FINAL_TASKS:
+                train, query, scope = r.final_population(rows, folds, task, fold)
+                self.assertFalse({folds[i]['group'] for i in train} & {folds[i]['group'] for i in query})
+                self.assertTrue(all(int(folds[i]['fold']) != fold for i in train))
+                self.assertTrue(all(int(folds[i]['fold']) == fold for i in query))
+                self.assertEqual(scope['group_overlap'], 0)
+                if task == 'Category': self.assertTrue(all(rows[i]['category'] in r.CATEGORY for i in train))
+        self.assertEqual((rows, folds), before)
+
+    def test_full_scopes_include_all_eligible_rows_without_new_split(self):
+        rows, folds = category_context_rows()
+        for task in r.FINAL_TASKS:
+            train, query, scope = r.final_population(rows, folds, task, full=True)
+            self.assertFalse(query)
+            self.assertTrue(scope['full_train'])
+            self.assertEqual(sum(scope['target_support'].values()), len(train))
+            self.assertAlmostEqual(sum(scope['weights'][c] * n for c, n in scope['target_support'].items()) / len(train), 1.)
+
+    def test_runtime_input_rejects_native_targets_and_nonstring_values(self):
+        self.assertEqual(r.final_input([dict(subject='A', text='B')]), ['A B'])
+        for rows in ([], [dict(subject='A', text='B', category='1')], [dict(subject='A', text=None)]):
+            with self.assertRaises(ValueError): r.final_input(rows)
+
+    def test_generic_metrics_preserve_false_alarms_and_missed_critical(self):
+        result = r.final_generic_metrics(['0', '0', '1', '1'], ['0', '1', '0', '1'], ['0', '1'])
+        self.assertEqual(result['per_class'][0]['tp'], 1)
+        self.assertEqual(result['per_class'][0]['fp'], 1)
+        self.assertEqual(result['per_class'][0]['fn'], 1)
+
+    def test_loss_uses_training_weights_without_L2(self):
+        value = r.final_loss(['0', '1'], [[.8, .2], [.1, .9]], ['0', '1'], {'0': 3., '1': 1.})
+        self.assertAlmostEqual(value['weighted_CE_without_L2'], (-3 * math.log(.8) - math.log(.9)) / 4)
+        self.assertFalse(value['weights_derived_from_query_labels'])
+        with self.assertRaises(ValueError): r.final_loss(['0'], [[.8, .2]], ['0', '1'], {'0': 0., '1': 1.})
+
+    def test_joint_metrics_reject_native_prediction_probability_misalignment(self):
+        rows, folds = category_context_rows()
+        docs = {}
+        for task, labels in (('Category', r.CATEGORY), ('Type', ['0', '1']), ('Urgency', ['0', '1', '2'])):
+            docs[task] = dict(ids=[x['id'] for x in rows], native_folds=[x['fold'] for x in folds], classes=labels,
+                predicted=[labels[-1]] * len(rows), scores=[[1. if c == labels[0] else 0. for c in labels]] * len(rows))
+        with self.assertRaisesRegex(ValueError, 'score/prediction alignment'): r.final_joint_metrics(docs, rows, folds)
+
+    def test_missing_authorization_precedes_every_original_input_read(self):
+        with patch.object(r, 'final_cycle_prepared', side_effect=AssertionError('IO before authorization')):
+            with self.assertRaisesRegex(ValueError, 'authorization SHA required'):
+                r.final_cycle_authority(Path(tempfile.gettempdir()), 'unused', 'unused', None)
+
+    def test_generic_continue_is_not_an_exact_budget_confirmation(self):
+        with patch.object(r, 'final_cycle_prepared', side_effect=AssertionError('IO before approval')):
+            with self.assertRaisesRegex(ValueError, 'maximum12 classifier'):
+                r.final_cycle_authorize(Path(tempfile.gettempdir()), 'unused', 'unused', 'continue')
+
+    def test_new_winner_runs_exact12_classifiers24_features_and_builds_verified_archive(self):
+        result = self.complete()
+        self.assertEqual(result['accounting']['completed_fits'], 432)
+        self.assertEqual(result['accounting']['new_completed_feature_fits'], 24)
+        self.assertEqual(result['accounting']['unresolved_attempts'], 0)
+        with patch.object(r, 'frozen_rows', side_effect=AssertionError('original train replay')), \
+             patch.object(r, 'final_launch', side_effect=AssertionError('worker during sealed verify')):
+            verified = r.final_cycle_verify(self.root, self.parent, self.run)
+        self.assertEqual(verified['new_fits_this_invocation'], 0)
+        self.assertEqual(verified['unused_nested_inner_fits'], 24)
+
+    def test_historical_winner_closes_after9_fits_and_expires_unused_full_budget(self):
+        result = self.complete(keep_history=True)
+        self.assertEqual(result['selected']['id'], 'SYNTH-REFERENCE')
+        self.assertEqual(result['accounting']['completed_fits'], 429)
+        self.assertEqual(result['accounting']['new_completed_feature_fits'], 18)
+        report = r.decode((self.root / 'runs' / self.run / 'report.json').read_bytes())
+        self.assertEqual(report['unused_conditional_fit_budget_expired'], 3)
+        self.assertEqual(report['remaining_approved_classifier_fits'], 0)
+        r.final_cycle_verify(self.root, self.parent, self.run)
+
+    def test_perfect_synthetic_scores_do_not_authorize_freeze_validation_or_deployment(self):
+        self.complete()
+        report = r.decode((self.root / 'runs' / self.run / 'report.json').read_bytes())
+        self.assertTrue(report['decision']['selected']['distance']['observed_targets_pass'])
+        self.assertEqual(report['policy']['overall_dual_profile_acceptance'], 'acceptance_not_met')
+        for field in ('formal_freeze_authorized', 'validation_read', 'final_test_read', 'deployable', 'next_research_cycle_authorized'):
+            self.assertFalse(report[field])
+
+    def test_source_drift_blocks_before_claim(self):
+        self.fixture()
+        pin = r.final_cycle_authorize(self.root, self.parent, self.run, r.FINAL_CONFIRMATION)['authorization_sha256']
+        with (self.root / 'src/text.py').open('ab') as stream: stream.write(b'# drift\n')
+        with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'): r.final_cycle_run(self.root, self.parent, self.run, pin)
+        self.assertFalse(r.final_cycle_shared(self.root, 'claim.json').exists())
+
+    def test_returned_classifier_remains_counted_after_serialization_failure(self):
+        self.fixture()
+        pin = r.final_cycle_authorize(self.root, self.parent, self.run, r.FINAL_CONFIRMATION)['authorization_sha256']
+        def failed(root, path, request_sha):
+            request = r.decode(r.read(root, path.relative_to(root).as_posix(), request_sha))
+            scratch = path.parent / 'scratch'; scratch.mkdir()
+            for phase in ('count', 'select', 'classifier'):
+                r.urgency_operation(lambda: None, lambda n, v, p=phase: r.durable_record(scratch / (p + '-' + n), v),
+                    dict(run=self.run, unit=request['unit']['id'], phase=phase), 'classifier' if phase == 'classifier' else 'feature')
+            raise RuntimeError('synthetic serialization failure')
+        with patch.object(r, 'final_launch', side_effect=failed), patch('sys.stdout', io.StringIO()), self.assertRaises(RuntimeError):
+            r.final_cycle_run(self.root, self.parent, self.run, pin)
+        ledger = r.final_ledger(self.root, self.run, self.prepared['units'])
+        self.assertEqual((ledger['completed_fits'], ledger['new_completed_feature_fits']), (421, 2))
+        with self.assertRaisesRegex(ValueError, 'already claimed'): r.final_cycle_run(self.root, self.parent, self.run, pin)
+
+    def test_unresolved_classifier_is_not_counted_or_reported_as_zero_training(self):
+        self.fixture()
+        unit = self.prepared['units'][0]
+        scratch = self.root / 'runs' / self.run / 'jobs' / unit['id'] / 'scratch'
+        r.durable_record(scratch / 'classifier-operation-started.json', dict(identity=dict(run=self.run, unit=unit['id'], phase='classifier'), kind='classifier'))
+        ledger = r.final_ledger(self.root, self.run, self.prepared['units'])
+        self.assertEqual(ledger['completed_fits'], 420)
+        self.assertEqual(ledger['unresolved_attempts'], 1)
+        self.assertIsNone(r.final_monitor({}, ledger, unit)['real_training_executed'])
+
+    def test_changed_grant_budget_is_rejected_before_original_data(self):
+        self.fixture()
+        r.final_cycle_authorize(self.root, self.parent, self.run, r.FINAL_CONFIRMATION)
+        path = r.final_cycle_shared(self.root, 'authorization.json')
+        value = r.decode(path.read_bytes()); value['recipe']['budget']['classifier_fits_max'] = 13
+        raw = r.encode(value); path.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, 'exact grant mismatch'):
+            r.final_cycle_authority(self.root, self.parent, self.run, r.sha(raw))
+
+    def test_archive_has_allowlisted_sources_and_selected_models_but_no_row_predictions(self):
+        import zipfile
+        result = self.complete()
+        with zipfile.ZipFile(result['archive']['path']) as archive:
+            names = archive.namelist()
+            self.assertEqual(sum('/models/' in name for name in names), 3)
+            self.assertFalse(any(name.endswith(('.csv', 'scores.json', 'AGENTS.md', '.gitignore', '.gitattributes')) for name in names))
+            metadata = r.decode(archive.read('Endava_Final_Research/metadata.json'))
+            self.assertFalse(metadata['complete_serving_bundle'])
+            self.assertFalse(metadata['deployable'])
+            self.assertEqual(metadata['runtime_source_allowlist'], list(r.FINAL_RUNTIME_SOURCES))
+
+    def test_sealed_verify_rejects_corrupted_pipeline_without_deserialization(self):
+        self.complete()
+        path = self.root / 'runs' / self.run / 'jobs/F0-Category/scratch/pipeline.joblib'
+        with path.open('ab') as stream: stream.write(b'corrupt')
+        with self.assertRaisesRegex(ValueError, 'output fingerprint mismatch'):
+            r.final_cycle_verify(self.root, self.parent, self.run)
+
+    def test_sealed_verify_survives_later_live_source_changes(self):
+        self.complete()
+        with (self.root / 'src/text.py').open('ab') as stream: stream.write(b'# later source\n')
+        r.final_cycle_verify(self.root, self.parent, self.run)
+
+    def test_exact_immutable_operation_counts_and_no_nested_reserve_consumption(self):
+        rows, folds = category_context_rows()
+        scopes = [r.final_population(rows, folds, task, fold)[2] for fold in range(3) for task in r.FINAL_TASKS]
+        scopes += [r.final_population(rows, folds, task, full=True)[2] for task in r.FINAL_TASKS]
+        units = r.final_head_units(scopes)
+        self.assertEqual(len(units), 12)
+        self.assertEqual(sum(v['conditional'] for v in units), 3)
+        self.assertEqual(len(r.final_worker_artifacts()), 13)
+        self.assertEqual(r.final_cycle_recipe()['budget']['nested_inner_fits'], 0)
+
+    def test_cli_has_one_preparation_one_grant_one_run_and_one_verifier(self):
+        import argparse
+        parser = argparse.ArgumentParser(); r.add_cli(parser.add_subparsers(dest='command', required=True))
+        for action in ('final-cycle-prepare', 'final-cycle-authorize', 'final-cycle-run', 'final-cycle-verify'):
+            self.assertEqual(parser.parse_args(['research', action]).action, action)
+
+    def test_native_class_order_ties_follow_model_order(self):
+        classes = list(reversed(r.CATEGORY))
+        probabilities = [[.1] * 10]
+        canonical = r.probability_rows(probabilities, classes, r.CATEGORY)
+        self.assertEqual(len(canonical[0]), 10)
+        self.assertEqual(classes[max(range(10), key=probabilities[0].__getitem__)], classes[0])
+
+    def test_actual_synthetic_guarded_tree_selector_and_save_load_in_isolated_process(self):
+        import os
+        import subprocess
+        import sys
+        code = '''import sys,io
+sys.path.insert(0,sys.argv[1])
+import numpy as np,joblib
+from sklearn.base import BaseEstimator
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.feature_selection import SelectKBest,chi2
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble._hist_gradient_boosting.binning import _BinMapper
+from sklearn.preprocessing import LabelEncoder,LabelBinarizer
+from threadpoolctl import threadpool_limits
+from src import recovery_research as r
+records=[dict(subject='alpha access' if i%2 else 'beta network',text='request details') for i in range(12)]
+y=['0' if i%2 else '1' for i in range(12)]
+with threadpool_limits(limits=1):
+ methods,counter=r.final_fit_guard(BaseEstimator,CountVectorizer,SelectKBest,HistGradientBoostingClassifier,LabelEncoder,_BinMapper,LabelBinarizer)
+ v=CountVectorizer(binary=True,min_df=2);x=methods['count'](v,r.final_input(records))
+ s=SelectKBest(chi2,k=min(4,x.shape[1]));methods['select'](s,x,y);x=s.transform(x).toarray()
+ parameters=r.final_cycle_recipe()['classifier'].copy();parameters['max_iter']=4
+ c=HistGradientBoostingClassifier(**parameters);methods['classifier'](c,x,y,sample_weight=np.ones(12))
+ p=r.FinalTextPipeline(v,s,c);before=p.predict_proba(records);buffer=io.BytesIO();joblib.dump(p,buffer);buffer.seek(0)
+ restored=joblib.load(buffer);assert np.allclose(before,restored.predict_proba(records),rtol=0,atol=1e-12)
+ assert counter['fit_attempts']==0
+ assert not c.do_early_stopping_
+ try:v.fit(['unexpected fit'])
+ except PermissionError:pass
+ else:raise AssertionError('unplanned fit was not blocked')
+ assert counter['fit_attempts']==1
+print('FINAL_SYNTHETIC_GUARD_AND_SERIALIZATION_OK')
+'''
+        result = subprocess.run([sys.executable, '-B', '-I', '-c', code, str(Path(r.__file__).resolve().parents[1])],
+            capture_output=True, text=True, timeout=60, creationflags=0x08000000 if os.name == 'nt' else 0)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('FINAL_SYNTHETIC_GUARD_AND_SERIALIZATION_OK', result.stdout)
+
+
+def final_mixed_schema_candidates():
+    scope = 'outer_adaptive_train_OOF'
+    u0 = dict(label='0', support=1171, tp=925, fn=246, fp=1000, recall=925 / 1171)
+    e0 = dict(u0, tp=913, fn=258, recall=913 / 1171)
+    return [dict(id='CAT', task='EC', macro=.652, status='completed', scope=scope, metrics=dict(n=33986)),
+            dict(id='TYPE', task='ET', macro=.991, status='completed', scope=scope, metrics=dict(n=33995)),
+            dict(id='URG', task='EU', macro=.525148, status='completed', scope=scope, fixed_gate_id='TYPE',
+                 metrics=dict(n=9713, per_class=[u0]), fixed_gate_outcome=dict(n=33995, per_class=[e0])),
+            dict(id='RECORDED-HYBRID', task='EC', macro=.641, status='recorded', scope=scope,
+                 metrics=dict(oracle=dict(n=33986, macro=.641))),
+            dict(id='INNER-WITHOUT-STATUS', task='EC', macro=.999, scope='overlapping_inner_holdout_screening', metrics={})]
+
+
+class FinalPreparationRepairContracts(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory(prefix='polaris-final-repair-')
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name).resolve()
+        source = Path(r.__file__).resolve().parents[1]
+        for name in r.URGENCY_EXECUTION_SOURCES: r.write_new(root / name, (source / name).read_bytes())
+        def record(path, value):
+            raw = r.encode(value); r.write_new(root / path, raw); return r.sha(raw)
+        old_run = r.CATEGORY_MIX_RUNS['R6-A02']
+        meta_sha = record(old_run + '/metadata.json', dict(train_sha256=r.FROZEN[r.TRAIN], fold_sha256=r.FROZEN[r.FOLDS]))
+        old_sha = record(old_run + '/manifest.json', dict(files={'metadata.json': meta_sha}))
+        c = r.decode((source / r.CONFIG).read_bytes())
+        c['sources'] = [dict(run=old_run, manifest_sha256=old_sha)]
+        config_sha = record(r.CONFIG, c)
+        recon_sha = record(r.FINAL_RECONCILIATION + '/report.json', dict(candidates=final_mixed_schema_candidates()))
+        recon_manifest = record(r.FINAL_RECONCILIATION + '/manifest.json', dict(files={'report.json': recon_sha}))
+        review_folder, review_receipt = r.stage_paths(root, 'endava-r7-u02-review-v1', 'category-context-review')
+        review_sha = record((review_folder / 'manifest.json').relative_to(root).as_posix(), dict(files={}))
+        record(review_receipt.relative_to(root).as_posix(), dict(format=r.FORMAT, execution='endava-r7-u02-review-v1',
+            stage='category-context-review', manifest_sha256=review_sha, policy=r.research_stage_policy('category-context-review')))
+        rows, folds = category_context_rows()
+        for context in (patch.multiple(r, CONFIG_SHA=config_sha, FINAL_RECONCILIATION_SHA=recon_manifest),
+                        patch.object(r, 'u02_score_review_verify', return_value=dict(policy=r.research_stage_policy('category-context-review'))),
+                        patch.object(r, 'u02_score_review', side_effect=AssertionError('completed U02 review repeated')),
+                        patch.object(r, 'frozen_rows', return_value=(rows, folds, dict(r.FROZEN))),
+                        patch.object(r, 'feature_environment', return_value=dict(synthetic_environment=True))):
+            context.start(); self.addCleanup(context.stop)
+        self.root, self.execution = root, 'endava-r7-final-cycle-repair-synthetic'
+        with patch.object(r, 'final_historical_profiles', side_effect=KeyError('status')), self.assertRaises(KeyError):
+            r.final_cycle_prepare(root, self.execution)
+        folder, _ = r.stage_paths(root, self.execution, 'final-cycle')
+        self.base = folder.parent
+        self.original_attempt = (self.base / 'final-cycle-attempt.json').read_bytes()
+        self.original_failure = (self.base / 'final-cycle-failure.json').read_bytes()
+        self.original_review_receipt = review_receipt.read_bytes()
+        return root
+
+    def test_mixed_schema_excludes_statusless_inner_without_changing_original_records(self):
+        values = final_mixed_schema_candidates(); before = copy.deepcopy(values)
+        result = r.final_historical_profiles(values)
+        self.assertEqual(values, before)
+        self.assertEqual(result['category_reference'], 'CAT')
+        self.assertIn('INNER-WITHOUT-STATUS', [v['id'] for v in result['excluded_incomplete']])
+
+    def test_recorded_oracle_wrapped_outer_metric_is_eligible_without_status_promotion(self):
+        values = final_mixed_schema_candidates()
+        values[3]['macro'] = .66; values[3]['metrics']['oracle']['macro'] = .66
+        result = r.final_historical_profiles(values)
+        self.assertEqual(result['category_reference'], 'RECORDED-HYBRID')
+        self.assertEqual(result['profiles'][0]['historical_references']['Category']['reported_lifecycle'], 'recorded')
+        self.assertEqual(values[3]['status'], 'recorded')
+
+    def test_statusless_outer_evidence_fails_with_explicit_schema_error(self):
+        values = final_mixed_schema_candidates(); del values[0]['status']
+        with self.assertRaisesRegex(ValueError, 'outer OOF candidate missing lifecycle status'):
+            r.final_historical_profiles(values)
+
+    def test_repair_reuses_review_preserves_failure_and_finishes_only_zero_fit_preparation(self):
+        self.fixture()
+        with patch.dict('sys.modules', {'numpy': None, 'sklearn': None, 'joblib': None, 'torch': None}):
+            result = r.final_cycle_prepare(self.root, self.execution, repair=True)
+            report = r.final_cycle_prepared(self.root, self.execution)
+        self.assertEqual(result['policy']['completed_fits'], 420)
+        self.assertEqual(result['policy']['new_fits'], 0)
+        self.assertEqual((self.base / 'final-cycle-attempt.json').read_bytes(), self.original_attempt)
+        self.assertEqual((self.base / 'final-cycle-failure.json').read_bytes(), self.original_failure)
+        _, receipt = r.stage_paths(self.root, 'endava-r7-u02-review-v1', 'category-context-review')
+        self.assertEqual(receipt.read_bytes(), self.original_review_receipt)
+        self.assertEqual(set(report['preparation_repair']), {'attempt', 'failure', 'completed_review_receipt', 'repair_started'})
+        self.assertFalse(r.final_cycle_shared(self.root, 'authorization.json').exists())
+        self.assertFalse(r.final_cycle_shared(self.root, 'claim.json').exists())
+
+    def test_ordinary_prepare_does_not_silently_retry_failed_attempt(self):
+        self.fixture()
+        with self.assertRaisesRegex(ValueError, 'no overwrite/retry'):
+            r.final_cycle_prepare(self.root, self.execution)
+
+    def test_repair_rejects_existing_authorization_or_training_claim(self):
+        self.fixture()
+        with patch.object(r, 'final_cycle_shared') as shared:
+            existing = self.base / 'final-cycle-attempt.json'
+            shared.return_value = existing
+            with self.assertRaisesRegex(ValueError, 'exists/claimed/authorized'):
+                r.final_cycle_prepare(self.root, self.execution, repair=True)
+        self.assertFalse((self.base / 'final-cycle-repair-started.json').exists())
+
+    def test_repair_is_restricted_to_the_known_status_failure(self):
+        self.fixture()
+        failure = self.base / 'final-cycle-failure.json'
+        value = r.decode(failure.read_bytes()); value['error'] = 'different failure'; failure.write_bytes(r.encode(value))
+        with self.assertRaisesRegex(ValueError, 'known status-schema failure'):
+            r.final_cycle_prepare(self.root, self.execution, repair=True)
+
+    def test_repair_cannot_change_hyperparameters_or_fit_budget(self):
+        self.fixture()
+        attempt = self.base / 'final-cycle-attempt.json'
+        value = r.decode(attempt.read_bytes()); value['recipe']['classifier']['max_iter'] = 127; attempt.write_bytes(r.encode(value))
+        with self.assertRaisesRegex(ValueError, 'unchanged recipe'):
+            r.final_cycle_prepare(self.root, self.execution, repair=True)
+
+    def test_completed_repair_cannot_be_repeated(self):
+        self.fixture(); r.final_cycle_prepare(self.root, self.execution, repair=True)
+        with self.assertRaisesRegex(ValueError, 'exists/claimed/authorized'):
+            r.final_cycle_prepare(self.root, self.execution, repair=True)
+
+    def test_sealed_repair_verifier_detects_changes_to_preserved_failure(self):
+        self.fixture(); r.final_cycle_prepare(self.root, self.execution, repair=True)
+        with (self.base / 'final-cycle-failure.json').open('ab') as stream: stream.write(b'changed')
+        with self.assertRaisesRegex(ValueError, 'Fingerprint mismatch'):
+            r.final_cycle_prepared(self.root, self.execution)
+
+    def test_cli_has_explicit_zero_fit_repair_action(self):
+        import argparse
+        parser = argparse.ArgumentParser(); r.add_cli(parser.add_subparsers(dest='command', required=True))
+        args = parser.parse_args(['research', 'final-cycle-repair', '--id', 'endava-r7-final-cycle-v1'])
+        self.assertEqual(args.action, 'final-cycle-repair')
+
+    def test_actual_final_recipe_tokenizer_uses_word_boundaries(self):
+        from sklearn.feature_extraction.text import CountVectorizer
+        spec = r.final_cycle_recipe()['feature']
+        vectorizer = CountVectorizer(binary=spec['binary'], ngram_range=tuple(spec['ngram_range']), min_df=spec['min_df'],
+            max_features=spec['max_features'], token_pattern=spec['token_pattern'], lowercase=spec['lowercase'])
+        matrix = vectorizer.fit_transform(['Network access request', 'Network access request'])
+        self.assertIn('network', vectorizer.vocabulary_)
+        self.assertTrue((matrix.data == 1).all())
+
+
 if __name__ == '__main__':
     unittest.main()
