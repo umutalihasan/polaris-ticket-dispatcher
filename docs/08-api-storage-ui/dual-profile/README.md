@@ -1,55 +1,68 @@
-# 8R.8: итоговый контракт двух профилей
+# Контракт двух профилей: Polaris и Endava
 
-**28.11.2026.** Две full-train модели Polaris сохранены; acceptance и runtime остаются открытыми. [Текущий статус](../../backlog.md#current-status). Исторические решения ниже сохраняются.
+Целевая система содержит один Core, ML-сервис, PostgreSQL и React, два рабочих
+пространства и отдельный набор моделей для каждого профиля. Контракты приняты;
+локальные проверки описаны в [закрытии 8R.8](closure-8R8.md). Реальный HTTP runtime
+ещё не проверен, интеграция относится к №10.
 
-<!-- POLARIS-9.6-IMP:BEGIN -->
+V1 сохраняется для Polaris, V2 обслуживает оба профиля. schema-v2.sql предназначена
+для пустой БД; миграция существующей базы требует отдельного анализа в №10.
 
-**9.6.IMP (актуальный статус).** 9.6.IMP сохраняет API/DDL, не меняет inference contract. [ML baseline](../../ml.md#research). Offline full urgency predictions не означают runtime вызов для Type 1. [Локальная проверка](../../verification.md#history).
+## Принятые решения DP-CT
 
-<!-- POLARIS-9.6-IMP:END -->
-
-<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:BEGIN -->
-
-**История 8R.8 (26.11.2026, до 9.6.IMP).** Локально сообщены 144 passed + 17 subtests (6.14 s), 25 targeted tests (2.42 s), pip check OK, все 4 OpenAPI OK, PostgreSQL 17 schema-v2 COMMIT и smoke ROLLBACK с exit 0. Повторные 9 baseline-метрик совпали. Exact prediction parity: Polaris frequency 4000/4000, department 4000/4000, Endava 41579/41579 строк выходного CSV, отличий 0; схемы совпали. Это не число уникальных Endava tickets. Источник: вывод пользователя от 26.11.2026; HTTP, конкурентные транзакции и production latency не проверены. [Закрытие 8R.8](closure-8R8.md).
-
-<!-- POLARIS-DUAL-PROFILE-8R8-CLOSURE:END -->
-
-Статус: решения приняты, спецификации и локальные контрактные проверки; не реализованный HTTP runtime. Предыдущие v1 OpenAPI сохраняются как действующие legacy контракты; schema.sql сохраняется как исторический baseline; новая целевая схема для пустой БД находится в database/schema-v2.sql. Не применять к рабочей БД. Migration после introspection в №10. Не дублировать Core use cases.
-
-| DP-CT | Принятое решение |
+| ID | Решение |
 |---|---|
-| 01 | Два одновременных workspace, один deployment |
-| 02 | Неизменяемая привязка ticket к domain profile major |
-| 03 | Native taxonomy; без semantic mapping |
-| 04 | Общий runtime input; исторические тексты не обрезать |
-| 05 | V1 Polaris-only, v2 workspace URI |
-| 06 | Typed internal v2, отдельные графы |
-| 07 | Urgency только при type 0 |
-| 08 | При изменении type очистить urgency draft |
-| 09 | Shared relational tables и checked variants |
-| 10 | Composite same-ticket/same-profile FK |
-| 11 | Global principal/epoch/key, v2 HMAC scope |
-| 12 | Trusted profile-scoped bundle |
-| 13 | Scoped readiness и shared dependency failure |
-| 14 | Shared auth/CSRF, backend scope authorization |
-| 15 | Shared design system, typed UI |
-| 16 | Route/query/draft/registry fencing |
-| 17 | Независимая оценка oracle и cascade |
-| 18 | CPU-first, datasets вне production |
-| 19 | Compatibility, concurrency и failure verification |
-| 20 | Source-matched ADR addendum и traceability |
+| 01 | Два одновременных workspace в одном развёртывании |
+| 02 | Неизменяемая привязка ticket к major-версии профиля |
+| 03 | Исходные таксономии без смыслового переназначения |
+| 04 | Общий runtime input; исторические тексты не обрезаются |
+| 05 | V1 только для Polaris, V2 с workspace URI |
+| 06 | Типизированный Internal V2 и отдельные графы |
+| 07 | Urgency вызывается только при предсказанном Type 0 |
+| 08 | При изменении Type очищается черновик Urgency |
+| 09 | Общие реляционные таблицы с проверкой вариантов |
+| 10 | Составные FK одного ticket и профиля |
+| 11 | Общая идемпотентность principal/epoch/key, V2 HMAC scope |
+| 12 | Доверенный bundle в границах профиля |
+| 13 | Готовность профилей отдельно, общие отказы учитываются |
+| 14 | Общая авторизация и CSRF, scope проверяет backend |
+| 15 | Общая дизайн-система и типизированный UI |
+| 16 | Защита route/query/draft/registry от устаревшего состояния |
+| 17 | Раздельная оценка Oracle и полного каскада |
+| 18 | CPU-first; datasets вне production |
+| 19 | Проверки совместимости, конкурентности и отказов |
+| 20 | Дополнения к ADR связаны с исходными решениями и требованиями |
 
-## Канонические файлы
+## Правила прогнозирования
 
-- `contracts/public-api.openapi.yaml`, `internal-ml.openapi.yaml`: v1 frozen.
-- `contracts/public-api-v2.openapi.yaml`, `internal-ml-v2.openapi.yaml`: v2; `contracts/errors-v2.json` расширяет только v2 error catalog.
-- `contracts/domain-profiles.json`: domain labels и eligibility; actual trained labels только из verified bundle.
-- [ADR impact](adr-impact.md), [transactions](transactions.md), [statechart](statechart.md), [verification](verification.md), [consistency/risk](consistency.md), [SVG](assets/README.md), [prototype](prototype/index.html), [SQL](database/schema-v2.sql).
+В P0 используется hard argmax без порога abstention. При Type 1 Urgency получает
+not_applicable, label/confidence=null; исходная метка 3 остаётся только в offline-данных.
+Ошибка обязательного шага не создаёт prediction. Category 0/2/10 допустимы для ручного
+решения, но не поддержаны текущей моделью; распознавание неизвестных классов не предполагается.
+Gate score и Urgency score не объединяются, шкала важности native codes не подтверждена.
 
-P0: Endava hard argmax gate, no abstention threshold until 9.9. Technical fail любого required step не создаёт prediction. Type 1: `not_applicable`, label/confidence null, source urgency 3 остаётся только offline. Manual category 0/2/10 допустима, не supported текущим model. Unknown-class detection не предполагается. Gate score и urgency score не объединяются. Endava labels не имеют подтверждённой шкалы важности.
+Профиль задаётся маршрутом API, не повторяется вторым profile_id в decision DTO
+и проверяется до побочных эффектов. V1 сохраняет старый формат и не принимает V2-команды.
+Общие session/bootstrap/logout используются обоими workspace; login adapter относится к №10.
+Capability показывает только разрешённые профили и labels активного проверенного bundle;
+в manual-only режиме bundle_id=null и trained_labels пусты. Cursor привязан к principal,
+профилю, сортировке и фильтрам. Правила 403/404 заданы контрактом ошибок.
 
-Public route является authority. DTO decision не содержит второго profile_id; Core сверяет вариант с маршрутом. V2 detail, inbox, receipt и nested result однотипны. V1 endpoints фильтруют Polaris и возвращают старый формат, не принимают v2 commands. V1 session/bootstrap/logout используются обоими workspace; login adapter остаётся в №10, новый login протокол не придуман. V2 capability возвращает только разрешённые профили, trained labels только для активного проверенного bundle, при manual-only bundle_id null и trained_labels пусты. Cursor привязан к principal/profile/ordering/filter, проверяется Core. Неизвестный профиль: 404 WORKSPACE_NOT_FOUND (v2 only); чужой resource: 404 TICKET_NOT_FOUND или COMMAND_NOT_FOUND; отсутствие прав на известный workspace: 403. Profile check до side effects.
+БД проверяет domain, Core - обученный словарь и версии profile/task/bundle.
+Перед загрузкой bundle проверяются trusted digest, пути и защита от подмены; затем smoke.
+P0 использует controlled restart и один bundle целиком на профиль. Отказ одного bundle
+не блокирует другой; общий сбой процесса влияет на оба.
 
-Политика score/label provenance: DB проверяет domain, Core проверяет trained vocabulary и profile/task/bundle версии перед записью. Bundle approval вне manifest; trusted digest до deserialize, path/symlink/TOCTOU protection и smoke после. P0 controlled restart, один bundle целиком на profile. Ошибка одного bundle не блокирует другой; shared process failure затрагивает оба. Private artifacts не публикуются.
+## Контракты и материалы
 
-Новые модели и API integration относятся к №9.6-10; не читать holdout до №13. Исторические run hashes не переписывать; replay старого run выполнять на его Git revision. Новые run fingerprints включают общие модули. Профили пока не являются универсальным plugin framework.
+| Область | Файлы |
+|---|---|
+| API V1 | [Public](../../../contracts/public-api.openapi.yaml), [Internal ML](../../../contracts/internal-ml.openapi.yaml) |
+| API V2 | [Public](../../../contracts/public-api-v2.openapi.yaml), [Internal ML](../../../contracts/internal-ml-v2.openapi.yaml), [ошибки](../../../contracts/errors-v2.json) |
+| Профили и БД | [Native labels](../../../contracts/domain-profiles.json), [DDL](database/schema-v2.sql), [транзакции](transactions.md) |
+| Решения и интерфейс | [ADR impact](adr-impact.md), [statechart](statechart.md), [SVG](assets/README.md), [макет](prototype/index.html) |
+| Проверки | [План проверок](verification.md), [согласованность и риски](consistency.md) |
+
+Исторические hashes не переписываются; старый run воспроизводится на своей Git-ревизии.
+Final test закрыт до №13. Подготовка контрактов не означает приёмку моделей Endava.
+[Текущее состояние проекта](../../backlog.md#current-status).
