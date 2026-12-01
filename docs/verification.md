@@ -1,6 +1,21 @@
 <a id="history"></a>
 # Проверка артефактов проекта
 
+**01.12.2026, №10.** Пользователь выполнил 22 synthetic tests: OK за 1.271s;
+frontend dependencies установлены. После исправления TS2882 (vite/client) пользователь
+успешно собрал UI: 77 modules, built in 216ms. Предупреждения MODULE_LEVEL_DIRECTIVE
+сохранены в выводе. Пользователь выполнил configure/init-db/models-prepare/check:
+все четыре P10 marker OK; canonical DDL SHA d108555028c1…645cb56, исходные данные
+не менялись. Bundle polaris-p09-0.1.0-prep.2 подготовлен, на подготовке model loading0.
+В локальном отчёте runtime-smoke пользователя: passed, 27 checks, new fits0,
+validation_read=false/final_test_read=false. Проверены API/direct parity, повтор
+решения с прежним временем/ревизией, CAS, исходный прогноз, отказ ML, ручное решение,
+восстановление и границы профилей. Пользователь также показал UI с прогнозом и первым
+решением; сообщил, что исходный прогноз после повторного открытия не изменился.
+Полный UI review и явное подтверждение выбранного приоритета открыты; smoke не измеряет accuracy.
+Ассистент читал source, metadata и отчёт без повторного execution.
+[Порядок проверки](10-integration/README.md).
+
 <!-- POLARIS-9.7-IMP:BEGIN -->
 
 **29.11.2026.** Завершено429 classifier fits; последние feature fits3+12+18 учтены отдельно. Пользователь выполнил38 focused `-k Final` tests: OK за27.660s после прежних408 tests OK. Repair, exact console grant, final run и sealed verify завершены. 9 classifiers +18 feature fits, warnings0/unresolved0, manifest4e115190…12ce2. Research ZIP SHA ba2a806d…f127a совпал с receipt; historical fallback, targets_not_met, бюджет0. Ассистент читал metadata/source и сверял hashes без project execution, model loading или original dataset replay. Polaris F4/G1/G2/H сохранены. Reserve24/not_run, Endava/overall acceptance_not_met; Endava validation и independent final закрыты. [Результат и границы](ml.md#endava-final-results).

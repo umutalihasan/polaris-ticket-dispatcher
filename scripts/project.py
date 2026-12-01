@@ -63,8 +63,10 @@ def main():
     sys.path.insert(0,str(ROOT))
     from src.artifact_bundle import add_cli,dispatch
     from src import recovery_research
+    from services import management
     add_cli(sub)
     recovery_research.add_cli(sub)
+    management.add_cli(sub)
     args=parser.parse_args()
     if args.command=='archive':
         archive(args.action,args.group)
@@ -72,11 +74,13 @@ def main():
         try:
             if args.command=='research':
                 recovery_research.dispatch(args,ROOT)
+            elif args.command=='integration':
+                management.dispatch(args,ROOT)
             else:
                 dispatch(args,ROOT)
         except Exception as exc:
             print(json.dumps(dict(status='failed',error=str(exc),automatic_retry=False),ensure_ascii=False),file=sys.stderr)
-            print('R7_FAILED_NO_AUTOMATIC_RETRY' if args.command=='research'
+            print('P10_FAILED_NO_AUTOMATIC_RETRY' if args.command=='integration' else 'R7_FAILED_NO_AUTOMATIC_RETRY' if args.command=='research'
                   else 'P09_BUNDLE_FAILED_NO_AUTOMATIC_RETRY',file=sys.stderr)
             raise SystemExit(2)
 

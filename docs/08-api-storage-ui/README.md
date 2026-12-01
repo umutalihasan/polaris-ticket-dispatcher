@@ -7,6 +7,7 @@ Core сохраняет исходный прогноз и решение опе
 **Текущая версия:** [контракт двух профилей](dual-profile/README.md),
 [схема V2](dual-profile/database/schema-v2.sql), [двухпрофильный макет](dual-profile/prototype/index.html).
 Материалы V1 сохранены для Polaris. Работающий HTTP/ML/DB/UI сценарий относится к №10.
+[Код и порядок локальной проверки №10](../10-integration/README.md).
 
 ![Архитектура двух профилей](dual-profile/assets/01-system.svg)
 
