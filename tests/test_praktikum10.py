@@ -1,5 +1,6 @@
 """Synthetic HTTP/contract checks. No PostgreSQL connection, real models or datasets."""
 import asyncio
+import copy
 import json
 import tempfile
 import unittest
@@ -12,6 +13,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from services import ml_runtime as runtime
+from services import management
 from services.core import create_app, MLClient, VERSION
 from services.ml import create_app as create_ml_app
 from services.protocol import BodyLimit, POLARIS, ENDAVA, Problem, ticket_text, validate
@@ -89,11 +91,19 @@ class CoreHTTPTests(unittest.TestCase):
 
     def test_invalid_body_has_unknown_previous_outcome_and_no_admission(self):
         self.bootstrap()
-        for body in ({**self.body, 'subject': '\ufeff'}, {**self.body, 'profile_id': ENDAVA},
+        for body in ({**self.body, 'subject': '\ufeff'}, {**self.body, 'text': ' '}, {**self.body, 'profile_id': ENDAVA},
                      {**self.body, 'text': 'x' * 2049}):
             response = self.client.post(self.prefix + '/tickets', headers=self.headers, json=body)
             self.assertEqual(response.status_code, 422)
             self.assertEqual(response.json()['effect_status'], 'unknown')
+        self.store.admit.assert_not_called()
+
+    def test_invalid_priority_is_rejected_before_decision_admission(self):
+        self.bootstrap()
+        response = self.client.put(self.prefix + '/tickets/' + str(uuid4()) + '/decision', headers=self.headers,
+            json={'expected_version': '0', 'prediction_id': None, 'department': 'engineering', 'priority': 'очень срочно'})
+        self.assertEqual(response.status_code, 422)
+        self.assertTrue(any(e['field'] == 'priority' for e in response.json()['errors']))
         self.store.admit.assert_not_called()
 
     def test_oversized_request_reports_current_attempt_only(self):
@@ -270,6 +280,146 @@ class RuntimeBoundaryTests(unittest.TestCase):
         self.assertIsNone(result['scores']['priority'])
         self.assertEqual(result['scores']['department'], .8)
 
+
+
+class ClosureEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = self.enterContext(tempfile.TemporaryDirectory())
+        self.home = Path(self.temp)
+        self.enterContext(patch.object(management, 'HOME', self.home))
+        self.enterContext(patch.object(management, 'source_fingerprints', return_value={'synthetic_source.py': 'a' * 64}))
+        self.enterContext(patch.object(management.subprocess, 'run', return_value=Mock(returncode=0, stdout='synthetic-commit\n')))
+
+    def direct(self):
+        return {'department': 'engineering', 'priority': 'high', 'model_version': VERSION,
+            'scores': {'department': .75, 'priority': None}, 'score_type': 'raw_class_probability',
+            'native_score_types': {'department': 'raw_probability_not_calibrated', 'priority': 'raw_margin_confidence_null'}}
+
+    def card(self):
+        prediction = {**inference(), 'id': str(uuid4()), 'created_at': '2026-12-02T00:00:00+00:00'}
+        decision = {'id': str(uuid4()), 'profile_id': POLARIS, 'department': 'engineering', 'priority': 'low',
+            'prediction_id': prediction['id'], 'operator_id': str(uuid4()), 'revision': '1',
+            'created_at': '2026-12-02T00:01:00+00:00'}
+        return {'ticket': {'id': str(uuid4()), 'profile_id': POLARIS, 'subject': '  Saved synthetic subject  ',
+                'text': ' Saved synthetic text ', 'created_at': '2026-12-02T00:00:00+00:00'},
+            'latest_operation': None, 'latest_prediction': prediction, 'current_decision': decision,
+            'decision_basis_prediction': prediction, 'decision_version': '1'}
+
+    def report(self):
+        normal = self.card()
+        before = self.card()
+        before['latest_prediction'] = before['decision_basis_prediction'] = None
+        before['current_decision']['prediction_id'] = None
+        after = copy.deepcopy(before)
+        after['latest_prediction'] = self.card()['latest_prediction']
+        failure = copy.deepcopy(before)
+        failure['current_decision'] = None
+        failure['decision_version'] = '0'
+        required = ['blank text rejected with field explanation', 'unknown valid ticket ID returns 404',
+            'unknown priority rejected with 422', 'invalid decision preserves previous decision and prediction',
+            '503 leaves stored text and no prediction or decision', 'full manual decision survives recovery',
+            'restored prediction is persisted', 'API/direct labels and version parity']
+        return {'format': management.EVIDENCE_FORMAT, 'stage': '10.integration-smoke', 'status': 'passed',
+            'recorded_at': '2026-12-02T00:03:00+00:00', 'git_commit': 'synthetic-commit',
+            'source_sha256': management.source_fingerprints(), 'new_fits': 0, 'new_feature_fits': 0,
+            'calibration_fits': 0, 'validation_read': False, 'final_test_read': False,
+            'check_results': [{'check': name, 'expected': True, 'actual': True} for name in required],
+            'cases': {'normal': {'after_decision': normal, 'after_invalid_decision': copy.deepcopy(normal),
+                'direct_input_source': 'stored_ticket_GET', 'invalid_decision_status': 422,
+                'comparisons': management.prediction_parity(normal['latest_prediction'], self.direct())},
+                'manual': {'failure_status': 503, 'after_503': failure, 'before_recovery': before, 'after_recovery': after}}}
+
+    def test_parity_rejects_foreign_version_label_confidence_and_nonfinite_scores(self):
+        for change in ({'model_version': 'foreign'}, {'priority': 'low'}, {'priority_confidence': .8},
+                       {'department_confidence': float('nan')}, {'bundle_id': 'foreign'}):
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    management.prediction_parity({**inference(), **change}, self.direct())
+
+    def test_recovery_requires_all_manual_fields_and_time_to_match(self):
+        before = self.card()['current_decision']
+        self.assertTrue(management.unchanged_decision(before, copy.deepcopy(before)))
+        for field in ('department', 'priority', 'operator_id', 'created_at', 'revision', 'prediction_id', 'id'):
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    management.unchanged_decision(before, {**before, field: 'changed'})
+
+    def compare_with_mock_api(self, card):
+        calls = []
+        client_type = httpx.Client
+        def handler(request):
+            calls.append((request.method, request.url.path))
+            return httpx.Response(200, json={} if request.url.path == '/api/v1/session' else card)
+        def client_factory(*args, **kwargs):
+            return client_type(*args, **kwargs, transport=httpx.MockTransport(handler))
+        self.enterContext(patch('httpx.Client', side_effect=client_factory))
+        direct = self.enterContext(patch.object(management, 'direct_prediction', return_value=self.direct()))
+        return calls, direct
+
+    def test_existing_ticket_comparison_reads_saved_input_and_never_mutates_api(self):
+        card = self.card()
+        calls, direct = self.compare_with_mock_api(card)
+        result = management.compare_ticket(card['ticket']['id'])
+        self.assertEqual(result['status'], 'passed')
+        self.assertEqual([method for method, _ in calls], ['GET', 'GET'])
+        direct.assert_called_once_with({'subject': card['ticket']['subject'], 'text': card['ticket']['text']})
+        report = json.loads(Path(result['report']).read_text(encoding='utf-8'))
+        self.assertTrue(report['stored_input_used'])
+        self.assertEqual(report['ticket_snapshot'], card)
+        self.assertEqual(report['new_fits'], 0)
+
+    def test_missing_prediction_never_starts_direct_inference_or_auto_requests_prediction(self):
+        card = self.card()
+        card['latest_prediction'] = None
+        card['current_decision'] = card['decision_basis_prediction'] = None
+        card['decision_version'] = '0'
+        calls, direct = self.compare_with_mock_api(card)
+        with self.assertRaisesRegex(ValueError, 'no prediction'):
+            management.compare_ticket(card['ticket']['id'])
+        direct.assert_not_called()
+        self.assertEqual([method for method, _ in calls], ['GET', 'GET'])
+
+    def test_legacy_or_incomplete_evidence_cannot_be_promoted(self):
+        for mutation in ({'format': 'historical'}, {'check_results': []}, {'validation_read': True}, {'new_fits': 1}):
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(ValueError):
+                    management.validate_submission({**self.report(), **mutation})
+
+    def test_export_validation_rejects_changed_recovery_timestamp(self):
+        report = self.report()
+        report['cases']['manual']['after_recovery']['current_decision']['created_at'] = '2026-12-02T00:02:00+00:00'
+        with self.assertRaisesRegex(ValueError, 'decision changed'):
+            management.validate_submission(report)
+
+    def test_summary_escapes_runtime_text_and_keeps_reviews_pending(self):
+        report = self.report()
+        report['cases']['normal']['after_decision']['ticket']['subject'] = '<script>synthetic</script>'
+        rendered = management.submission_html(report)
+        self.assertNotIn('<script>', rendered)
+        self.assertIn('&lt;script&gt;', rendered)
+        self.assertIn('не подтверждены', rendered)
+
+    def test_export_contains_only_evidence_and_hashes_without_model_or_settings_files(self):
+        path = self.home / 'smoke-synthetic.json'
+        path.write_text(json.dumps(self.report()), encoding='utf-8')
+        settings = self.home / 'settings.json'
+        settings.write_text('{"database_url":"synthetic-secret"}', encoding='utf-8')
+        result = management.submission(path)
+        with management.ZipFile(result['zip']) as z:
+            self.assertEqual(set(z.namelist()), {'summary.html', 'README.txt', 'evidence/smoke.json', 'manifest.json'})
+            manifest = json.loads(z.read('manifest.json'))
+            for member, item in manifest['files'].items():
+                self.assertEqual(management.hashlib.sha256(z.read(member)).hexdigest(), item['sha256'])
+            self.assertNotIn(b'synthetic-secret', b''.join(z.read(name) for name in z.namelist()))
+            self.assertEqual(manifest['independent_review'], 'not_run')
+
+    def test_export_rejects_sources_changed_after_execution(self):
+        report = self.report()
+        report['source_sha256'] = {'synthetic_source.py': 'changed'}
+        path = self.home / 'smoke-stale.json'
+        path.write_text(json.dumps(report), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'sources changed'):
+            management.submission(path)
 
 
 if __name__ == '__main__':

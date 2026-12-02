@@ -12,13 +12,18 @@ export class ApiError extends Error {
       RECOVERY_EPOCH_MISMATCH: 'Состояние сервера изменилось. Переподключитесь и выполните сверку.',
       AUTHENTICATION_REQUIRED: 'Сессия закончилась. Переподключитесь к рабочему месту.'
     };
-    super(messages[problem.code] || problem.detail || problem.code);
+    const fields = problem.errors?.map(item => item.field).join(', ');
+    super(`${status} ${problem.code}: ${messages[problem.code] || problem.detail || problem.code}`
+      + (fields ? `. Поля: ${fields}` : ''));
   }
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, { ...init, credentials: 'same-origin', cache: 'no-store' });
-  const data = await response.json();
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => {
+    throw Error(`${response.status}: сервер вернул нечитаемый ответ. Уточните исход команды перед повтором.`);
+  });
   if (!response.ok) throw new ApiError(data, response.status);
   return data as T;
 }

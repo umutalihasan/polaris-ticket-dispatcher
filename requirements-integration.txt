@@ -1,4 +1,6 @@
 -c requirements-lock.txt
-fastapi>=0.115,<1
-uvicorn>=0.30,<1
-psycopg[binary]>=3.2,<4
+fastapi==0.165.0
+uvicorn==0.55.0
+psycopg[binary]==3.3.9
+starlette==1.10.0
+pydantic==2.14.4

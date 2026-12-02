@@ -1,19 +1,122 @@
 """Один CLI подготовки и проверки интеграции №10; команды исполняет пользователь."""
 import hashlib
+import html
+import importlib.metadata
 import json
+import math
 import os
+import platform
 import secrets
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
+from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 POLARIS, ENDAVA = 'polaris-support-v1', 'endava-native-v1'
 
 HOME = ROOT / 'artifacts/praktikum10'
+EVIDENCE_FORMAT = 'polaris-praktikum10-evidence/2'
+EVIDENCE_SOURCES = (
+    'services/__init__.py', 'services/management.py', 'services/core.py', 'services/store.py', 'services/protocol.py',
+    'services/ml.py', 'services/ml_runtime.py', 'scripts/project.py', 'tests/test_praktikum10.py',
+    'frontend/src/pages/workspace/Workspace.tsx', 'frontend/src/shared/api.ts',
+    'frontend/src/entities/ticket.ts', 'frontend/src/app/main.tsx', 'frontend/src/app/style.css',
+    'frontend/src/features/command/machine.ts', 'frontend/index.html', 'frontend/tsconfig.json',
+    'frontend/package.json', 'frontend/package-lock.json',
+    'contracts/public-api-v2.openapi.yaml', 'contracts/internal-ml-v2.openapi.yaml',
+    'contracts/domain-profiles.json', 'contracts/validation-policy.json', 'contracts/errors-v2.json',
+    'contracts/public-api.openapi.yaml',
+    'docs/08-api-storage-ui/dual-profile/database/schema-v2.sql', 'requirements-integration.txt', 'requirements-lock.txt',
+)
+
+
+def source_fingerprints():
+    return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in EVIDENCE_SOURCES}
+
+
+def write_evidence(prefix, result):
+    HOME.mkdir(parents=True, exist_ok=True)
+    revision = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
+                              text=True, timeout=10, check=False)
+    result.update(format=EVIDENCE_FORMAT, recorded_at=datetime.now(timezone.utc).isoformat(),
+        git_commit=revision.stdout.strip() if revision.returncode == 0 else None,
+        source_sha256=source_fingerprints(), new_fits=0, new_feature_fits=0, calibration_fits=0,
+        validation_read=False, final_test_read=False, independent_review='not_run')
+    result['environment'] = {'python': platform.python_version(), 'packages': {
+        name: importlib.metadata.version(name) for name in
+        ('fastapi', 'uvicorn', 'starlette', 'pydantic', 'psycopg', 'scikit-learn', 'pandas', 'joblib')}}
+    name = prefix + '-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:8] + '.json'
+    path = HOME / name
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(result, stream, ensure_ascii=False, indent=2, allow_nan=False)
+    return path
+
+
+def direct_prediction(payload):
+    process = subprocess.run([sys.executable, '-B', '-I', str(ROOT / 'services/ml_runtime.py'), '--direct'],
+        input=json.dumps(payload, ensure_ascii=False).encode('utf-8'), capture_output=True, timeout=45, check=True)
+    return json.loads(process.stdout)
+
+
+def prediction_parity(prediction, direct):
+    version = direct['model_version']
+    if prediction.get('profile_id') != POLARIS or prediction.get('bundle_id') != 'polaris-p09-0.1.0-prep.2' \
+            or prediction.get('taxonomy_version') != '1.0.0' or prediction.get('score_type') != 'raw_class_probability' \
+            or prediction.get('task_model_versions') != {'department': version, 'priority': version} \
+            or direct.get('score_type') != 'raw_class_probability' or direct.get('native_score_types') != {
+                'department': 'raw_probability_not_calibrated', 'priority': 'raw_margin_confidence_null'}:
+        raise ValueError('API/direct provenance or score semantics mismatch')
+    for task in ('department', 'priority'):
+        if prediction[task] != direct[task]:
+            raise ValueError('API/direct label mismatch: ' + task)
+    if prediction['model_version'] != direct['model_version']:
+        raise ValueError('API/direct model version mismatch')
+    a, b = prediction['department_confidence'], direct['scores']['department']
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+           or not 0 <= v <= 1 for v in (a, b)) or abs(a - b) > 1e-12:
+        raise ValueError('API/direct LR probability mismatch')
+    if prediction['priority_confidence'] is not None or direct['scores']['priority'] is not None:
+        raise ValueError('SVC confidence must remain null')
+    return [{'task': task, 'api': prediction[task], 'direct': direct[task], 'matches': True}
+            for task in ('department', 'priority')]
+
+
+def unchanged_decision(before, after):
+    fields = ('id', 'profile_id', 'department', 'priority', 'prediction_id', 'operator_id', 'created_at', 'revision')
+    if not before or not after or any(field not in before or before[field] != after.get(field) for field in fields):
+        raise ValueError('Manual decision changed after model recovery')
+    return True
+
+
+def compare_ticket(ticket_id):
+    """Чтение существующего ID и отдельный predict; никаких POST/PUT или CSV."""
+    import httpx
+    from services.protocol import validate
+    tid = str(UUID(str(ticket_id)))
+    with httpx.Client(base_url='http://127.0.0.1:8000', trust_env=False, timeout=15) as client:
+        response = client.get('/api/v1/session')
+        response.raise_for_status()
+        response = client.get('/api/v2/workspaces/' + POLARIS + '/tickets/' + tid)
+        response.raise_for_status()
+        detail = validate('PolarisDetail', response.json())
+    if detail['ticket']['id'] != tid:
+        raise ValueError('Unexpected ticket ID')
+    prediction = detail['latest_prediction']
+    if prediction is None:
+        raise ValueError('The ticket has no prediction. Request it in the application first.')
+    payload = {name: detail['ticket'][name] for name in ('subject', 'text')}
+    comparisons = prediction_parity(prediction, direct_prediction(payload))
+    for item in comparisons:
+        print(item['task'], item['direct'], 'совпало')
+    path = write_evidence('compare', {'stage': '10.existing-ticket-comparison', 'status': 'passed',
+        'ticket_id': tid, 'stored_input_used': True, 'model_version': prediction['model_version'],
+        'comparisons': comparisons, 'ticket_snapshot': detail,
+        'scope': 'existing runtime ticket; read-only API plus isolated direct inference; not accuracy'})
+    return {'status': 'passed', 'ticket_id': tid, 'report': str(path), 'comparisons': comparisons, 'new_fits': 0}
 
 
 def configure():
@@ -73,11 +176,12 @@ def smoke():
     flag = HOME / 'offline.flag'
     if flag.exists():
         raise ValueError('Disable the existing offline flag before the smoke check')
-    checks, timings = [], []
+    checks, timings, check_results, cases = [], [], [], {}
     def expect(condition, name):
         if not condition:
             raise ValueError('Integration check failed: ' + name)
         checks.append(name)
+        check_results.append({'check': name, 'expected': True, 'actual': True})
     with httpx.Client(base_url='http://127.0.0.1:8000', trust_env=False, timeout=15) as client:
         session = client.get('/api/v1/session')
         session.raise_for_status()
@@ -100,10 +204,22 @@ def smoke():
         created = request('POST', prefix + '/tickets', payload, key)
         expect(created.status_code == 201, 'create ticket')
         tid = created.json()['ticket_id']
+        path = prefix + '/tickets/' + tid
+        response = client.get(path)
+        expect(response.status_code == 200, 'created ticket can be read')
+        initial = response.json()
+        expect(initial['ticket']['subject'] == payload['subject'] and initial['ticket']['text'] == payload['text']
+               and initial['latest_prediction'] is None and initial['current_decision'] is None,
+               'text is stored before prediction and decision')
+        blank = request('POST', prefix + '/tickets', {**payload, 'text': ' '})
+        expect(blank.status_code == 422 and any(e['field'] == 'text' for e in blank.json().get('errors', [])),
+               'blank text rejected with field explanation')
+        missing = client.get(prefix + '/tickets/' + str(uuid4()))
+        expect(missing.status_code == 404 and missing.json()['code'] == 'TICKET_NOT_FOUND',
+               'unknown valid ticket ID returns 404')
         expect(request('POST', prefix + '/tickets', payload, key).json() == created.json(), 'create replay keeps ticket ID')
         mismatch = request('POST', prefix + '/tickets', {**payload, 'subject': payload['subject'] + '!'}, key)
         expect(mismatch.status_code == 422 and mismatch.json()['code'] == 'IDEMPOTENCY_KEY_MISMATCH', 'changed payload rejected')
-        path = prefix + '/tickets/' + tid
         predict_key = str(uuid4())
         predicted = request('POST', path + '/predict', key=predict_key)
         expect(predicted.status_code == 200, 'normal prediction')
@@ -113,9 +229,12 @@ def smoke():
         receipt = client.get(prefix + '/commands/' + predict_key, headers=headers)
         expect(receipt.status_code == 200 and receipt.json()['status'] == 'succeeded'
                and receipt.json()['result'] == predicted.json(), 'command lookup returns original prediction receipt')
-        process = subprocess.run([sys.executable, '-B', '-I', str(ROOT / 'services/ml_runtime.py'), '--direct'],
-            input=json.dumps(payload).encode('utf-8'), capture_output=True, timeout=45, check=True)
-        direct = json.loads(process.stdout)
+        predicted_detail = client.get(path).json()
+        expect(predicted_detail['latest_prediction'] == prediction and predicted_detail['current_decision'] is None,
+               'prediction is persisted before operator decision')
+        stored_input = {name: predicted_detail['ticket'][name] for name in ('subject', 'text')}
+        direct = direct_prediction(stored_input)
+        comparisons = prediction_parity(prediction, direct)
         expect(all(prediction[k] == direct[k] for k in ('department', 'priority', 'model_version')), 'API/direct labels and version parity')
         expect(abs(prediction['department_confidence'] - direct['scores']['department']) <= 1e-12,
                'API/direct probability parity')
@@ -135,12 +254,27 @@ def smoke():
         detail = client.get(path).json()
         expect(detail['latest_prediction'] == prediction and detail['decision_basis_prediction'] == prediction,
                'original prediction and decision basis preserved')
+        invalid = request('PUT', path + '/decision', {**decision,
+            'expected_version': detail['decision_version'], 'priority': 'очень срочно'})
+        expect(invalid.status_code == 422 and any(e['field'] == 'priority' for e in invalid.json().get('errors', [])),
+               'unknown priority rejected with 422')
+        after_invalid = client.get(path).json()
+        expect(after_invalid['current_decision'] == detail['current_decision']
+               and after_invalid['latest_prediction'] == prediction,
+               'invalid decision preserves previous decision and prediction')
+        cases['normal'] = {'after_creation': initial, 'after_prediction': predicted_detail,
+            'after_decision': detail, 'after_invalid_decision': after_invalid,
+            'invalid_decision_status': invalid.status_code, 'comparisons': comparisons,
+            'direct_input_source': 'stored_ticket_GET'}
         second = request('POST', prefix + '/tickets', payload).json()['ticket_id']
         second_path = prefix + '/tickets/' + second
         nonce = secrets.token_hex(16)
         with flag.open('x', encoding='utf-8') as stream:
             stream.write(nonce)
         try:
+            cached = request('POST', path + '/predict', key=predict_key)
+            expect(cached.status_code == 200 and cached.json() == predicted.json(),
+                   'saved prediction command replay survives outage')
             failed_key = str(uuid4())
             failed = request('POST', second_path + '/predict', key=failed_key)
             expect(failed.status_code == 503 and failed.json()['effect_status'] == 'not_applied', 'ML failure terminalized')
@@ -149,6 +283,11 @@ def smoke():
             receipt = client.get(prefix + '/commands/' + failed_key, headers=headers)
             expect(receipt.status_code == 200 and receipt.json()['status'] == 'failed'
                    and receipt.json()['result'] == failed.json(), 'failed command is durably discoverable')
+            failure_card = client.get(second_path).json()
+            expect(failure_card['ticket']['subject'] == payload['subject']
+                   and failure_card['ticket']['text'] == payload['text']
+                   and failure_card['latest_prediction'] is None and failure_card['current_decision'] is None,
+                   '503 leaves stored text and no prediction or decision')
             manual = request('PUT', second_path + '/decision', {'expected_version': '0', 'prediction_id': None,
                 'department': 'engineering', 'priority': 'high'})
             expect(manual.status_code == 201, 'manual decision during ML failure')
@@ -159,8 +298,15 @@ def smoke():
                 flag.unlink()
         restored = request('POST', second_path + '/predict')
         expect(restored.status_code == 200, 'model restored')
-        expect(client.get(second_path).json()['current_decision']['prediction_id'] is None,
+        recovered = client.get(second_path).json()
+        expect(recovered['current_decision']['prediction_id'] is None,
                'new prediction does not rewrite manual decision basis')
+        expect(unchanged_decision(row['current_decision'], recovered['current_decision']),
+               'full manual decision survives recovery')
+        expect(recovered['latest_prediction'] == restored.json()['prediction'],
+               'restored prediction is persisted')
+        cases['manual'] = {'failure_status': failed.status_code, 'after_503': failure_card,
+            'before_recovery': row, 'after_recovery': recovered}
         endava = '/api/v2/workspaces/' + ENDAVA
         cap = client.get(endava + '/capabilities').json()
         expect(not cap['prediction_ready'] and all(not t['trained_labels'] for t in cap['tasks']), 'Endava manual-only capability')
@@ -171,22 +317,145 @@ def smoke():
         expect(client.get(endava + '/tickets/' + tid).status_code == 404, 'cross-profile ticket hidden')
         expect(client.get(endava + '/commands/' + predict_key, headers=headers).status_code == 404,
                'cross-profile command hidden')
-    result = {'stage': '10.integration-smoke', 'status': 'passed', 'checks': checks, 'request_timings': timings,
+    result = {'stage': '10.integration-smoke', 'status': 'passed', 'checks': checks,
+              'check_results': check_results, 'cases': cases, 'request_timings': timings,
               'ticket_ids': [tid, second, endava_id], 'new_fits': 0, 'validation_read': False, 'final_test_read': False,
+              'browser_review': 'pending', 'demonstration_input': 'published_anonymized_contract_example_not_demo10',
               'scope': 'local integration; not accuracy, load testing, independent peer review or production acceptance'}
-    name = 'smoke-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:8] + '.json'
-    with (HOME / name).open('x', encoding='utf-8') as stream:
-        json.dump(result, stream, ensure_ascii=False, indent=2)
-    return {'status': 'passed', 'checks': len(checks), 'report': str(HOME / name), 'new_fits': 0}
+    report = write_evidence('smoke', result)
+    return {'status': 'passed', 'checks': len(checks), 'report': str(report), 'new_fits': 0}
+
+
+def validate_submission(report):
+    if report.get('format') != EVIDENCE_FORMAT or report.get('stage') != '10.integration-smoke' \
+            or report.get('status') != 'passed':
+        raise ValueError('A successful expanded smoke report is required; historical reports remain unchanged')
+    if any(report.get(name) != 0 for name in ('new_fits', 'new_feature_fits', 'calibration_fits')) \
+            or report.get('validation_read') is not False or report.get('final_test_read') is not False:
+        raise ValueError('Unexpected evidence scope')
+    required = {'blank text rejected with field explanation', 'unknown valid ticket ID returns 404',
+        'unknown priority rejected with 422', 'invalid decision preserves previous decision and prediction',
+        '503 leaves stored text and no prediction or decision', 'full manual decision survives recovery',
+        'restored prediction is persisted', 'API/direct labels and version parity'}
+    checks = report.get('check_results', [])
+    if not checks or any(c.get('expected') is not True or c.get('actual') is not True for c in checks) \
+            or not required.issubset({c['check'] for c in checks}):
+        raise ValueError('Required lesson checks are missing')
+    normal, manual = report['cases']['normal'], report['cases']['manual']
+    card = normal['after_decision']
+    if normal['direct_input_source'] != 'stored_ticket_GET' or normal['invalid_decision_status'] != 422 \
+            or normal['after_invalid_decision']['current_decision'] != card['current_decision'] \
+            or card['latest_prediction']['priority'] == card['current_decision']['priority']:
+        raise ValueError('Normal route or invalid-priority evidence is incomplete')
+    if len(normal['comparisons']) != 2 or {c['task'] for c in normal['comparisons']} != {'department', 'priority'} \
+            or any(c.get('matches') is not True or c['api'] != c['direct'] for c in normal['comparisons']):
+        raise ValueError('Both target comparisons are required')
+    before, after = manual['before_recovery'], manual['after_recovery']
+    if manual['failure_status'] != 503 or manual['after_503']['latest_prediction'] is not None \
+            or after['latest_prediction'] is None or before['ticket'] != after['ticket'] \
+            or before['ticket']['id'] != manual['after_503']['ticket']['id']:
+        raise ValueError('Failure/recovery snapshots are inconsistent')
+    unchanged_decision(before['current_decision'], after['current_decision'])
+
+
+def submission_html(report):
+    esc = lambda value: html.escape(str(value))
+    environment = report.get('environment', {})
+    normal, manual = report['cases']['normal'], report['cases']['manual']
+    card = normal['after_decision']
+    pred = card['latest_prediction']
+    def table(rows):
+        return '<table>' + ''.join('<tr><th>' + esc(name) + '</th><td>' + esc(value) + '</td></tr>'
+                                  for name, value in rows) + '</table>'
+    def decision_rows(decision):
+        return [(name, decision[name]) for name in ('department', 'priority', 'operator_id', 'created_at', 'revision', 'prediction_id')]
+    comparison = '; '.join(c['task'] + ': ' + c['api'] + ' = ' + c['direct'] + ' (совпало)'
+                           for c in normal['comparisons'])
+    checks = '<details><summary>Проверки: ' + str(len(report['check_results'])) + '</summary>' + table(
+        [(c['check'], 'ожидалось: true; получено: true') for c in report['check_results']]) + '</details>'
+    return ('<!doctype html><html lang="ru"><meta charset="utf-8"><title>Практикум 10: проверка интеграции</title>'
+        '<style>body{font:16px/1.5 system-ui;max-width:980px;margin:32px auto;padding:0 20px;color:#17263d}'
+        'table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid #c8ceda;padding:8px;text-align:left;overflow-wrap:anywhere}'
+        'th{width:32%}pre{white-space:pre-wrap;overflow-wrap:anywhere}h1,h2{line-height:1.2}</style>'
+        '<h1>Практикум 10: проверка интеграции</h1>'
+        '<p>Свои frozen модели Polaris №9; опубликованный обезличенный пример контракта №8. Demo-10 не использовалась.</p>'
+        + table([('Дата проверки UTC', report['recorded_at']), ('Базовый commit', report['git_commit']),
+                 ('Python', environment.get('python', 'см. JSON')),
+                 ('Библиотеки', '; '.join(name + ' ' + version for name, version in environment.get('packages', {}).items())),
+                 ('Версия моделей', pred['model_version']), ('Bundle', pred['bundle_id']),
+                 ('Новые обучения', 0), ('Browser review / проверка другим участником', 'не подтверждены')])
+        + '<h2>Обычный маршрут</h2>' + table([('ID', card['ticket']['id']),
+            ('Тема', card['ticket']['subject']), ('Текст', card['ticket']['text']),
+            ('Модель: department / priority', pred['department'] + ' / ' + pred['priority']),
+            ('Department: оценка без калибровки', pred['department_confidence']),
+            ('Priority: оценка', 'null; LinearSVC decision margin не превращается в confidence'),
+            ('API / прямой вызов', comparison)]) + table(decision_rows(card['current_decision']))
+        + '<p>Неизвестный приоритет: 422; прежнее корректное решение и прогноз сохранены.</p>'
+        '<h2>Отказ и восстановление</h2>' + table([('ID', manual['before_recovery']['ticket']['id']),
+            ('После отказа', '503; текст сохранён; latest_prediction=null'),
+            ('После восстановления', '200; прогноз с версией сохранён; решение полностью совпало')])
+        + '<h3>Ручное решение до восстановления</h3>' + table(decision_rows(manual['before_recovery']['current_decision']))
+        + '<h3>То же решение после восстановления</h3>' + table(decision_rows(manual['after_recovery']['current_decision']))
+        + checks + '<h2>Границы результата</h2><p>Это проверка интеграции, не accuracy, нагрузочная проверка '
+        'или независимая рецензия. Значения в HTML получены из API; browser reload проверяется отдельно. '
+        'Git commit указан на момент запуска; точные исполненные источники закреплены SHA в JSON. '
+        'Новых fit, calibration и доступа к validation/final нет.</p></html>')
+
+
+def submission(report_path=None):
+    candidates = sorted(HOME.glob('smoke-*.json'))
+    if report_path is None:
+        if not candidates:
+            raise ValueError('Run the expanded smoke check first')
+        report_path = candidates[-1]
+    path = Path(report_path).absolute()
+    if not path.resolve().is_relative_to(HOME.resolve()) or path.is_symlink() \
+            or not path.name.startswith('smoke-') or path.suffix != '.json' or path.stat().st_size > 4 * 1024**2:
+        raise ValueError('Select a local integration smoke report')
+    raw = path.read_bytes()
+    report = json.loads(raw)
+    validate_submission(report)
+    if report['source_sha256'] != source_fingerprints():
+        raise ValueError('Execution sources changed after the smoke report; evidence cannot be relabelled')
+    content = {
+        'summary.html': submission_html(report).encode('utf-8'),
+        'evidence/smoke.json': raw,
+        'README.txt': ('Пакет доказательств №10; код и модели запускаются из repository по docs/10-integration/README.md.\n'
+            'Модели, пароли и datasets в этот ZIP не входят.\n'
+            'Откройте summary.html. В evidence/smoke.json сохранены фактические состояния двух заявок.\n'
+            'Проверка другим участником и полный UI review ещё не подтверждены.\n').encode('utf-8'),
+    }
+    manifest = {'format': 'polaris-praktikum10-submission-evidence/1',
+        'status': 'evidence_prepared_reviews_pending',
+        'files': {name: {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()} for name, data in content.items()},
+        'new_fits': 0, 'validation_read': False, 'final_test_read': False, 'independent_review': 'not_run'}
+    content['manifest.json'] = json.dumps(manifest, ensure_ascii=False, indent=2).encode('utf-8')
+    name = 'Polaris_Praktikum10_Evidence_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:8] + '.zip'
+    destination = HOME / 'submission'
+    destination.mkdir(parents=True, exist_ok=True)
+    archive = destination / name
+    with ZipFile(archive, 'x', compression=ZIP_DEFLATED) as z:
+        for member, data in content.items():
+            z.writestr(member, data)
+    with ZipFile(archive) as z:
+        if set(z.namelist()) != set(content) or any(z.read(name) != data for name, data in content.items()):
+            raise ValueError('Submission ZIP readback mismatch')
+    return {'status': manifest['status'], 'zip': str(archive), 'sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+            'files': len(content), 'new_fits': 0, 'report': str(path)}
 
 
 def add_cli(subparsers):
     parser = subparsers.add_parser('integration', help='Local Core/ML integration, no model training')
-    parser.add_argument('action', choices=('configure', 'init-db', 'models-prepare', 'check', 'offline-on', 'offline-off', 'smoke'))
+    parser.add_argument('action', choices=('configure', 'init-db', 'models-prepare', 'check', 'offline-on', 'offline-off',
+                                         'smoke', 'compare', 'submission'))
+    parser.add_argument('--ticket', help='Existing Polaris UUID for compare')
+    parser.add_argument('--report', help='Local expanded smoke JSON for submission')
 
 
 def dispatch(args, root):
     from services.ml_runtime import prepare, inspect, check_environment
+    if (args.action != 'compare' and args.ticket) or (args.action != 'submission' and args.report):
+        raise ValueError('--ticket is for compare; --report is for submission')
     if args.action == 'configure':
         result = configure()
     elif args.action == 'init-db':
@@ -209,6 +478,12 @@ def dispatch(args, root):
         else:
             flag.unlink(missing_ok=True)
         result = {'status': args.action, 'new_fits': 0}
+    elif args.action == 'compare':
+        if not args.ticket:
+            raise ValueError('Provide --ticket UUID')
+        result = compare_ticket(args.ticket)
+    elif args.action == 'submission':
+        result = submission(args.report)
     else:
         result = smoke()
     print(json.dumps(result, ensure_ascii=False, indent=2))

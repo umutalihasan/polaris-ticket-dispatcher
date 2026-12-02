@@ -25,6 +25,7 @@ export interface Capability {
 }
 export interface ApiProblem {
   code: string; detail: string; command_status?: string; effect_status: string;
+  errors?: {field: string; code: string; message: string}[];
 }
 export const names: Record<string, string> = {
   department: 'Подразделение', priority: 'Приоритет', category: 'Category', ticket_type: 'Type', urgency: 'Urgency',

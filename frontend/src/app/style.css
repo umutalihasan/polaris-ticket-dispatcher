@@ -13,4 +13,5 @@ textarea{min-height:120px;resize:vertical}.check{display:flex;gap:8px;align-item
 .hint,small{color:var(--muted);line-height:1.6}.hint,small,h2{overflow-wrap:anywhere}.ticket-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .inbox{list-style:none;padding:0}.inbox button{text-align:left;display:block;width:100%;background:transparent;color:inherit;border-color:var(--line);overflow-wrap:anywhere}
 .inbox small{display:block}.message{min-height:28px;line-height:1.5}aside{border:1px solid #b78b35;padding:14px;border-radius:8px;margin:16px 0}
+dl>div{display:flex;gap:12px;margin:6px 0}dt{font-weight:600;min-width:135px}dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:800px){.columns{grid-template-columns:1fr}header{padding:14px;gap:10px}header span{display:none}main{padding:14px}}

@@ -181,9 +181,15 @@ export function Workspace({session, profile}: Props) {
         <label className="check"><input type="checkbox" checked={basis === null} disabled={busy || !!pending}
           onChange={e => setBasis(e.target.checked ? null : d.latest_prediction?.id ?? null)}/> Ручное решение без привязки к прогнозу</label>
         <button disabled={busy || !!pending || !capability.data} onClick={() => perform('save_decision')}>Сохранить решение</button>
-        {d.current_decision && <p className="hint">Ревизия {d.current_decision.revision}, оператор {d.current_decision.operator_id}<br/>
+        {d.current_decision && <div aria-label="Сохранённое решение"><h3>Сохранено на сервере</h3>
+          <dl>{capability.data?.tasks.map(task => {
+            const value = d.current_decision?.[task.task_id as keyof Decision];
+            return <div key={task.task_id}><dt>{names[task.task_id]}</dt><dd>
+              {typeof value === 'string' ? names[value] ?? value : 'Не применяется'}</dd></div>;
+          })}</dl>
+          <p className="hint">Ревизия {d.current_decision.revision}, оператор {d.current_decision.operator_id}<br/>
           {new Date(d.current_decision.created_at).toLocaleString()}<br/>
-          Основание: {d.current_decision.prediction_id ?? 'ручное решение'}</p>}
+          Основание: {d.current_decision.prediction_id ?? 'ручное решение'}</p></div>}
         {d.decision_basis_prediction && d.decision_basis_prediction.id !== d.latest_prediction?.id &&
           <p className="hint">Решение связано с прежней рекомендацией: {names[d.decision_basis_prediction.department]}
             {' · '}{names[d.decision_basis_prediction.priority]}. Новый прогноз её не заменяет.</p>}

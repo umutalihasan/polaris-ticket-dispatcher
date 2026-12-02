@@ -1,5 +1,5 @@
 <a id="current-status"></a>
-# Работа и открытые вопросы (01.12.2026)
+# Работа и открытые вопросы (02.12.2026)
 
 Последние выполненные этапы: **9.7.H, локальный пакет Polaris** и **9.7.R7.FINAL run/verify**.
 Endava research закрыт с targets_not_met; F3 остаётся technical review с ограничениями.
@@ -81,7 +81,7 @@ approval выполнены F4 и G1/G2; 18 новых tests OK за2.008s. Эк
 | Endava: единый finalization proposal | Остановлен на Category minimum/gate. U02 Oracle15+12, matched Type3+3 и nested не открываются. Targets прежние, Endava/overall acceptance_not_met; новый cycle требует отдельного основания/решения. Reserve24 сохранён. [План и stop conditions](ml.md#endava-finalization-plan) |
 | R7-C03 fixed mix | 322 tests OK за47.471s, evaluation/verify завершены, manifest47e0c8ec…4361f. Fits0/current405, Macro0.639829<0.652255, minimum/gate failed; Class1 TP7 ->4, Class3 TP28 ->19. Не повторять/не retune. [Результаты](ml.md#r7-category-mix-results) |
 | U02, новое продолжение | 368 tests OK за103.887s; по отдельному grant завершены15+12 fits и verify314 files, manifest24ef1209…fe4b5. Тогда current420/reserve24/not_run, budget0; mean Macro gain+0.002813, gate failed по FP. Последующий saved-score review/verify завершён без fit. [Результаты и scope](ml.md#r7-category-context-preparation) |
-| №10 | [Core/ML V2, PostgreSQL и React](10-integration/README.md): 22 tests/build и 27 API/DB smoke checks OK, new fits0. В UI показаны прогноз и первое решение; reload и полный browser review открыты. Endava manual-only |
+| №10 | [Интеграция](10-integration/README.md): 32 tests/build/compare и 38 checks OK; ZIP создан. Обычный и ручной UI-маршруты подтверждены пользователем; independent review открыт. Endava manual-only |
 | Последний Endava cycle | 38 focused tests OK за27.660s, explicit repair и console grant выполнены. 9 classifier +18 feature fits, current429, warnings0/unresolved0. Run/verify и research ZIP готовы, manifest4e115190…12ce2; historical fallback, targets_not_met, budget0/reserve24/not_run. [Итог](ml.md#endava-final-results) |
 | №12-16 | Runtime/fault/concurrency/WCAG, final evaluation, deployment, docs и защита |
 
