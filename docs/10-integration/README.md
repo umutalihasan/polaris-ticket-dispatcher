@@ -22,7 +22,7 @@ Endava доступна только для ручной обработки. П�
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed; stopped.' }
     Push-Location frontend
     try {
-        npm.cmd install
+        npm.cmd ci
         if ($LASTEXITCODE -ne 0) { throw 'Frontend installation failed.' }
         npm.cmd run build
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
@@ -45,7 +45,7 @@ Frontend lock сохранён; для повторной установки и�
 & {
     $ErrorActionPreference = 'Stop'
     $polarisPython = (Resolve-Path .\.venv\Scripts\python.exe).Path
-    foreach ($action in @('configure', 'init-db', 'models-prepare', 'check')) {
+    foreach ($action in @('configure', 'init-db', 'accounts-init', 'models-prepare', 'check')) {
         & $polarisPython -B scripts/project.py integration $action
         if ($LASTEXITCODE -ne 0) { throw "Integration $action failed; stopped." }
     }
@@ -54,13 +54,68 @@ Frontend lock сохранён; для повторной установки и�
 
 Init-db применяет существующую schema-v2.sql только к пустой БД и добавляет технические
 таблицы сессий и версии схемы. Непустая чужая БД не меняется; автоматической миграции нет.
-Configure включает явно локальный development identity adapter одного оператора,
-без нового login API. Это не production-аутентификация.
+Configure сохраняет локальные настройки. Accounts-init добавляет парольный вход и три
+аккаунта: operator, manager и customer. У каждого свой случайный пароль и UUID. Данные входа
+записываются только в artifacts/praktikum10/access/accounts.json; не включайте этот
+файл в Git или комплект доказательств. Повтор команды не сбрасывает пароли.
+При обновлении установки с двумя аккаунтами customer добавляется отдельно,
+прежние operator/manager UUID и пароли сохраняются.
+Перед первой миграцией остановите Core через Ctrl+C. Исходные заявки, прогнозы,
+решения и авторы не меняются; прежние автоматические сессии отзываются.
 
 Models-prepare копирует собственный frozen Polaris bundle в artifacts/praktikum10/models,
 проверяет F0/model/source fingerprints, классы и environment до joblib.load.
 Обучения, calibration и доступа к исходным CSV нет. Исходный bundle не меняется.
 При недоступности модели Core сохраняет заявки и ручные решения.
+
+<a id="clean-runtime"></a>
+### База и модели для чистой копии
+
+Из корня новой копии после [установки зависимостей](../../README.md#чистая-установка-polaris-на-windows)
+выполните команды в новом PowerShell. Укажите путь к уже подготовленной папке
+`artifacts/praktikum10/models` из исходного проекта. Копируйте её целиком, с манифестом,
+freeze receipt и runtime. Пользователь PostgreSQL должен иметь право `CREATEDB`.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $polarisPython = (Resolve-Path -LiteralPath '.\.venv\Scripts\python.exe').Path
+    $polarisArtifactDir = Join-Path (Get-Location).Path 'artifacts/praktikum10'
+    if (Test-Path -LiteralPath $polarisArtifactDir) { throw 'Use a fresh copy without artifacts/praktikum10.' }
+    $polarisModelSource = Read-Host 'Full path to the prepared artifacts/praktikum10/models folder'
+    $polarisModelSource = (Resolve-Path -LiteralPath $polarisModelSource).Path
+    if (-not (Test-Path -LiteralPath (Join-Path $polarisModelSource 'freeze.json') -PathType Leaf)) {
+        throw 'Select the prepared model package with freeze.json.'
+    }
+
+    $polarisCreatedb = 'C:\Program Files\PostgreSQL\17\bin\createdb.exe'
+    if (-not (Test-Path -LiteralPath $polarisCreatedb)) {
+        $polarisCreatedb = (Get-Command createdb.exe -ErrorAction Stop).Source
+    }
+    if ($env:POLARIS_DATABASE_URL) { throw 'Remove POLARIS_DATABASE_URL from this terminal before clean setup.' }
+    $env:PGHOST = '127.0.0.1'
+    $env:PGPORT = '5432'
+    $env:PGUSER = 'postgres'
+    $env:PGDATABASE = 'polaris_p11_demo_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $polarisPgPassword = Read-Host 'Local PostgreSQL password' -AsSecureString
+    $env:PGPASSWORD = [System.Net.NetworkCredential]::new('', $polarisPgPassword).Password
+    try {
+        & $polarisCreatedb -w -T template0 -E UTF8 $env:PGDATABASE
+        if ($LASTEXITCODE -ne 0) { throw 'Creation of the demo database failed.' }
+        New-Item -ItemType Directory -Path $polarisArtifactDir | Out-Null
+        Copy-Item -LiteralPath $polarisModelSource -Destination (Join-Path $polarisArtifactDir 'models') -Recurse
+        foreach ($action in @('configure', 'init-db', 'accounts-init', 'models-prepare', 'check')) {
+            & $polarisPython -B scripts/project.py integration $action
+            if ($LASTEXITCODE -ne 0) { throw "Integration $action failed." }
+        }
+    } finally {
+        Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    }
+}
+```
+
+После `P10_CHECK_OK_NO_FIT` запустите сервисы по командам ниже. Для входа используйте
+учётные данные из нового локального `artifacts/praktikum10/access/accounts.json`.
 
 ## 3. Два терминала
 
@@ -76,7 +131,7 @@ Models-prepare копирует собственный frozen Polaris bundle в 
 .\.venv\Scripts\python.exe -B -m uvicorn services.core:app --host 127.0.0.1 --port 8000
 ```
 
-Откройте http://127.0.0.1:8000/; API: http://127.0.0.1:8000/docs.
+Откройте http://127.0.0.1:8000/ и войдите как operator; API: http://127.0.0.1:8000/docs.
 Создайте англоязычную заявку, запросите прогноз, явно примените или исправьте его
 и сохраните решение. Повторно откройте карточку. Priority SVC confidence=null
 показывается как «Оценка недоступна», а не 0% или ошибка прогнозирования.
@@ -110,7 +165,9 @@ CAS, неизменность прогноза, 503 и ручное решени
 Команда читает сохранённые subject/text через GET и вызывает те же frozen модели
 в отдельном процессе. Ожидаются две строки «совпало» и P10_COMPARE_OK_NO_FIT.
 Вход, версия, классы и LR score сверяются; SVC confidence остаётся null.
-Сам compare не вызывает POST/PUT и не запрашивает отсутствующий прогноз автоматически.
+Compare выполняет POST только для входа. Бизнес-записей через POST/PUT нет;
+отсутствующий прогноз автоматически не запрашивается. Smoke/compare используют
+локальные учётные данные operator и не записывают пароль в отчёт.
 
 Затем выполните расширенный маршрут и экспорт. При ошибке блок останавливается:
 
@@ -186,8 +243,63 @@ manifest и 28 source fingerprints совпали при статической 
 пользователем. Независимый повтор другим участником остаётся открытым.
 Скриншот UI и заметка о проверке сохранены отдельно локально; прежний ZIP не переписан.
 Лимит 2 секунды не подтверждён; smoke записывает время запросов без заявления нагрузочной готовности.
-Production identity adapter, deployment и legacy V1 business routes остаются открытыми.
+Вход и dashboard дополнены после этих проверок; прежний ZIP остаётся историческим.
+Deployment, production hardening и legacy V1 business routes остаются открытыми.
 V1 session/bootstrap/logout и V2 реализуются без изменения исходных API/DDL контрактов.
+
+## Вход и роли, 02.12
+
+Интерфейс приведён к Navy & Gold с Muted Amethyst для рекомендаций, светлой и тёмной
+темами. После входа доступны обзор и очередь, руководителю также доступна команда.
+
+| Возможность | operator | manager | customer |
+|---|---|---|---|
+| Просмотр заявок и сохранённых решений | Да | Да | Свои заявки, без внутренних решений |
+| Создание заявки | Да | Нет | Только от своего имени |
+| Запрос прогноза | Да | Нет | Нет |
+| Сохранение и исправление решения | Да | Да, под собственным UUID | Нет |
+| Список сотрудников и вклад команды | Нет | Да | Нет |
+
+Сводка использует текущие решения выбранного профиля и поток за 7 дней UTC.
+«Мои решения» считает текущие решения аккаунта; чужая последующая ревизия меняет
+этот счётчик. Это не назначенные задачи, SLA, онлайн-присутствие или accuracy модели.
+Старые авторы отображаются как исторические операторы, без присвоения новым аккаунтам.
+
+Argon2id хранится в БД, cookie сессии HttpOnly/SameSite=Strict, вход защищён подписанным
+CSRF challenge и ограничением попыток. Выход отзывает сессию; отключённый аккаунт или
+изменённая auth_version больше не проходят проверку. Приложение не записывает пароли
+в browser storage или query cache.
+HTTP cookie без Secure допускается только для текущего loopback-режима. Публикация
+на поддомене потребует отдельной HTTPS-конфигурации и проверки защиты.
+
+Для существующей установки: остановите Core, выполните accounts-init, затем запустите
+Core заново. Выполните три группы synthetic tests и UI build:
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $polarisPython = (Resolve-Path .\.venv\Scripts\python.exe).Path
+    foreach ($pattern in @('test_praktikum10.py', 'test_access.py', 'test_customer_portal.py')) {
+        & $polarisPython -B -m unittest discover -s tests -p $pattern -v
+        if ($LASTEXITCODE -ne 0) { throw 'Synthetic tests failed; stopped.' }
+    }
+    Push-Location frontend
+    try {
+        npm.cmd run build
+        if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed; stopped.' }
+    } finally { Pop-Location }
+    & $polarisPython -B scripts/project.py integration accounts-init
+    if ($LASTEXITCODE -ne 0) { throw 'Account setup failed; stopped.' }
+}
+```
+
+При работающем Core выполните integration access-smoke. Это проверка входа, выхода,
+защиты анонимного доступа и различий ролей, без inference и новых бизнес-записей.
+Для полной регрессии после входа повторите integration smoke; он создаст новые
+runtime-примеры и выполнит inference готовых моделей. Прежние evidence не заменяются.
+Вручную: operator сохраняет решение, manager меняет его, после F5 видны новый автор
+и ревизия; operator не получает раздел команды. Статическая проверка Python/TypeScript
+выполнена; запуск этих tests/build/HTTP и визуальный review новой версии ожидаются.
 
 429 completed fits; nested not_run, reserve 24; Endava/overall acceptance_not_met.
 Validation и final не открываются. Итоговые 2 000 Polaris записей остаются для №13.
@@ -195,3 +307,39 @@ Validation и final не открываются. Итоговые 2 000 Polaris 
 Технические ссылки: [FastAPI lifespan](https://fastapi.tiangolo.com/advanced/events/),
 [Psycopg transactions](https://www.psycopg.org/psycopg3/docs/basic/transactions.html),
 [XState v5](https://stately.ai/docs/xstate/v5/quick-start), [TanStack Query](https://tanstack.com/query/latest/docs/framework/react/quick-start).
+
+## Клиентский канал
+
+Customer входит в отдельный кабинет, создаёт заявку и видит только свои обращения.
+Поля subject/text сохраняются без преобразований в общей очереди Polaris. Владелец
+и источник customer_portal определяются сервером и записываются в одной транзакции
+с заявкой и receipt. В старых данных новые владельцы не назначаются.
+
+| Маршрут | Назначение |
+|---|---|
+| POST /api/v2/customer/tickets | Создание с CSRF, epoch и Idempotency-Key |
+| GET /api/v2/customer/tickets | Только собственные обращения, keyset pagination |
+| GET /api/v2/customer/tickets/{id} | Чужая или внутренняя заявка возвращает 404 |
+| GET /api/v2/customer/commands/{key} | Сверка только своих клиентских команд |
+| GET /api/v2/workspaces/{profile}/tickets/{id}/intake | Источник и клиент, только для сотрудников |
+
+У customer нет доступа к staff API, статистике команды, прогнозам и редактированию
+решений. Поля owner/profile/priority/status во входном JSON не принимаются.
+Начальный статус «Получено поддержкой», после сохранённого решения «Маршрут определён».
+Закрытие проблемы этим не подтверждается. ML автоматически при отправке не вызывается.
+Первая страница очереди и статус клиента обновляются каждые 15 секунд в открытой
+вкладке; доступна и ручная кнопка. Поля решения оператора polling не перезаписывает.
+Лимит: 15 новых отправок за 15 минут на аккаунт; повтор прежнего ключа не создаёт дубль.
+
+После tests/build/accounts-init и запуска Core выполните:
+
+```powershell
+.\.venv\Scripts\python.exe -B scripts/project.py integration customer-smoke
+```
+
+Команда проверяет изоляцию клиента и персонала, idempotency и приём в общую очередь.
+Создаёт два новых runtime-примера, без inference/fit и исходных CSV. Ожидается
+P10_CUSTOMER_SMOKE_OK_NO_FIT. HTTP/DB checks и visual review выполняет пользователь;
+их успешность пока не подтверждена. Для ручной проверки откройте customer в отдельном
+профиле браузера: отправьте заявку, обработайте её как operator, обновите статус клиента.
+Текущий запуск остаётся на 127.0.0.1; публичный HTTPS-доступ является отдельным этапом.

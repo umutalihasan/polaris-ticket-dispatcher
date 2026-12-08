@@ -4,3 +4,22 @@ uvicorn==0.55.0
 psycopg[binary]==3.3.9
 starlette==1.10.0
 pydantic==2.14.4
+argon2-cffi==25.1.0
+
+# API, контракты и уже обученный Polaris. Версии заданы requirements-lock.txt.
+httpx
+PyYAML
+jsonschema[format-nongpl]
+joblib
+matplotlib
+numpy
+pandas
+psutil
+scikit-learn
+
+# Зависимости веб-стека, отсутствующие в ML lock.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+click==8.5.1
+opentelemetry-api==1.45.3
+typing-inspection==0.4.5

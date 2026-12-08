@@ -32,7 +32,7 @@ class CoreHTTPTests(unittest.TestCase):
         self.principal, self.epoch = str(uuid4()), str(uuid4())
         self.store.epoch.return_value = self.epoch
         self.store.recover_expired.return_value = 0
-        actor = {'principal_id': self.principal, 'csrf_token': 'synthetic-csrf'}
+        actor = {'principal_id': self.principal, 'csrf_token': 'synthetic-csrf', 'role': 'operator'}
         def session(token=None, create=False):
             if create or token == 'synthetic-token': return actor, 'synthetic-token'
             raise Problem('AUTHENTICATION_REQUIRED')
@@ -46,6 +46,7 @@ class CoreHTTPTests(unittest.TestCase):
         self.headers = {'X-Recovery-Epoch': self.epoch, 'X-CSRF-Token': 'synthetic-csrf', 'Idempotency-Key': str(uuid4())}
 
     def bootstrap(self):
+        self.client.cookies.set('polaris_session', 'synthetic-token')
         response = self.client.get('/api/v1/session')
         self.assertEqual(response.status_code, 200)
         validate('Session', response.json())
@@ -353,6 +354,7 @@ class ClosureEvidenceTests(unittest.TestCase):
         def client_factory(*args, **kwargs):
             return client_type(*args, **kwargs, transport=httpx.MockTransport(handler))
         self.enterContext(patch('httpx.Client', side_effect=client_factory))
+        self.enterContext(patch.object(management, 'authenticated', side_effect=lambda client: client.get('/api/v1/session').json()))
         direct = self.enterContext(patch.object(management, 'direct_prediction', return_value=self.direct()))
         return calls, direct
 

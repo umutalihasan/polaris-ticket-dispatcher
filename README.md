@@ -24,6 +24,8 @@ Macro F1 0.652255 / 0.991122 / 0.525148; Oracle/E2E U0 recall 0.789923 / 0.77967
 это не число разных финальных моделей. Nested не выполнена, резерв 24 сохранён.
 
 **№10: локальная интеграция проверена.** [Приложение](docs/10-integration/README.md):
+Добавлены парольный вход, роли оператора/руководителя, dashboard и кабинет клиента;
+проверки новой версии и создание аккаунтов выполняются по инструкции №10.
 Core, отдельный ML-сервис, PostgreSQL и React. Используются готовые модели №9;
 Пройдены 32 tests, UI build, сверка по ID и 38 API/DB checks; ZIP доказательств создан.
 Обычный и ручной UI-маршруты подтверждены пользователем; повтор другим участником открыт. Final test закрыт до №13
@@ -68,8 +70,8 @@ Core, отдельный ML-сервис, PostgreSQL и React. Использу�
 | 7 | Архитектура | Dual-profile target принят: [7R](docs/07-architecture/README.md) |
 | 8 | API, хранилище и интерфейс | [Материалы №8](docs/08-api-storage-ui/README.md); 8R.8 локально проверен: [итог](docs/verification.md#history) |
 | 9 | Первый ML-прототип | Polaris: модели, проверки и материалы к сдаче готовы. Endava research завершён, цели не достигнуты. [Результаты](docs/ml.md#endava-final-results) |
-| 10 | Интеграция | [Приложение и доказательства](docs/10-integration/README.md): 32 tests/build/compare и 38 checks OK; ZIP создан, human review открыт |
-| 11 | Git, ревью и сборка | Source checkpoint подготовлен; проверка чистой сборки и ревью остаются открытыми |
+| 10 | Интеграция | [Приложение и доказательства](docs/10-integration/README.md): 32 tests и 38 checks OK; login/dashboard подготовлены, их runtime review ожидается |
+| 11 | Git, ревью и сборка | [5 тестов и повторное открытие заявки после F5 подтверждены в чистой копии](docs/verification.md#p11-01). [GitHub Actions](docs/verification.md#p11-ci) настроен, первый прогон и ревью ожидаются |
 | 12 | Тестирование | Запланировано: тест-кейсы и реестр дефектов |
 | 13 | Проверка качества модели | Запланировано: финальная оценка на отложенной выборке |
 | 14 | Развёртывание | Запланировано: демонстрационная версия |
@@ -125,6 +127,67 @@ Endava исследуется отдельно с исходными native labe
 Это требования к результату. Их выполнение всем продуктом пока не подтверждено.
 
 ## Работа с проектом
+
+### Чистая установка Polaris на Windows
+
+Нужны Git, 64-битный CPython **3.15.2**, PostgreSQL 17 и Node.js **24.13.0**.
+Готовый ML-пакет проверяет версию Python и платформу при запуске.
+Для проверки опубликованного `main` клонируйте репозиторий в новую папку.
+
+```powershell
+git clone --branch main https://github.com/umutalihasan/polaris-ticket-dispatcher.git Polaris-clean
+if ($LASTEXITCODE -ne 0) { throw 'Clone failed.' }
+Set-Location -LiteralPath Polaris-clean
+git rev-parse HEAD
+git status --short
+```
+
+Проверяйте в копии тот коммит, в котором уже есть `tests/test_praktikum11.py`.
+Для текущих незакоммиченных правок используйте
+[отдельную копию исходников](docs/verification.md#p11-working-copy).
+
+Из корня копии установите зависимости и соберите интерфейс.
+
+```powershell
+if (-not (Test-Path -LiteralPath 'tests/test_praktikum11.py' -PathType Leaf)) { throw 'Use the source version containing the P11 tests.' }
+if (Test-Path -LiteralPath '.git/info/exclude' -PathType Leaf) {
+    Add-Content -LiteralPath '.git/info/exclude' -Value @('/.venv/', '/frontend/node_modules/', '/frontend/dist/', '/artifacts/', '__pycache__/')
+}
+py -3.15 -c "import platform,struct; assert (platform.system(), platform.machine(), platform.python_implementation(), platform.python_version(), struct.calcsize('P') * 8) == ('Windows','AMD64','CPython','3.15.2',64); print(platform.python_version())"
+if ($LASTEXITCODE -ne 0) { throw 'Expected CPython 3.15.2 x64.' }
+py -3.15 -m venv .venv
+if ($LASTEXITCODE -ne 0) { throw 'Venv creation failed.' }
+$polarisPython = (Resolve-Path -LiteralPath '.\.venv\Scripts\python.exe').Path
+& $polarisPython -B -m pip install -r requirements-integration.txt
+if ($LASTEXITCODE -ne 0) { throw 'Python installation failed.' }
+& $polarisPython -B -m pip check
+if ($LASTEXITCODE -ne 0) { throw 'Python dependency check failed.' }
+npm.cmd --prefix frontend ci
+if ($LASTEXITCODE -ne 0) { throw 'Frontend installation failed.' }
+npm.cmd --prefix frontend run build
+if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+```
+
+1. [Пять тестов №11](docs/verification.md#p11-01) выполняются на временной БД PostgreSQL. Ожидается `Ran 5 tests` и `OK`.
+2. [Подготовьте отдельную БД и пакет Polaris](docs/10-integration/README.md#clean-runtime).
+   Используется готовый пакет `polaris-p09-0.1.0-prep.2`, передаваемый локально вместе с его метаданными.
+3. В двух терминалах из корня копии запустите ML и Core.
+
+```powershell
+# Терминал 1
+.\.venv\Scripts\python.exe -B -m uvicorn services.ml:app --host 127.0.0.1 --port 8001
+# Терминал 2
+.\.venv\Scripts\python.exe -B -m uvicorn services.core:app --host 127.0.0.1 --port 8000
+```
+
+Откройте [интерфейс](http://127.0.0.1:8000/) и войдите под `operator` с паролем из
+локального `artifacts/praktikum10/access/accounts.json`. В
+[проверке готовности модели](http://127.0.0.1:8001/internal/v2/health/ready/polaris-support-v1)
+ожидается `ready: true`. Тема и текст обязательны.
+Например, для текста из одних пробелов API возвращает HTTP `422`,
+`code: VALIDATION_ERROR` и `errors[0].field: text`. У допустимых строк пробелы по краям сохраняются.
+
+### Другие команды
 
 Текущий интерфейс команд:
 

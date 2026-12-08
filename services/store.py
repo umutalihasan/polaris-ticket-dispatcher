@@ -53,20 +53,23 @@ class PostgresStore:
                 raise Problem('DATABASE_UNAVAILABLE', 'Сначала выполните integration init-db')
             return str(row['epoch'])
 
+    def access_ready(self):
+        with self.transaction() as db:
+            row = db.execute("SELECT to_regclass('public.runtime_ticket_intake') IS NOT NULL "
+                "AND to_regclass('public.runtime_customer_commands') IS NOT NULL "
+                "AND to_regclass('public.runtime_intake_limits') IS NOT NULL AS ready").fetchone()
+            return row['ready']
+
     def session(self, token=None, create=False):
         with self.transaction() as db:
             if token:
-                row = db.execute('SELECT * FROM runtime_sessions WHERE token_hash=%s AND revoked_at IS NULL '
-                    'AND expires_at>clock_timestamp()', (hashlib.sha256(token.encode()).digest(),)).fetchone()
+                row = db.execute('SELECT s.*,u.username,u.display_name,u.role FROM runtime_sessions s '
+                    'JOIN runtime_users u ON u.id=s.principal_id AND u.auth_version=s.auth_version '
+                    'WHERE s.token_hash=%s AND s.revoked_at IS NULL AND u.active '
+                    'AND s.expires_at>clock_timestamp()', (hashlib.sha256(token.encode()).digest(),)).fetchone()
                 if row:
                     return row, token
-            if not create:
-                raise Problem('AUTHENTICATION_REQUIRED')
-            token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-            row = db.execute("INSERT INTO runtime_sessions(token_hash,principal_id,csrf_token,expires_at) "
-                "VALUES(%s,%s,%s,clock_timestamp()+interval '8 hours') RETURNING *",
-                (hashlib.sha256(token.encode()).digest(), self.settings['operator_id'], csrf)).fetchone()
-            return row, token
+            raise Problem('AUTHENTICATION_REQUIRED')
 
     def logout(self, token):
         with self.transaction() as db:
@@ -112,9 +115,14 @@ class PostgresStore:
         return self._finish(db, cmd, 'failed', http_status=error.data['status'], error_code=error.data['code'],
                             error_context=error.data)
 
-    def admit(self, principal, epoch, key, profile, kind, tid, body):
-        canonical = json.dumps({'contract_version': 2, 'profile_id': profile, 'kind': kind,
-            'ticket_id': str(tid) if tid else None, 'body': body}, sort_keys=True, ensure_ascii=False,
+    def admit(self, principal, epoch, key, profile, kind, tid, body, customer=False):
+        if customer and (profile != POLARIS or kind != 'create'):
+            raise Problem('ACCESS_DENIED')
+        document = {'contract_version': 2, 'profile_id': profile, 'kind': kind,
+                    'ticket_id': str(tid) if tid else None, 'body': body}
+        if customer:
+            document['origin'] = 'customer_portal'
+        canonical = json.dumps(document, sort_keys=True, ensure_ascii=False,
             separators=(',', ':'), allow_nan=False).encode('utf-8')
         fingerprint = hmac.new(self.secret, canonical, hashlib.sha256).digest()
         lock_id = int.from_bytes(hashlib.sha256((principal + epoch + key).encode()).digest()[:8], 'big', signed=True)
@@ -132,11 +140,25 @@ class PostgresStore:
             cmd = db.execute("INSERT INTO commands(principal_id,epoch,key,kind,fingerprint,fingerprint_version,"
                 "fingerprint_key_id,status,profile_id,contract_version) VALUES(%s,%s,%s,%s,%s,2,'local-v1','running',%s,2) RETURNING *",
                 (principal, epoch, key, kind, fingerprint, profile)).fetchone()
+            if customer:
+                db.execute('INSERT INTO runtime_customer_commands(principal_id,epoch,key) VALUES(%s,%s,%s)',
+                           (principal, epoch, key))
             try:
                 if kind == 'create':
+                    if customer:
+                        limit = db.execute('''INSERT INTO runtime_intake_limits(bucket,customer_id,attempts)
+                            VALUES(floor(extract(epoch FROM clock_timestamp())/900)::bigint,%s,1)
+                            ON CONFLICT(bucket,customer_id) DO UPDATE SET attempts=runtime_intake_limits.attempts+1
+                            RETURNING attempts''', (principal,)).fetchone()
+                        if limit['attempts'] > 15:
+                            raise Problem('RATE_LIMITED', 'Лимит обращений исчерпан. Повторите через 15 минут.')
+                        db.execute('DELETE FROM runtime_intake_limits WHERE bucket<floor(extract(epoch FROM clock_timestamp())/900)::bigint-2')
                     ticket_id = str(uuid4())
                     db.execute('INSERT INTO tickets(id,profile_id,subject,text) VALUES(%s,%s,%s,%s)',
                                (ticket_id, profile, body['subject'], body['text']))
+                    if customer:
+                        db.execute('INSERT INTO runtime_ticket_intake(ticket_id,profile_id,customer_id) VALUES(%s,%s,%s)',
+                                   (ticket_id, profile, principal))
                     cmd = self._finish(db, cmd, 'succeeded', ticket_id=ticket_id, http_status=201)
                 else:
                     ticket = self._ticket(db, profile, tid, lock=True)
@@ -271,3 +293,57 @@ class PostgresStore:
             rows = db.execute('SELECT * FROM tickets WHERE profile_id=%s' + where +
                               ' ORDER BY created_at DESC,id DESC LIMIT %s', (*args, limit + 1)).fetchall()
             return [ticket_dto(row) for row in rows[:limit]], rows[limit - 1] if len(rows) > limit else None
+
+    def customer_command(self, principal, epoch, key):
+        with self.transaction() as db:
+            cmd = db.execute('SELECT c.* FROM commands c JOIN runtime_customer_commands r '
+                'USING(principal_id,epoch,key) WHERE c.principal_id=%s AND c.epoch=%s AND c.key=%s '
+                "AND c.kind='create' AND c.profile_id=%s AND c.contract_version=2",
+                (principal, epoch, key, POLARIS)).fetchone()
+            if not cmd:
+                raise Problem('COMMAND_NOT_FOUND')
+            _, result = self._result(db, cmd)
+            return {'key': str(cmd['key']), 'kind': cmd['kind'], 'status': cmd['status'],
+                    'original_http_status': cmd['http_status'], 'result': None if cmd['status'] == 'running' else result,
+                    'profile_id': POLARIS, 'contract_version': 2}
+
+    def customer_inbox(self, principal, before=None):
+        with self.transaction() as db:
+            where, args = '', [principal, POLARIS]
+            if before:
+                where = ' AND (t.created_at,t.id)<(%s,%s)'
+                args.extend(before)
+            rows = db.execute('''SELECT t.id,t.subject,t.text,t.created_at,t.current_decision_id,d.created_at AS routed_at
+                FROM runtime_ticket_intake i JOIN tickets t ON t.id=i.ticket_id AND t.profile_id=i.profile_id
+                LEFT JOIN decisions d ON d.id=t.current_decision_id
+                WHERE i.customer_id=%s AND i.profile_id=%s''' + where +
+                ' ORDER BY t.created_at DESC,t.id DESC LIMIT 21', args).fetchall()
+            return [customer_ticket_dto(row) for row in rows[:20]], rows[19] if len(rows) > 20 else None
+
+    def customer_detail(self, principal, tid):
+        with self.transaction() as db:
+            row = db.execute('''SELECT t.id,t.subject,t.text,t.created_at,t.current_decision_id,d.created_at AS routed_at
+                FROM runtime_ticket_intake i JOIN tickets t ON t.id=i.ticket_id AND t.profile_id=i.profile_id
+                LEFT JOIN decisions d ON d.id=t.current_decision_id
+                WHERE i.customer_id=%s AND i.profile_id=%s AND i.ticket_id=%s''', (principal, POLARIS, tid)).fetchone()
+            if not row:
+                raise Problem('TICKET_NOT_FOUND')
+            return customer_ticket_dto(row)
+
+    def intake(self, profile, tid):
+        with self.transaction() as db:
+            self._ticket(db, profile, tid)
+            row = db.execute('SELECT i.received_at,u.id,u.username,u.display_name,u.role FROM runtime_ticket_intake i '
+                'JOIN runtime_users u ON u.id=i.customer_id WHERE i.ticket_id=%s AND i.profile_id=%s',
+                (tid, profile)).fetchone()
+            if not row:
+                return {'channel': 'staff', 'customer': None, 'received_at': None}
+            return {'channel': 'customer_portal', 'received_at': row['received_at'].isoformat(),
+                    'customer': {k: str(row[k]) for k in ('id', 'username', 'display_name', 'role')}}
+
+
+def customer_ticket_dto(row):
+    return {'id': str(row['id']), 'subject': row['subject'], 'text': row['text'],
+            'created_at': row['created_at'].isoformat(),
+            'status': 'routed' if row['current_decision_id'] else 'received',
+            'routed_at': row['routed_at'].isoformat() if row['routed_at'] else None}

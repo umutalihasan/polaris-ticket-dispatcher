@@ -1,5 +1,8 @@
 import type { ApiProblem, Profile, Session } from '../entities/ticket';
 
+let accessGeneration = 0;
+export function resetAccessGeneration() { accessGeneration += 1; }
+
 export class ApiError extends Error {
   constructor(public problem: ApiProblem, public status: number) {
     const messages: Record<string, string> = {
@@ -19,12 +22,17 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const generation = accessGeneration;
   const response = await fetch(path, { ...init, credentials: 'same-origin', cache: 'no-store' });
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => {
     throw Error(`${response.status}: сервер вернул нечитаемый ответ. Уточните исход команды перед повтором.`);
   });
-  if (!response.ok) throw new ApiError(data, response.status);
+  if (!response.ok) {
+    if (response.status === 401 && generation === accessGeneration && !path.startsWith('/api/v2/auth/'))
+      window.dispatchEvent(new Event('polaris:unauthorized'));
+    throw new ApiError(data, response.status);
+  }
   return data as T;
 }
 

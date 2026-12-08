@@ -1,6 +1,142 @@
 <a id="history"></a>
 # Проверка артефактов проекта
 
+<a id="p11-01"></a>
+## №11. P11-01. Общая проверка темы и текста
+
+**Исполнитель:** Ягджиоглу Умут, группа 932301. **Рецензент:** пока не назначен.
+Исходный `HEAD` в `main`: `c0691374e5fd0389e6aa650cc75289539285b3dd`. При постановке задачи
+рабочая копия содержала изменения. Проверка точного коммита для сдачи ещё предстоит.
+
+Правила заданы [контрактом №8](../contracts/public-api-v2.openapi.yaml),
+[политикой ввода](../contracts/validation-policy.json) и [FR01, FR02, FR11](requirements.md#requirements).
+Существующая функция [`ticket_text`](../services/protocol.py) проверяет оба поля до записи.
+В учебном примере пробелы по краям удаляются. По контракту Polaris исходные `subject` и `text`,
+включая пробелы по краям, сохраняются и возвращаются без изменений.
+
+| Сценарий | Ожидаемый ответ | Изменение числа заявок | Результат прогона пяти тестов |
+|---|---|---:|---|
+| Заполненные тема и текст | `POST` возвращает `201` и UUID, `GET` возвращает те же строки | +1 | `201`, 2 → 3, обе строки совпали |
+| Непустые строки с пробелами по краям | `201`, `GET` сохраняет пробелы в обоих полях | +1 | `201`, 1 → 2, пробелы сохранены |
+| Тема только из пробелов | `422 VALIDATION_ERROR`, в `errors` указано поле `subject` | 0 | `422`, 0 → 0, поле `subject` |
+| Текст только из пробелов | `422 VALIDATION_ERROR`, в `errors` указано поле `text` | 0 | `422`, 0 → 0, поле `text` |
+
+Регрессия для слайда 13: после прогноза оператор сохраняет другой допустимый приоритет.
+Повторный `GET` той же заявки должен вернуть прежний `latest_prediction` и новое
+`current_decision.priority`. Этот сценарий проверялся в [№10](10-integration/README.md#4-нормальный-и-ручной-маршрут).
+Для №11 добавлен пятый тест. Предсказание фиксировано (`high`), оператор сохраняет `low`.
+Core проводит `POST .../predict` и `PUT .../decision` через обычный API и PostgreSQL.
+Новый `GET` сверяет весь исходный прогноз, ссылку решения на него и сохранённый приоритет.
+Локальный прогон подтвердил `POST .../predict` → `200`, `PUT .../decision` → `201` и
+повторный `GET` → `200`. В карточке сохранены `prediction=high` и `decision=low`.
+
+### Локальный прогон, слайды 7–10 и 13
+
+Из корня проекта используйте существующий `.venv` и локальный PostgreSQL на `127.0.0.1`.
+По умолчанию проверка подключается к порту `5432` от имени `postgres`. Настроить другой
+локальный порт или пользователя можно через `PGPORT` и `PGUSER`. Нужна роль с правом
+`CREATEDB`. Пароль вводится без отображения, если `PGPASSWORD` не задан.
+
+```powershell
+& {
+    if (Test-Path -LiteralPath '.git') {
+        git rev-parse HEAD
+        git status --short
+    }
+    $env:POLARIS_P11_DB_TEST = '1'
+    try {
+        & .\.venv\Scripts\python.exe -B -m unittest discover -s tests -p test_praktikum11.py -v
+        if ($LASTEXITCODE -ne 0) { throw 'Praktikum 11 contract checks failed.' }
+    } finally {
+        Remove-Item Env:POLARIS_P11_DB_TEST -ErrorAction SilentlyContinue
+    }
+}
+```
+
+Модуль [`test_praktikum11.py`](../tests/test_praktikum11.py) создаёт отдельную БД
+`polaris_p11_<uuid>` со штатной схемой, входит через API под временным аккаунтом и
+измеряет `COUNT(*)` до и после каждого `POST`. При завершении тестов БД удаляется.
+Приложение работает внутри `TestClient`. Тест получает фиксированный ответ модели.
+Отдельные серверы Core и ML для этого прогона не нужны. Ожидается `Ran 5 tests` и `OK`.
+
+Первый локальный прогон завершился с `Ran 4 tests in 12.610s` и `OK`. При импорте
+`TestClient` Starlette выдала предупреждение об устаревшем использовании `httpx`.
+После добавления регрессии пользователь получил `Ran 5 tests in 12.757s` и `OK`.
+Результаты относятся к рабочей копии. Выводы не содержат SHA, проверка точного коммита
+для сдачи ещё предстоит. Локальная проверка, CI не запускался.
+
+### Проверка инструкции, слайд 14
+
+Пользователь проверил зависимости в существующем `.venv`: `pip check` сообщил
+`No broken requirements found`. `npm ci` установил 30 пакетов. TypeScript и Vite
+собрали интерфейс: 79 модулей, 507 мс. Vite вывел предупреждения `MODULE_LEVEL_DIRECTIVE`
+для TanStack Query, Starlette повторила предупреждение об использовании `httpx`.
+На PostgreSQL повторно прошли все пять тестов за 48.669 с.
+
+Затем пользователь выполнил прогон в отдельной копии `polaris-p11-clean`. Её `.venv`
+использует Python 3.15.2 без пакетов системного окружения. Файлы зависимостей и теста
+совпадают с рабочей копией `main`, а `frontend/dist/index.html` присутствует.
+На PostgreSQL прошло пять тестов за 8.031 с. Команды `configure`, `init-db`,
+`accounts-init`, `models-prepare` и `check` завершились с маркерами `OK_NO_FIT`.
+В интерфейсе пользователь получил рекомендацию `Первая линия / база знаний`, приоритет
+`Низкий`, версия модели `p097polarisart-20261128T130614Z-6f748ae1`. Оператор сохранил
+приоритет `Высокий` с тем же подразделением. После F5 в той же карточке видны
+исходная рекомендация `Низкий`, сохранённое решение `Высокий` и ревизия 1.
+Чистая установка и ручной маршрут подтверждены для копии текущих исходников.
+Воспроизведение на точном SHA и независимое ревью ожидаются.
+
+<a id="p11-working-copy"></a>
+### Чистая установка текущей рабочей копии
+
+Этот вариант запускается из корня текущего проекта. В новый каталог TEMP копируются
+исходники, контракты и тесты, видимые Git. Затем выполните блок установки из
+[README](../README.md#чистая-установка-polaris-на-windows), начиная с создания окружения.
+Прогон относится к рабочей копии с правками. Для проверки версии после commit используйте
+`git clone` и запишите SHA из клона.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $polarisSource = (Get-Location).Path
+    git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0) { throw 'Open the root of the source repository.' }
+    git status --short
+    $polarisFiles = git -c core.quotepath=false ls-files --cached --others --exclude-standard -- README.md requirements-integration.txt requirements-lock.txt configs contracts docs scripts services src tests frontend/index.html frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/src
+    if ($LASTEXITCODE -ne 0) { throw 'Source inventory failed.' }
+    $polarisClean = Join-Path $env:TEMP ('Polaris-clean-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    New-Item -ItemType Directory -Path $polarisClean | Out-Null
+    foreach ($relative in $polarisFiles) {
+        $sourceFile = Join-Path $polarisSource $relative
+        if (-not (Test-Path -LiteralPath $sourceFile -PathType Leaf)) { throw "Missing source: $relative" }
+        $targetFile = Join-Path $polarisClean $relative
+        New-Item -ItemType Directory -Path (Split-Path -Parent $targetFile) -Force | Out-Null
+        Copy-Item -LiteralPath $sourceFile -Destination $targetFile
+    }
+    Set-Location -LiteralPath $polarisClean
+    Get-Location
+}
+```
+
+<a id="p11-ci"></a>
+### Автоматическая проверка, слайд 15
+
+[Workflow](../.github/workflows/check.yml) запускается при отправке коммита в
+`main` или вручную из вкладки Actions. [Windows Server 2025 runner](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md#postgresql)
+предоставляет PostgreSQL 17. Действия GitHub выбирают CPython 3.15.2 x64 и Node.js 24.13.0,
+как в локальной инструкции.
+
+Workflow печатает SHA проверяемого коммита, устанавливает закреплённые зависимости,
+проверяет их через `pip check`, компилирует Python и собирает frontend через
+`npm ci` и `npm run build`. Пять тестов работают с отдельным экземпляром PostgreSQL на
+loopback. Тестовая база создаётся и удаляется в ходе проверки, ответ модели фиксирован.
+
+Первый запуск на GitHub ожидается. После push откройте
+[Actions](https://github.com/umutalihasan/polaris-ticket-dispatcher/actions), выберите
+**Polaris build and contract checks** и сравните SHA в логе с `git rev-parse HEAD`.
+Для сдачи сохраните ссылку на прогон и фактический итог `Ran 5 tests` / `OK`.
+
+## История проверок
+
 **02.12.2026, №10: технические проверки пройдены.** В существующем CLI добавлены compare по
 сохранённому UUID и экспорт локального ZIP доказательств. Smoke расширен до 38 checks:
 пустой ввод, неизвестный ID/priority, прежнее решение после 422 и сравнение всех полей

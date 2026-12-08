@@ -12,3 +12,11 @@ Midnight Navy & Champagne Gold - основная идентичность. Mute
 
 ## 8.10.1
 Счётчики subject 128/text 2048 по Unicode code points; не использовать HTML maxlength (UTF-16) как единственное ограничение. Поля не усекаются. Пример из train; числовые model scores отсутствуют.
+
+## Реальное приложение №10
+
+В React добавлены вход, sidebar, сводка, очередь и командный обзор. Navy & Gold,
+Muted Amethyst, light/dark, видимые labels и focus сохраняются. В реальном приложении
+LR показывает uncalibrated probability, SVC confidence остаётся null. Статусы различаются
+текстом и цветом; графики строятся по реальным runtime-записям. Visual/WCAG review новой
+версии ещё не подтверждён; статические прототипы №8 остаются историческими.

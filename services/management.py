@@ -22,6 +22,8 @@ HOME = ROOT / 'artifacts/praktikum10'
 EVIDENCE_FORMAT = 'polaris-praktikum10-evidence/2'
 EVIDENCE_SOURCES = (
     'services/__init__.py', 'services/management.py', 'services/core.py', 'services/store.py', 'services/protocol.py',
+    'services/access.py', 'tests/test_access.py', 'frontend/src/pages/dashboard/Dashboard.tsx',
+    'tests/test_customer_portal.py', 'frontend/src/pages/customer/CustomerPortal.tsx',
     'services/ml.py', 'services/ml_runtime.py', 'scripts/project.py', 'tests/test_praktikum10.py',
     'frontend/src/pages/workspace/Workspace.tsx', 'frontend/src/shared/api.ts',
     'frontend/src/entities/ticket.ts', 'frontend/src/app/main.tsx', 'frontend/src/app/style.css',
@@ -48,7 +50,7 @@ def write_evidence(prefix, result):
         validation_read=False, final_test_read=False, independent_review='not_run')
     result['environment'] = {'python': platform.python_version(), 'packages': {
         name: importlib.metadata.version(name) for name in
-        ('fastapi', 'uvicorn', 'starlette', 'pydantic', 'psycopg', 'scikit-learn', 'pandas', 'joblib')}}
+        ('fastapi', 'uvicorn', 'starlette', 'pydantic', 'psycopg', 'scikit-learn', 'pandas', 'joblib', 'argon2-cffi')}}
     name = prefix + '-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid4().hex[:8] + '.json'
     path = HOME / name
     with path.open('x', encoding='utf-8') as stream:
@@ -93,13 +95,12 @@ def unchanged_decision(before, after):
 
 
 def compare_ticket(ticket_id):
-    """Чтение существующего ID и отдельный predict; никаких POST/PUT или CSV."""
+    """Вход, чтение существующего ID и отдельный predict; без бизнес-записей или CSV."""
     import httpx
     from services.protocol import validate
     tid = str(UUID(str(ticket_id)))
     with httpx.Client(base_url='http://127.0.0.1:8000', trust_env=False, timeout=15) as client:
-        response = client.get('/api/v1/session')
-        response.raise_for_status()
+        authenticated(client)
         response = client.get('/api/v2/workspaces/' + POLARIS + '/tickets/' + tid)
         response.raise_for_status()
         detail = validate('PolarisDetail', response.json())
@@ -139,14 +140,16 @@ def configure():
     return {'status': 'configured', 'operator_id': value['operator_id'], 'credentials_printed': False}
 
 
-def init_db():
+def init_db(*, database_url=None):
     import psycopg
-    from services.core import settings_file
+    if database_url is None:
+        from services.core import settings_file
+        database_url = settings_file()['database_url']
     path = ROOT / 'docs/08-api-storage-ui/dual-profile/database/schema-v2.sql'
     raw = path.read_bytes()
     text = raw.decode('utf-8-sig').replace('\r\n', '\n')
     pin = hashlib.sha256(text.encode('utf-8')).hexdigest()
-    with psycopg.connect(settings_file()['database_url']) as db:
+    with psycopg.connect(database_url) as db:
         tables = db.execute("SELECT schemaname,tablename FROM pg_tables WHERE schemaname NOT IN "
                             "('pg_catalog','information_schema') AND schemaname NOT LIKE 'pg_%'").fetchall()
         if ('public', 'integration_schema') in tables:
@@ -183,9 +186,7 @@ def smoke():
         checks.append(name)
         check_results.append({'check': name, 'expected': True, 'actual': True})
     with httpx.Client(base_url='http://127.0.0.1:8000', trust_env=False, timeout=15) as client:
-        session = client.get('/api/v1/session')
-        session.raise_for_status()
-        session = session.json()
+        session = authenticated(client)['session']
         headers = {'X-Recovery-Epoch': session['recovery_epoch'], 'X-CSRF-Token': session['csrf_token']}
         def request(method, path, body=None, key=None):
             start = time.perf_counter()
@@ -444,10 +445,133 @@ def submission(report_path=None):
             'files': len(content), 'new_fits': 0, 'report': str(path)}
 
 
+def authenticated(client, role='operator'):
+    accounts = json.loads((HOME / 'access/accounts.json').read_text(encoding='utf-8'))['accounts']
+    account = next(a for a in accounts if a['role'] == role)
+    response = client.get('/api/v2/auth/challenge')
+    response.raise_for_status()
+    response = client.post('/api/v2/auth/login', json={k: account[k] for k in ('username', 'password')},
+        headers={'X-CSRF-Token': response.json()['csrf_token']})
+    if response.status_code != 200:
+        raise ValueError('Account login failed; verify local access configuration')
+    identity = response.json()
+    if identity['user']['role'] != role or identity['session']['principal_id'] != account['id']:
+        raise ValueError('Unexpected authenticated identity')
+    return identity
+
+
+def accounts_init():
+    from services.access import initialize_accounts
+    from services.core import settings_file
+    settings = settings_file()
+    result = initialize_accounts(HOME / 'access', settings)
+    path = HOME / 'settings.json'
+    if settings['identity_adapter'] != 'local-password-roles':
+        backup = HOME / 'access/settings-before-access.json'
+        if not backup.exists():
+            with backup.open('x', encoding='utf-8') as stream:
+                json.dump(settings, stream, indent=2)
+        settings['identity_adapter'] = 'local-password-roles'
+        temporary = HOME / ('settings-' + uuid4().hex + '.tmp')
+        with temporary.open('x', encoding='utf-8') as stream:
+            json.dump(settings, stream, indent=2)
+        temporary.replace(path)
+    return {**result, 'new_fits': 0}
+
+
+def access_smoke():
+    import httpx
+    checks = []
+    def expect(condition, name):
+        if not condition:
+            raise ValueError('Access check failed: ' + name)
+        checks.append(name)
+    with httpx.Client(base_url='http://127.0.0.1:8000', trust_env=False, timeout=15) as client:
+        expect(client.get('/api/v2/auth/me').status_code == 401, 'anonymous identity rejected')
+        expect(client.get('/api/v2/operations/overview').status_code == 401, 'anonymous dashboard rejected')
+        operator = authenticated(client)
+        expect(operator['user']['role'] == 'operator', 'operator identity')
+        overview = client.get('/api/v2/operations/overview')
+        expect(overview.status_code == 200 and overview.json()['team'] == [], 'operator cannot read team directory')
+        csrf = {'X-CSRF-Token': operator['session']['csrf_token']}
+        expect(client.post('/api/v1/session/logout', headers=csrf).status_code == 204, 'operator logout')
+        expect(client.get('/api/v2/auth/me').status_code == 401, 'logout invalidates session')
+        manager = authenticated(client, 'manager')
+        expect(manager['user']['role'] == 'manager', 'manager identity')
+        expect(manager['session']['capabilities']['save_decision'], 'manager decision permission')
+        headers = {'X-CSRF-Token': manager['session']['csrf_token'],
+            'X-Recovery-Epoch': manager['session']['recovery_epoch'], 'Idempotency-Key': str(uuid4())}
+        response = client.post('/api/v2/workspaces/' + POLARIS + '/tickets',
+                               headers=headers, json={'subject': 'Role check', 'text': 'Must not be created'})
+        expect(response.status_code == 403, 'manager cannot create operator tickets')
+        dashboard = client.get('/api/v2/operations/overview')
+        expect(dashboard.status_code == 200 and len(dashboard.json()['team']) >= 2, 'manager team dashboard')
+        client.post('/api/v1/session/logout', headers={'X-CSRF-Token': manager['session']['csrf_token']}).raise_for_status()
+    report = write_evidence('access', {'stage': 'local-role-access', 'status': 'passed', 'checks': checks,
+        'scope': 'authentication, role boundaries and read-only operational projection; no inference'})
+    return {'status': 'passed', 'checks': len(checks), 'report': str(report), 'new_fits': 0}
+
+
+def customer_smoke():
+    """Two new runtime examples; ownership and role checks only, no ML calls."""
+    import httpx
+    checks = []
+    def expect(condition, name):
+        if not condition:
+            raise ValueError('Customer channel check failed: ' + name)
+        checks.append(name)
+    base = 'http://127.0.0.1:8000'
+    with httpx.Client(base_url=base, trust_env=False, timeout=15) as customer:
+        expect(customer.get('/api/v2/customer/tickets').status_code == 401, 'anonymous customer inbox rejected')
+        identity = authenticated(customer, 'customer')
+        expect(identity['user']['role'] == 'customer', 'customer identity')
+        expect(not any(identity['session']['capabilities'].values()), 'customer has no staff permissions')
+        headers = {'X-CSRF-Token': identity['session']['csrf_token'],
+            'X-Recovery-Epoch': identity['session']['recovery_epoch'], 'Idempotency-Key': str(uuid4())}
+        body = {'subject': 'Customer portal integration check',
+                'text': 'Please verify account access. Synthetic integration example.'}
+        response = customer.post('/api/v2/customer/tickets', headers=headers, json=body)
+        expect(response.status_code == 201, 'customer creates ticket')
+        created = response.json()
+        tid = created['ticket_id']
+        expect(customer.post('/api/v2/customer/tickets', headers=headers, json=body).json() == created,
+               'same customer key returns same ticket')
+        detail = customer.get('/api/v2/customer/tickets/' + tid)
+        expect(detail.status_code == 200 and detail.json()['subject'] == body['subject']
+               and detail.json()['status'] == 'received', 'customer reads saved original request')
+        expect(set(detail.json()) == {'id', 'subject', 'text', 'created_at', 'status', 'routed_at'},
+               'customer projection excludes internal prediction and author fields')
+        inbox = customer.get('/api/v2/customer/tickets')
+        expect(inbox.status_code == 200 and any(t['id'] == tid for t in inbox.json()['items']), 'customer inbox contains own ticket')
+        receipt = customer.get('/api/v2/customer/commands/' + headers['Idempotency-Key'], headers=headers)
+        expect(receipt.status_code == 200 and receipt.json()['status'] == 'succeeded'
+               and receipt.json()['result'] == created, 'customer command can be reconciled')
+        expect(customer.get('/api/v2/workspaces').status_code == 403, 'customer cannot enumerate staff workspaces')
+        expect(customer.get('/api/v2/operations/overview').status_code == 403, 'customer cannot read operations dashboard')
+        with httpx.Client(base_url=base, trust_env=False, timeout=15) as operator:
+            staff = authenticated(operator)
+            prefix = '/api/v2/workspaces/' + POLARIS + '/tickets'
+            expect(operator.get(prefix + '/' + tid).status_code == 200, 'customer ticket is in existing staff workflow')
+            intake = operator.get(prefix + '/' + tid + '/intake')
+            expect(intake.status_code == 200 and intake.json()['channel'] == 'customer_portal'
+                   and intake.json()['customer']['id'] == identity['user']['id'], 'staff sees authoritative intake owner')
+            staff_headers = {'X-CSRF-Token': staff['session']['csrf_token'],
+                'X-Recovery-Epoch': staff['session']['recovery_epoch'], 'Idempotency-Key': str(uuid4())}
+            internal = operator.post(prefix, headers=staff_headers, json={**body, 'subject': 'Internal access boundary check'})
+            expect(internal.status_code == 201, 'internal comparison ticket created')
+            expect(customer.get('/api/v2/customer/tickets/' + internal.json()['ticket_id']).status_code == 404,
+                   'customer cannot read internal ticket by guessed ID')
+            operator.post('/api/v1/session/logout', headers={'X-CSRF-Token': staff['session']['csrf_token']}).raise_for_status()
+        customer.post('/api/v1/session/logout', headers={'X-CSRF-Token': identity['session']['csrf_token']}).raise_for_status()
+    report = write_evidence('customer', {'stage': 'customer-intake', 'status': 'passed', 'checks': checks,
+        'new_runtime_tickets': 2, 'scope': 'customer intake, idempotency, authoritative ownership and staff/customer isolation; no ML'})
+    return {'status': 'passed', 'checks': len(checks), 'new_runtime_tickets': 2, 'report': str(report), 'new_fits': 0}
+
+
 def add_cli(subparsers):
     parser = subparsers.add_parser('integration', help='Local Core/ML integration, no model training')
     parser.add_argument('action', choices=('configure', 'init-db', 'models-prepare', 'check', 'offline-on', 'offline-off',
-                                         'smoke', 'compare', 'submission'))
+                                         'smoke', 'compare', 'submission', 'accounts-init', 'access-smoke', 'customer-smoke'))
     parser.add_argument('--ticket', help='Existing Polaris UUID for compare')
     parser.add_argument('--report', help='Local expanded smoke JSON for submission')
 
@@ -458,6 +582,12 @@ def dispatch(args, root):
         raise ValueError('--ticket is for compare; --report is for submission')
     if args.action == 'configure':
         result = configure()
+    elif args.action == 'accounts-init':
+        result = accounts_init()
+    elif args.action == 'access-smoke':
+        result = access_smoke()
+    elif args.action == 'customer-smoke':
+        result = customer_smoke()
     elif args.action == 'init-db':
         result = init_db()
     elif args.action == 'models-prepare':
@@ -465,9 +595,15 @@ def dispatch(args, root):
     elif args.action == 'check':
         from services.core import settings_file
         from services.store import PostgresStore
+        settings = settings_file()
+        if settings.get('identity_adapter') != 'local-password-roles':
+            raise ValueError('Run integration accounts-init before check or Core startup')
         manifest, metadata, files, _ = inspect(HOME / 'models')
         check_environment(manifest, files)
-        PostgresStore(settings_file()).epoch()
+        store = PostgresStore(settings)
+        store.epoch()
+        if not store.access_ready():
+            raise ValueError('Run integration accounts-init to prepare the customer channel')
         result = {'status': 'configuration_and_artifacts_verified', 'model_objects_loaded': 0, 'new_fits': 0,
                   'validation_read': False, 'final_test_read': False}
     elif args.action in ('offline-on', 'offline-off'):

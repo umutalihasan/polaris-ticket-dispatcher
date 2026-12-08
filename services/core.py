@@ -16,6 +16,8 @@ import httpx
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.openapi.utils import get_openapi
+from services import access
 
 from services.protocol import ROOT, PROFILES, POLARIS, SPECS, Problem, BodyLimit, errors_for, json_body, ticket_text, validate
 from services.store import PostgresStore
@@ -26,7 +28,7 @@ VERSION = 'p097polarisart-20261128T130614Z-6f748ae1'
 
 def settings_file():
     settings = json.loads(CONFIG.read_text(encoding='utf-8'))
-    if settings.get('identity_adapter') != 'local-development-single-operator':
+    if settings.get('identity_adapter') not in ('local-development-single-operator', 'local-password-roles'):
         raise ValueError('An explicit local identity adapter is required')
     UUID(settings['operator_id'])
     if len(bytes.fromhex(settings['fingerprint_key'])) != 32:
@@ -81,9 +83,13 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
     @asynccontextmanager
     async def lifespan(app):
         app.state.settings = settings if settings is not None else settings_file()
+        if not testing and app.state.settings.get('identity_adapter') != 'local-password-roles':
+            raise ValueError('Run integration accounts-init before starting Core')
         app.state.store = store_factory(app.state.settings)
         app.state.ml = ml_factory(app.state.settings)
         app.state.store.epoch()
+        if not app.state.store.access_ready():
+            raise ValueError('Run integration accounts-init to prepare the customer channel')
         app.state.store.recover_expired()
 
         async def reconcile():
@@ -104,7 +110,16 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
             app.state.ml.close()
 
     app = FastAPI(title='Polaris Core V2', lifespan=lifespan)
-    app.openapi = lambda: copy.deepcopy(SPECS['public'])
+    def combined_spec():
+        original = copy.deepcopy(SPECS['public'])
+        original['info']['version'] = '2.2.0'
+        generated = get_openapi(title=app.title, version='2.1.0', routes=app.routes)
+        for path, operations in generated['paths'].items():
+            if path.startswith(('/api/v2/auth/', '/api/v2/operations/', '/api/v2/customer/')) or path.endswith('/intake'):
+                original['paths'][path.removeprefix('/api/v2')] = operations
+        original['components']['schemas'].update(generated.get('components', {}).get('schemas', {}))
+        return original
+    app.openapi = combined_spec
     app.add_middleware(BodyLimit)
     errors_for(app)
 
@@ -133,13 +148,20 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     def profile_access(request, profile):
         actor = session(request)
+        if not access.permissions(actor['role'])['read_tickets']:
+            raise Problem('ACCESS_DENIED', 'Этот раздел доступен сотрудникам')
         if profile not in PROFILES:
             raise Problem('WORKSPACE_NOT_FOUND', effect_status='unknown')
         return actor
 
-    def command_context(request, profile):
+    def command_context(request, profile, permission):
         actor = profile_access(request, profile)
-        if not hmac.compare_digest(request.headers.get('X-CSRF-Token', ''), actor['csrf_token']):
+        if not access.permissions(actor['role'])[permission]:
+            raise Problem('ACCESS_DENIED', 'Действие недоступно для вашей роли', effect_status='unknown')
+        return command_headers(request, actor)
+
+    def command_headers(request, actor):
+        if not hmac.compare_digest(request.headers.get('X-CSRF-Token', '').encode('utf-8'), actor['csrf_token'].encode('utf-8')):
             raise Problem('CSRF_VALIDATION_FAILED', effect_status='unknown')
         try:
             key = str(UUID(request.headers['Idempotency-Key']))
@@ -153,6 +175,12 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
             raise Problem('RECOVERY_EPOCH_MISMATCH', effect_status='unknown')
         return str(actor['principal_id']), epoch, key
 
+    def customer_access(request):
+        actor = session(request)
+        if actor['role'] != 'customer':
+            raise Problem('ACCESS_DENIED', 'Этот раздел доступен клиентам')
+        return actor
+
     def reply(schema, status, body):
         if status < 400:
             try:
@@ -163,12 +191,53 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
         return JSONResponse(body, status_code=status,
             media_type='application/problem+json' if status >= 400 else 'application/json')
 
+    def session_body(actor):
+        return {'principal_id': str(actor['principal_id']), 'recovery_epoch': app.state.store.epoch(),
+                'csrf_token': actor['csrf_token'], 'capabilities': access.permissions(actor['role'])}
+
+    @app.get('/api/v2/auth/challenge', tags=['Access'], response_model=access.ChallengeDTO,
+             openapi_extra={'security': []})
+    def login_challenge():
+        nonce, cookie = access.challenge(app.state.settings['fingerprint_key'])
+        response = JSONResponse({'csrf_token': nonce})
+        response.set_cookie('polaris_login', cookie, httponly=True, samesite='strict', max_age=600, path='/api/v2/auth')
+        return response
+
+    @app.post('/api/v2/auth/login', tags=['Access'], response_model=access.IdentityDTO,
+        openapi_extra={'security': [], 'parameters': [{'in': 'header', 'name': 'X-CSRF-Token',
+            'required': True, 'schema': {'type': 'string'}}], 'requestBody': {'required': True,
+        'content': {'application/json': {'schema': {'type': 'object', 'additionalProperties': False,
+            'required': ['username', 'password'], 'properties': {
+                'username': {'type': 'string', 'minLength': 3, 'maxLength': 32},
+                'password': {'type': 'string', 'minLength': 1, 'maxLength': 128, 'writeOnly': True}}}}}}})
+    async def login(request: Request):
+        access.verify_challenge(app.state.settings['fingerprint_key'], request.cookies.get('polaris_login'),
+                                request.headers.get('X-CSRF-Token', ''))
+        body = await json_body(request)
+        if not isinstance(body, dict) or set(body) != {'username', 'password'}:
+            raise Problem('VALIDATION_ERROR', 'Укажите имя пользователя и пароль')
+        actor, token = await anyio.to_thread.run_sync(access.login, app.state.store, body['username'],
+            body['password'], request.cookies.get('polaris_session'))
+        body = await anyio.to_thread.run_sync(session_body, actor)
+        response = JSONResponse(access.IdentityDTO.model_validate({'user': access.user_dto(actor), 'session': body}).model_dump(mode='json'))
+        response.set_cookie('polaris_session', token, httponly=True, samesite='strict', max_age=28800)
+        response.delete_cookie('polaris_login', path='/api/v2/auth')
+        return response
+
+    @app.get('/api/v2/auth/me', tags=['Access'], response_model=access.IdentityDTO)
+    def me(request: Request):
+        actor = session(request)
+        return {'user': access.user_dto(actor), 'session': session_body(actor)}
+
+    @app.get('/api/v2/operations/overview', tags=['Operations'], response_model=access.OverviewDTO)
+    def operations(request: Request, profile_id: str = POLARIS):
+        actor = profile_access(request, profile_id)
+        return access.overview(app.state.store, profile_id, actor)
+
     @app.get('/api/v1/session')
     def bootstrap(request: Request):
-        actor, token = app.state.store.session(request.cookies.get('polaris_session'), create=True)
-        body = {'principal_id': str(actor['principal_id']), 'recovery_epoch': app.state.store.epoch(),
-                'csrf_token': actor['csrf_token'], 'capabilities': {
-                    'read_tickets': True, 'create_ticket': True, 'request_prediction': True, 'save_decision': True}}
+        actor, token = app.state.store.session(request.cookies.get('polaris_session'))
+        body = session_body(actor)
         response = reply('Session', 200, body)
         response.set_cookie('polaris_session', token, httponly=True, samesite='strict', secure=False, max_age=28800)
         return response
@@ -176,7 +245,7 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
     @app.post('/api/v1/session/logout', status_code=204)
     def logout(request: Request):
         actor = session(request)
-        if not hmac.compare_digest(request.headers.get('X-CSRF-Token', ''), actor['csrf_token']):
+        if not hmac.compare_digest(request.headers.get('X-CSRF-Token', '').encode('utf-8'), actor['csrf_token'].encode('utf-8')):
             raise Problem('CSRF_VALIDATION_FAILED')
         app.state.store.logout(request.cookies['polaris_session'])
         response = Response(status_code=204)
@@ -185,23 +254,26 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     @app.get('/api/v2/workspaces')
     def workspaces(request: Request):
-        session(request)
+        actor = session(request)
+        if not access.permissions(actor['role'])['read_tickets']:
+            raise Problem('ACCESS_DENIED', 'Этот раздел доступен сотрудникам')
         return reply('WorkspaceList', 200, {'profiles': list(PROFILES)})
 
     @app.get('/api/v2/workspaces/{profile_id}/capabilities')
     def capabilities(profile_id: str, request: Request):
-        profile_access(request, profile_id)
+        actor = profile_access(request, profile_id)
         ready = profile_id == POLARIS and app.state.ml.ready(profile_id)
         tasks = [{'task_id': task, 'domain_labels': spec['domain_labels'],
                   'trained_labels': list(spec['eligible_labels']) if ready else []}
                  for task, spec in PROFILES[profile_id]['tasks'].items()]
         return reply('Capabilities', 200, {'profile_id': profile_id, 'taxonomy_version': '1.0.0',
             'prediction_ready': ready, 'bundle_id': 'polaris-p09-0.1.0-prep.2' if ready else None,
-            'tasks': tasks, 'can_create': True, 'can_decide': True})
+            'tasks': tasks, 'can_create': access.permissions(actor['role'])['create_ticket'],
+            'can_decide': access.permissions(actor['role'])['save_decision']})
 
     @app.post('/api/v2/workspaces/{profile_id}/tickets')
     async def create_ticket(profile_id: str, request: Request):
-        context = await anyio.to_thread.run_sync(command_context, request, profile_id)
+        context = await anyio.to_thread.run_sync(command_context, request, profile_id, 'create_ticket')
         body = ticket_text(await json_body(request))
         result = await anyio.to_thread.run_sync(app.state.store.admit, *context, profile_id, 'create', None, body)
         status, data = result['response']
@@ -212,9 +284,14 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
         profile_access(request, profile_id)
         return reply('TicketDetail', 200, app.state.store.detail(profile_id, str(id)))
 
+    @app.get('/api/v2/workspaces/{profile_id}/tickets/{id}/intake', tags=['Intake'], response_model=access.IntakeDTO)
+    def intake(profile_id: str, id: UUID, request: Request):
+        profile_access(request, profile_id)
+        return app.state.store.intake(profile_id, str(id))
+
     @app.post('/api/v2/workspaces/{profile_id}/tickets/{id}/predict')
     async def predict(profile_id: str, id: UUID, request: Request):
-        context = await anyio.to_thread.run_sync(command_context, request, profile_id)
+        context = await anyio.to_thread.run_sync(command_context, request, profile_id, 'request_prediction')
         if await request.body():
             raise Problem('VALIDATION_ERROR', 'Predict не принимает тело запроса', effect_status='unknown')
         result = await anyio.to_thread.run_sync(app.state.store.admit, *context, profile_id, 'predict', str(id), {})
@@ -233,7 +310,7 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     @app.put('/api/v2/workspaces/{profile_id}/tickets/{id}/decision')
     async def decide(profile_id: str, id: UUID, request: Request):
-        context = await anyio.to_thread.run_sync(command_context, request, profile_id)
+        context = await anyio.to_thread.run_sync(command_context, request, profile_id, 'save_decision')
         body = await json_body(request)
         validate('PolarisDecisionInput' if profile_id == POLARIS else 'EndavaDecisionInput', body)
         result = await anyio.to_thread.run_sync(app.state.store.admit, *context, profile_id, 'save_decision', str(id), body)
@@ -275,6 +352,44 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
             encoded = base64.urlsafe_b64encode(json.dumps(value, sort_keys=True).encode()).decode().rstrip('=')
             next_cursor = encoded + '.' + hmac.new(secret, encoded.encode(), hashlib.sha256).hexdigest()
         return reply('Inbox', 200, {'profile_id': profile_id, 'items': items, 'next_cursor': next_cursor})
+
+    @app.post('/api/v2/customer/tickets', tags=['Customer'], status_code=201,
+        response_model=access.CustomerCreatedDTO, openapi_extra={'requestBody': {'required': True,
+            'content': {'application/json': {'schema': {'$ref': '#/components/schemas/CreateTicket'}}}},
+            'parameters': [{'in': 'header', 'name': name, 'required': True, 'schema': {'type': 'string'}}
+                for name in ('X-CSRF-Token', 'X-Recovery-Epoch', 'Idempotency-Key')]})
+    async def customer_create(request: Request):
+        actor = await anyio.to_thread.run_sync(customer_access, request)
+        context = await anyio.to_thread.run_sync(command_headers, request, actor)
+        body = ticket_text(await json_body(request))
+        result = await anyio.to_thread.run_sync(app.state.store.admit, *context, POLARIS, 'create', None, body, True)
+        return reply('TicketCreated', *result['response'])
+
+    @app.get('/api/v2/customer/tickets', tags=['Customer'], response_model=access.CustomerInboxDTO)
+    def customer_inbox(request: Request, cursor: str | None = None):
+        actor = customer_access(request)
+        principal = str(actor['principal_id'])
+        secret = app.state.settings['fingerprint_key']
+        before = access.customer_cursor(secret, principal, cursor=cursor)
+        items, last = app.state.store.customer_inbox(principal, before)
+        return {'items': items, 'next_cursor': access.customer_cursor(secret, principal, last=last)}
+
+    @app.get('/api/v2/customer/tickets/{id}', tags=['Customer'], response_model=access.CustomerTicketDTO)
+    def customer_detail(id: UUID, request: Request):
+        actor = customer_access(request)
+        return app.state.store.customer_detail(str(actor['principal_id']), str(id))
+
+    @app.get('/api/v2/customer/commands/{key}', tags=['Customer'], openapi_extra={
+        'parameters': [{'in': 'header', 'name': 'X-Recovery-Epoch', 'required': True, 'schema': {'type': 'string', 'format': 'uuid'}}],
+        'responses': {'200': {'description': 'Customer command receipt', 'content': {'application/json': {
+            'schema': {'$ref': '#/components/schemas/Command'}}}}}})
+    def customer_command(key: UUID, request: Request):
+        actor = customer_access(request)
+        epoch = request.headers.get('X-Recovery-Epoch')
+        if epoch != app.state.store.epoch():
+            raise Problem('RECOVERY_EPOCH_MISMATCH', effect_status='unknown')
+        result = app.state.store.customer_command(str(actor['principal_id']), epoch, str(key))
+        return reply('Command', 200, result)
 
     @app.get('/{path:path}', include_in_schema=False)
     def frontend(path: str):

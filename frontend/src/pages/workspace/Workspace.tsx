@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMachine } from '@xstate/react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { commandMachine } from '../../features/command/machine';
 import { api, ApiError, command, readPending, remember } from '../../shared/api';
 import type { Pending } from '../../shared/api';
 import { names } from '../../entities/ticket';
-import type { Profile, Session, Ticket, Detail, Capability, Values, Decision } from '../../entities/ticket';
+import type { Profile, Session, Ticket, Detail, Capability, Values, Decision, Intake } from '../../entities/ticket';
 
 interface Props { session: Session; profile: Profile }
 const score = (n: number | null) => n === null ? 'Оценка недоступна' : (100 * n).toFixed(1) + '% (без калибровки)';
@@ -25,11 +25,17 @@ export function Workspace({session, profile}: Props) {
   const [draftFor, setDraftFor] = useState<string | null>(null);
   const [draftVersion, setDraftVersion] = useState('0');
   const [message, setMessage] = useState('');
+  const [search, setSearch] = useState('');
   const [pending, setPending] = useState<Pending | null>(() => readPending(session, profile));
   const [machine, send] = useMachine(commandMachine);
   const capability = useQuery({queryKey: ['capability', ...scope], queryFn: () => api<Capability>(prefix + '/capabilities')});
-  const inbox = useQuery({queryKey: ['inbox', ...scope], queryFn: () => api<{items: Ticket[]}>(prefix + '/tickets')});
+  const inbox = useInfiniteQuery({queryKey: ['inbox', ...scope], initialPageParam: null as string | null,
+    queryFn: ({pageParam}) => api<{items: Ticket[]; next_cursor: string | null}>(prefix + '/tickets'
+      + (pageParam ? '?cursor=' + encodeURIComponent(pageParam) : '')),
+    getNextPageParam: page => page.next_cursor ?? undefined,
+    refetchInterval: query => (query.state.data?.pages.length ?? 1) === 1 ? 15000 : false});
   const detail = useQuery({queryKey: ['ticket', ...scope, id], queryFn: () => api<Detail>(prefix + '/tickets/' + id), enabled: !!id});
+  const intake = useQuery({queryKey: ['intake', ...scope, id], queryFn: () => api<Intake>(prefix + '/tickets/' + id + '/intake'), enabled: !!id});
   const busy = machine.matches('sending');
 
   useEffect(() => {
@@ -105,6 +111,7 @@ export function Workspace({session, profile}: Props) {
     return body;
   }
   function perform(kind: Pending['kind']) {
+    if (!session.capabilities[kind === 'create' ? 'create_ticket' : kind === 'predict' ? 'request_prediction' : 'save_decision']) return;
     try {
       const item = envelope(kind);
       mutation.mutate({envelope: item, body: bodyFor(item)});
@@ -131,10 +138,10 @@ export function Workspace({session, profile}: Props) {
     setMessage('Рекомендации перенесены в форму. Проверьте и сохраните решение');
   }
 
-  return <section>
-    <h1>{profile === 'polaris-support-v1' ? 'Поддержка Polaris' : 'Endava: ручная обработка'}</h1>
-    <p className="hint">{capability.data?.prediction_ready ? 'Готовые модели №9 подключены. Решение остаётся за оператором.'
-      : 'Прогноз недоступен. Создание заявки и ручное решение остаются доступны.'}</p>
+  return <section className="workspace">
+    <div className="workspace-status"><span className={'status-pill ' + (capability.data?.prediction_ready ? 'success' : 'waiting')}>
+      {capability.data?.prediction_ready ? 'Модель доступна' : 'Ручная обработка'}</span>
+      <span className="hint">{profile === 'polaris-support-v1' ? 'Поддержка Polaris' : 'Endava: исходные коды классов'}</span></div>
     {pending && <aside role="alert"><strong>Сначала уточните исход предыдущей команды</strong>
       <p>Ключ: {pending.key}. После перезагрузки исходные поля не сохраняются в браузере.</p>
       <button disabled={busy} onClick={reconcile}>Сверить команду</button>
@@ -142,31 +149,43 @@ export function Workspace({session, profile}: Props) {
         try { mutation.mutate({envelope: pending, body: bodyFor(pending)}); }
         catch (error) { setMessage((error as Error).message); }
       }}>Повторить с тем же ключом и проверенными полями</button></aside>}
-    <div className="columns"><div className="panel">
-      <h2>Новое обращение</h2>
+    <div className="columns"><div className="panel queue-panel">
+      {session.capabilities.create_ticket && <details className="compose" open={!id}>
+      <summary>＋ Новое обращение</summary>
       <label>Тема <input value={subject} onChange={e => setSubject(e.target.value)}/></label>
       <label>Текст <textarea value={text} onChange={e => setText(e.target.value)}/></label>
-      <p className="hint">Polaris: англоязычное обращение. До 128 / 2048 символов.</p>
-      <button disabled={busy || !!pending} onClick={() => perform('create')}>Создать заявку</button>
-      <h2>Последние заявки</h2>
+      <p className="hint">{profile === 'polaris-support-v1' ? 'Polaris: англоязычное обращение. ' : ''}
+        Тема {Array.from(subject).length}/128 · Текст {Array.from(text).length}/2048</p>
+      <button className="primary" disabled={busy || !!pending} onClick={() => perform('create')}>Создать заявку</button></details>}
+      <div className="panel-heading"><h2>Последние заявки</h2><button className="quiet" disabled={inbox.isFetching || busy || !!pending}
+        onClick={() => inbox.refetch()}>↻ Обновить</button></div>
+      <label className="search-label">Поиск среди загруженных заявок<input type="search" value={search} placeholder="Тема обращения…"
+        onChange={e => setSearch(e.target.value)}/></label>
       {inbox.error && <p role="alert">{inbox.error.message}</p>}
-      <ul className="inbox">{inbox.data?.items.map(t => <li key={t.id}><button disabled={busy || !!pending}
+      {inbox.isPending && <p role="status" className="hint">Загружаем очередь…</p>}
+      <ul className="inbox">{Array.from(new Map(inbox.data?.pages.flatMap(page => page.items).map(t => [t.id, t]) ?? []).values())
+        .filter(t => t.subject.toLocaleLowerCase().includes(search.toLocaleLowerCase())).map(t => <li key={t.id}><button aria-pressed={id === t.id} disabled={busy || !!pending}
         onClick={() => open(t.id)}>{t.subject}<small>{new Date(t.created_at).toLocaleString()}</small></button></li>)}</ul>
-    </div><div className="panel">
-      {!id && <p>Создайте заявку или откройте её из списка.</p>}
+      {inbox.hasNextPage && <button className="quiet" disabled={inbox.isFetchingNextPage || busy || !!pending}
+        onClick={() => inbox.fetchNextPage()}>{inbox.isFetchingNextPage ? 'Загружаем…' : 'Показать ещё'}</button>}
+    </div><div className="panel detail-panel">
+      {!id && <div className="empty"><span>▤</span><h2>Выберите обращение</h2><p>Откройте заявку из очереди, чтобы увидеть рекомендацию и сохранить решение.</p></div>}
       {detail.error && <p role="alert">{detail.error.message}</p>}
       {d && <>
+        {intake.data?.channel === 'customer_portal' && <div className="intake-source"><span className="pill">Из кабинета клиента</span>
+          <span>{intake.data.customer?.display_name} <small>@{intake.data.customer?.username}</small></span></div>}
+        {intake.error && <p className="hint" role="alert">Источник заявки не загружен: {intake.error.message}</p>}
         <h2>{d.ticket.subject}</h2><p className="ticket-text">{d.ticket.text}</p><small>№ {d.ticket.id}</small>
-        <button disabled={busy || !!pending} onClick={async () => {
+        <button className="quiet" disabled={busy || !!pending} onClick={async () => {
           await detail.refetch(); setDraftFor(null); setValues({});
         }}>Обновить карточку и сбросить черновик</button>
-        <h3>Последняя рекомендация</h3>
+        <div className="model-card"><h3>✦ Рекомендация модели</h3>
         {d.latest_prediction ? <div><p>{names[d.latest_prediction.department]} · {names[d.latest_prediction.priority]}</p>
           <p className="hint">Подразделение: {score(d.latest_prediction.department_confidence)}<br/>
             Приоритет: {score(d.latest_prediction.priority_confidence)}<br/>
             Версия модели: {d.latest_prediction.model_version}</p>
           <button disabled={busy || !!pending} onClick={apply}>Применить рекомендации</button></div> : <p>Прогноза пока нет.</p>}
-        <button disabled={busy || !!pending || !capability.data?.prediction_ready} onClick={() => perform('predict')}>Получить прогноз</button>
+        {session.capabilities.request_prediction && <button disabled={busy || !!pending || !capability.data?.prediction_ready} onClick={() => perform('predict')}>Получить прогноз</button>}</div>
         <h3>Решение оператора</h3>
         {capability.data?.tasks.map(task => {
           const current = values[task.task_id] ?? d.current_decision?.[task.task_id as keyof Decision] ?? '';
@@ -180,16 +199,17 @@ export function Workspace({session, profile}: Props) {
         })}
         <label className="check"><input type="checkbox" checked={basis === null} disabled={busy || !!pending}
           onChange={e => setBasis(e.target.checked ? null : d.latest_prediction?.id ?? null)}/> Ручное решение без привязки к прогнозу</label>
-        <button disabled={busy || !!pending || !capability.data} onClick={() => perform('save_decision')}>Сохранить решение</button>
-        {d.current_decision && <div aria-label="Сохранённое решение"><h3>Сохранено на сервере</h3>
+        <button className="primary" disabled={busy || !!pending || !capability.data || !session.capabilities.save_decision} onClick={() => perform('save_decision')}>Сохранить решение</button>
+        {d.current_decision && <div className="saved-decision" aria-label="Сохранённое решение"><h3>✓ Сохранено на сервере</h3>
           <dl>{capability.data?.tasks.map(task => {
             const value = d.current_decision?.[task.task_id as keyof Decision];
             return <div key={task.task_id}><dt>{names[task.task_id]}</dt><dd>
               {typeof value === 'string' ? names[value] ?? value : 'Не применяется'}</dd></div>;
           })}</dl>
-          <p className="hint">Ревизия {d.current_decision.revision}, оператор {d.current_decision.operator_id}<br/>
-          {new Date(d.current_decision.created_at).toLocaleString()}<br/>
-          Основание: {d.current_decision.prediction_id ?? 'ручное решение'}</p></div>}
+          <p className="hint">Ревизия {d.current_decision.revision} · {new Date(d.current_decision.created_at).toLocaleString()}<br/>
+            {d.current_decision.operator_id === session.principal_id ? 'Сохранено вашим аккаунтом' : 'Сохранено другим сотрудником'}</p>
+          <details className="audit-details"><summary>Сведения о записи</summary><p className="hint">
+            Аккаунт: {d.current_decision.operator_id}<br/>Основание: {d.current_decision.prediction_id ?? 'ручное решение'}</p></details></div>}
         {d.decision_basis_prediction && d.decision_basis_prediction.id !== d.latest_prediction?.id &&
           <p className="hint">Решение связано с прежней рекомендацией: {names[d.decision_basis_prediction.department]}
             {' · '}{names[d.decision_basis_prediction.priority]}. Новый прогноз её не заменяет.</p>}

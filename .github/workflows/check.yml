@@ -1,0 +1,99 @@
+name: Polaris build and contract checks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-check:
+    name: Windows build and PostgreSQL contract
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.15.2
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.15.2'
+          architecture: x64
+
+      - name: Set up Node.js 24.13.0
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+
+      - name: Install dependencies and compile Python
+        run: |
+          git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'Commit SHA unavailable.' }
+          python --version
+          python -B -m pip install -r requirements-integration.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed.' }
+          python -B -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependency check failed.' }
+          python -B -m compileall -q services src scripts tests
+          if ($LASTEXITCODE -ne 0) { throw 'Python compilation failed.' }
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          node --version
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency installation failed.' }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+
+      - name: Run five PostgreSQL contract tests
+        env:
+          POLARIS_P11_DB_TEST: '1'
+          PGUSER: polaris_ci
+          PGPORT: '55432'
+        run: |
+          if (-not $env:PGBIN) { throw 'PostgreSQL tools were not found on the runner.' }
+          $polarisInitdb = Join-Path $env:PGBIN 'initdb.exe'
+          $polarisPgCtl = Join-Path $env:PGBIN 'pg_ctl.exe'
+          $polarisPgRoot = Join-Path $env:RUNNER_TEMP 'polaris-p11-postgres'
+          $polarisPgData = Join-Path $polarisPgRoot 'data'
+          $polarisPgLog = Join-Path $polarisPgRoot 'server.log'
+          $polarisPwFile = Join-Path $polarisPgRoot 'password.txt'
+          New-Item -ItemType Directory -Path $polarisPgRoot | Out-Null
+          # pg_ctl starts PostgreSQL with a restricted token on Windows.
+          $polarisRunnerSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          icacls.exe $polarisPgRoot /grant "*${polarisRunnerSid}:(OI)(CI)F" /Q
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot set permissions on the temporary PostgreSQL directory.' }
+
+          $env:PGPASSWORD = [guid]::NewGuid().ToString('N')
+          try {
+              Set-Content -LiteralPath $polarisPwFile -Value $env:PGPASSWORD -Encoding ascii
+              & $polarisInitdb -D $polarisPgData -U $env:PGUSER --auth=scram-sha-256 --encoding=UTF8 --locale=C "--pwfile=$polarisPwFile"
+              if ($LASTEXITCODE -ne 0) { throw 'Test database initialization failed.' }
+          } finally {
+              Remove-Item -LiteralPath $polarisPwFile -ErrorAction SilentlyContinue
+          }
+
+          & $polarisPgCtl -D $polarisPgData -l $polarisPgLog -o "-h 127.0.0.1 -p $env:PGPORT" -w -t 30 start
+          if ($LASTEXITCODE -ne 0) {
+              if (Test-Path -LiteralPath $polarisPgLog) { Get-Content -LiteralPath $polarisPgLog -Tail 30 }
+              throw 'Test PostgreSQL did not start.'
+          }
+          try {
+              python -B -m unittest discover -s tests -p test_praktikum11.py -v
+              if ($LASTEXITCODE -ne 0) { throw 'Praktikum 11 contract checks failed.' }
+          } finally {
+              Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+              & $polarisPgCtl -D $polarisPgData -m fast -w -t 30 stop
+              if ($LASTEXITCODE -ne 0) { throw 'Test PostgreSQL did not stop.' }
+          }
