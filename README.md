@@ -71,7 +71,7 @@ Core, отдельный ML-сервис, PostgreSQL и React. Использу�
 | 8 | API, хранилище и интерфейс | [Материалы №8](docs/08-api-storage-ui/README.md); 8R.8 локально проверен: [итог](docs/verification.md#history) |
 | 9 | Первый ML-прототип | Polaris: модели, проверки и материалы к сдаче готовы. Endava research завершён, цели не достигнуты. [Результаты](docs/ml.md#endava-final-results) |
 | 10 | Интеграция | [Приложение и доказательства](docs/10-integration/README.md): 32 tests и 38 checks OK; login/dashboard подготовлены, их runtime review ожидается |
-| 11 | Git, ревью и сборка | [5 тестов и повторное открытие заявки после F5 подтверждены в чистой копии](docs/verification.md#p11-01). [GitHub Actions](docs/verification.md#p11-ci) настроен, первый прогон и ревью ожидаются |
+| 11 | Git, ревью и сборка | [CI прошёл, в чистом клоне пройдены 38 проверок](docs/verification.md#p11-handoff). Независимое ревью ожидается |
 | 12 | Тестирование | Запланировано: тест-кейсы и реестр дефектов |
 | 13 | Проверка качества модели | Запланировано: финальная оценка на отложенной выборке |
 | 14 | Развёртывание | Запланировано: демонстрационная версия |
@@ -142,7 +142,8 @@ git rev-parse HEAD
 git status --short
 ```
 
-Проверяйте в копии тот коммит, в котором уже есть `tests/test_praktikum11.py`.
+Чтобы повторить прогон №11, возьмите SHA из [протокола](docs/verification.md#p11-handoff)
+и выполните `git switch --detach <SHA>` в новом клоне.
 Для текущих незакоммиченных правок используйте
 [отдельную копию исходников](docs/verification.md#p11-working-copy).
 
@@ -180,8 +181,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
 .\.venv\Scripts\python.exe -B -m uvicorn services.core:app --host 127.0.0.1 --port 8000
 ```
 
-Откройте [интерфейс](http://127.0.0.1:8000/) и войдите под `operator` с паролем из
-локального `artifacts/praktikum10/access/accounts.json`. В
+Для входа под `operator` возьмите пароль из локального `artifacts/praktikum10/access/accounts.json`.
+Откройте [интерфейс на 127.0.0.1](http://127.0.0.1:8000/), чтобы адрес совпал с разрешённым в Core. В
 [проверке готовности модели](http://127.0.0.1:8001/internal/v2/health/ready/polaris-support-v1)
 ожидается `ready: true`. Тема и текст обязательны.
 Например, для текста из одних пробелов API возвращает HTTP `422`,
