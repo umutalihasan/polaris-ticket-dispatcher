@@ -1,0 +1,5 @@
+actual,critical,high,low,medium
+critical,112,0,0,0
+high,0,234,0,1
+low,0,0,1217,0
+medium,0,0,0,436

@@ -1,0 +1,7 @@
+profile,task,n,macro,weighted
+polaris,department,2000,0.994468,0.997996
+polaris,priority,2000,0.999181,0.999500
+endava_c,category,4850,0.661476,0.872642
+endava_c,ticket_type,4850,0.992374,0.993605
+endava_c,urgency_oracle,1452,0.561556,0.587477
+endava_c,urgency_e2e,4850,0.666907,0.871728
