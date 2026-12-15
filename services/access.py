@@ -133,9 +133,10 @@ def username(value):
     return value.lower()
 
 
-def permissions(role):
+def permissions(role, *, demo=False):
     return {'read_tickets': role in ('operator', 'manager'), 'create_ticket': role == 'operator',
-            'request_prediction': role == 'operator', 'save_decision': role in ('operator', 'manager')}
+            'request_prediction': role == 'operator' or (demo and role == 'manager'),
+            'save_decision': role in ('operator', 'manager')}
 
 
 def user_dto(row):
@@ -209,15 +210,16 @@ def login(store, name, password, old_token=None):
     return {**current, 'principal_id': current['id'], 'csrf_token': csrf}, token
 
 
-def initialize_accounts(home, settings):
+def initialize_accounts(home, settings, *, display_names=None):
     """Explicit user-run additive migration; preserves original business schema and authors."""
     import psycopg
     from psycopg.rows import dict_row
     home.mkdir(parents=True, exist_ok=True)
     path = home / 'accounts.json'
     if not path.exists():
+        names = display_names or {}
         value = {'format': 'polaris-local-accounts/2', 'created_at': datetime.now(timezone.utc).isoformat(),
-            'accounts': [{'id': str(uuid4()), 'username': name, 'display_name': display, 'role': role,
+            'accounts': [{'id': str(uuid4()), 'username': name, 'display_name': names.get(role, display), 'role': role,
                           'password': secrets.token_urlsafe(18)} for name, display, role in
                          [('operator', 'Оператор поддержки', 'operator'), ('manager', 'Руководитель операций', 'manager'),
                           ('customer', 'Клиент Polaris', 'customer')]]}

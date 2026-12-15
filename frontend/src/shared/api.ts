@@ -1,6 +1,32 @@
 import type { ApiProblem, Profile, Session } from '../entities/ticket';
 
+export const appBase = import.meta.env.BASE_URL;
+
 let accessGeneration = 0;
+let viewerDeadline: number | undefined;
+let viewerTimer: number | undefined;
+
+function reopenDemo() {
+  window.location.replace(appBase + window.location.search);
+}
+
+function checkDemoAccess() {
+  if (viewerDeadline !== undefined && Date.now() >= viewerDeadline) reopenDemo();
+}
+
+function trackDemoAccess(response: Response) {
+  const remaining = response.headers.get('X-Polaris-Viewer-Ttl');
+  if (remaining === null) return;
+  if (viewerDeadline === undefined) {
+    window.addEventListener('focus', checkDemoAccess);
+    window.addEventListener('pageshow', checkDemoAccess);
+  }
+  const delay = Number(remaining) * 1000;
+  viewerDeadline = Date.now() + delay;
+  window.clearTimeout(viewerTimer);
+  viewerTimer = window.setTimeout(reopenDemo, delay);
+}
+
 export function resetAccessGeneration() { accessGeneration += 1; }
 
 export class ApiError extends Error {
@@ -23,12 +49,18 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const generation = accessGeneration;
-  const response = await fetch(path, { ...init, credentials: 'same-origin', cache: 'no-store' });
+  const response = await fetch(appBase + path.slice(1), { ...init, credentials: 'same-origin', cache: 'no-store' });
+  if (response.headers.get('X-Polaris-Viewer-Locked') === '1') {
+    reopenDemo();
+    throw Error('Доступ к демоверсии истёк.');
+  }
+  trackDemoAccess(response);
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => {
     throw Error(`${response.status}: сервер вернул нечитаемый ответ. Уточните исход команды перед повтором.`);
   });
   if (!response.ok) {
+    if (data.code === 'DEMO_ACCESS_EXPIRED') reopenDemo();
     if (response.status === 401 && generation === accessGeneration && !path.startsWith('/api/v2/auth/'))
       window.dispatchEvent(new Event('polaris:unauthorized'));
     throw new ApiError(data, response.status);

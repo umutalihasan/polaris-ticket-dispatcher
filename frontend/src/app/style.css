@@ -174,6 +174,20 @@ dd{margin:0;overflow-wrap:anywhere}
 .login-submit{width:100%;display:flex;align-items:center;justify-content:space-between;padding:15px;font-size:12px}
 .login-submit span{font-size:19px;line-height:1}
 .login-note{color:var(--muted);font-size:10px;text-align:center;margin:22px 0 0}
+.demo-roles{display:grid;gap:10px;margin-bottom:16px}
+.demo-roles button{text-align:left;padding:13px 15px}
+.demo-roles strong,.demo-roles small{display:block}
+.demo-roles strong{font-size:13px;margin-bottom:4px}
+.demo-roles strong span{font-weight:500;color:var(--muted);margin-left:6px}
+.endava-guide{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:18px}
+.endava-guide summary{cursor:pointer;font-weight:600}
+.endava-guide dl{font-size:12px;line-height:1.55}
+.endava-guide dt{font-weight:650;margin-top:10px}
+.endava-guide dd{margin:3px 0;color:var(--muted)}
+.endava-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;padding:0;margin:14px 0}
+.endava-result>div{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px}
+.endava-result dt{font-size:11px;color:var(--muted)}
+.endava-result dd{font-weight:650;margin:4px 0 0}
 .login-form>small{font-size:9px;letter-spacing:.6px;margin-top:60px}
 @media(min-width:1600px){.content{padding-top:42px}
 .panel{padding:28px}

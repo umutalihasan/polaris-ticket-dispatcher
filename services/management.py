@@ -58,8 +58,9 @@ def write_evidence(prefix, result):
     return path
 
 
-def direct_prediction(payload):
-    process = subprocess.run([sys.executable, '-B', '-I', str(ROOT / 'services/ml_runtime.py'), '--direct'],
+def direct_prediction(payload, *, batch=False):
+    mode = '--demo-parity' if batch else '--direct'
+    process = subprocess.run([sys.executable, '-B', '-I', str(ROOT / 'services/ml_runtime.py'), mode],
         input=json.dumps(payload, ensure_ascii=False).encode('utf-8'), capture_output=True, timeout=45, check=True)
     return json.loads(process.stdout)
 
@@ -445,8 +446,8 @@ def submission(report_path=None):
             'files': len(content), 'new_fits': 0, 'report': str(path)}
 
 
-def authenticated(client, role='operator'):
-    accounts = json.loads((HOME / 'access/accounts.json').read_text(encoding='utf-8'))['accounts']
+def authenticated(client, role='operator', *, home=HOME):
+    accounts = json.loads((home / 'access/accounts.json').read_text(encoding='utf-8'))['accounts']
     account = next(a for a in accounts if a['role'] == role)
     response = client.get('/api/v2/auth/challenge')
     response.raise_for_status()
@@ -568,22 +569,647 @@ def customer_smoke():
     return {'status': 'passed', 'checks': len(checks), 'new_runtime_tickets': 2, 'report': str(report), 'new_fits': 0}
 
 
+def demo_portability(report_path, baseline_path):
+    """Compare the two unchanged model sets with synthetic requests and no running server."""
+    from services.demo import BENCHMARK_SHA, DemoEndava, TICKETS
+    from services.demo_encoder import SNAPSHOT_SHA
+    from services.ml_runtime import BUNDLE_SHA, FREEZE_SHA
+
+    operating_system = platform.system()
+    linux = operating_system == 'Linux'
+    if operating_system not in ('Windows', 'Linux') or linux != bool(baseline_path):
+        raise ValueError('Run Windows without --baseline, or Linux with the Windows --baseline')
+    path = Path(report_path)
+    if path.exists():
+        raise ValueError('Use a new report path')
+    fixtures = [(profile, code, {'subject': subject, 'text': text}) for profile, code, subject, text, _ in TICKETS]
+    polaris = {code: item for profile, code, item in fixtures if profile == POLARIS}
+    endava = {code: item for profile, code, item in fixtures if profile == ENDAVA}
+    sources = ('services/demo.py', 'services/demo_encoder.py', 'services/ml_runtime.py',
+               'services/management.py', 'services/protocol.py', 'contracts/public-api-v2.openapi.yaml')
+    pins = {
+        'format': 'polaris-demo-portability/1',
+        'artifact_sha256': {'bundle': BUNDLE_SHA, 'freeze': FREEZE_SHA, 'endava_benchmark': BENCHMARK_SHA,
+                            'endava_encoder': SNAPSHOT_SHA},
+        'source_sha256': {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources},
+        'fixture_sha256': hashlib.sha256(json.dumps(fixtures, ensure_ascii=True).encode('ascii')).hexdigest(),
+    }
+    baseline = None
+    if linux:
+        baseline = json.loads(Path(baseline_path).read_text(encoding='utf-8'))
+        if baseline.get('system') != 'Windows' or any(baseline.get(key) != value for key, value in pins.items()):
+            raise ValueError('Windows probe does not match these sources, fixtures and pinned artifacts')
+
+    args = [sys.executable, '-B', '-I', str(ROOT / 'services/ml_runtime.py'), '--demo-parity']
+    if linux:
+        args.append('--linux-probe')
+    process = subprocess.run(args, input=json.dumps(list(polaris.values())).encode('utf-8'),
+                             capture_output=True, timeout=120, cwd=ROOT)
+    if process.returncode:
+        raise RuntimeError('Polaris portability probe failed: ' + process.stderr.decode('utf-8', errors='replace').strip())
+    polaris_results = dict(zip(polaris, json.loads(process.stdout), strict=True))
+    demo = DemoEndava(linux_probe=linux)
+    try:
+        endava_results = {code: demo.suggest(**item) for code, item in endava.items()}
+    finally:
+        demo.close()
+    if {row['ticket_type'] for row in endava_results.values()} != {'0', '1'}:
+        raise ValueError('Endava synthetic probes must cover both Type branches')
+
+    tolerance = 1e-8
+    max_probability_difference = None
+    if baseline is not None:
+        if set(polaris_results) != set(baseline['polaris']) or endava_results != baseline['endava']:
+            raise ValueError('Linux fixture coverage or Endava output differs from Windows')
+        differences = []
+        for code, prediction in polaris_results.items():
+            reference = baseline['polaris'][code]
+            if {k: v for k, v in prediction.items() if k != 'scores'} != {
+                k: v for k, v in reference.items() if k != 'scores'
+            }:
+                raise ValueError('Polaris output differs from Windows: ' + code)
+            a, b = prediction['scores'], reference['scores']
+            difference = abs(a['department'] - b['department'])
+            if a['priority'] is not None or b['priority'] is not None or not math.isfinite(difference) or difference > tolerance:
+                raise ValueError('Polaris score differs from Windows: ' + code)
+            differences.append(difference)
+        max_probability_difference = max(differences)
+
+    result = {**pins, 'system': operating_system, 'machine': platform.machine(), 'python': platform.python_version(),
+              'status': 'parity_passed' if linux else 'baseline_recorded',
+              'polaris': polaris_results, 'endava': endava_results,
+              'max_polaris_probability_difference': max_probability_difference, 'probability_tolerance': tolerance,
+              'new_fits': 0, 'validation_read': False, 'final_test_read': False}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(result, stream, ensure_ascii=False, allow_nan=False, indent=2)
+    return {'status': result['status'], 'report': str(path.resolve()), 'polaris_cases': len(polaris_results),
+            'endava_cases': len(endava_results), 'max_polaris_probability_difference': max_probability_difference,
+            'new_fits': 0}
+
+
+P13_APP_SHA = '04f747ed8f3c10a88026860ba9253f48d09b1255'
+P13_SPLIT_SHA = '83ed27e0e541dc9db507c82d517fffcbba3ca981'
+P13_PROBE = {'subject': 'Пароль', 'text': 'Сменить пароль'}
+P13_BASE_URL = 'http://127.0.0.1:8013'
+
+
+def p13_write_json(path, value):
+    with path.open('x', encoding='utf-8') as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2, allow_nan=False)
+        stream.write('\n')
+
+
+def p13_package(home):
+    from services.ml_runtime import BUNDLE_SHA, FREEZE_SHA, inspect, check_environment, sha
+    manifest, metadata, files, _ = inspect(home / 'models')
+    check_environment(manifest, files)
+    return {'bundle_id': manifest['bundle_id'], 'model_version': metadata['model_version'],
+            'files': {**{name: sha(raw) for name, raw in files.items()},
+                      'manifest.json': BUNDLE_SHA, 'freeze.json': FREEZE_SHA},
+            'versions': json.loads(files['environment/training-environment.json'])}
+
+
+def p13_stand(path):
+    import psutil
+    root = Path(path).resolve()
+    sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True, timeout=10).strip()
+    changes = subprocess.check_output(
+        ['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, text=True, timeout=15)
+    if root == ROOT or sha != P13_APP_SHA or changes:
+        raise ValueError('Use the separate, unchanged clone of the Praktikum 12 SHA')
+    stand_home = root / 'artifacts/praktikum10'
+    if (stand_home / 'offline.flag').exists():
+        raise ValueError('Disable the existing offline flag before the P13 check')
+    processes = {}
+    for service, port in (('core', 8013), ('ml', 8001)):
+        pids = {conn.pid for conn in psutil.net_connections(kind='tcp')
+                if conn.status == psutil.CONN_LISTEN and conn.laddr == ('127.0.0.1', port) and conn.pid}
+        if len(pids) != 1:
+            raise ValueError(f'Expected one local {service} listener on {port}')
+        process = psutil.Process(pids.pop())
+        if Path(process.cwd()).resolve() != root or f'services.{service}:app' not in process.cmdline():
+            raise ValueError(f'The {service} listener must run from the clean clone')
+        processes[service] = {'pid': process.pid, 'started': process.create_time()}
+    return stand_home, processes
+
+
+def p13_http(client, method, path, status, **kwargs):
+    response = client.request(method, path, **kwargs)
+    if response.status_code != status:
+        raise ValueError(f'{method} expected HTTP {status}; got HTTP {response.status_code}')
+    return response.json()
+
+
+def p13_deployment(action, execution, stand):
+    import re
+    if not execution or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,63}', execution):
+        raise ValueError('Provide --execution with a lowercase name')
+    out = ROOT / 'artifacts/praktikum13' / ('deployment-' + execution)
+    control_path = out / 'control.json'
+    if action == 'p13-control':
+        if stand or out.exists():
+            raise ValueError('Use a new execution name and omit --stand for control preparation')
+        package = p13_package(HOME)
+        result = direct_prediction(P13_PROBE)
+        if result['model_version'] != package['model_version']:
+            raise ValueError('Unexpected local model version')
+        out.mkdir(parents=True, exist_ok=False)
+        control = {'format': 'polaris-p13-deployment/1', 'application_sha': P13_APP_SHA,
+                   'package': package, 'probe': P13_PROBE, 'direct': result,
+                   'expected': {task: result[task] for task in ('department', 'priority')},
+                   'new_fits': 0, 'final_test_read': False}
+        p13_write_json(control_path, control)
+        return {'status': 'control_prepared', 'report': str(control_path), 'expected': control['expected']}
+
+    import httpx
+    if not stand:
+        raise ValueError('Provide --stand with the clean clone path')
+    stand_home, processes = p13_stand(stand)
+    control_bytes = control_path.read_bytes()
+    control = json.loads(control_bytes)
+    control_sha = hashlib.sha256(control_bytes).hexdigest()
+    if (control['format'] != 'polaris-p13-deployment/1' or control['application_sha'] != P13_APP_SHA
+            or control['probe'] != P13_PROBE or p13_package(stand_home) != control['package']):
+        raise ValueError('The clean clone package or control does not match the frozen version')
+    before_path, after_path = out / 'before.json', out / 'after.json'
+    if action == 'p13-after':
+        before = json.loads(before_path.read_text(encoding='utf-8'))
+        if after_path.exists() or before['control_sha256'] != control_sha:
+            raise ValueError('After report already exists or the control changed')
+        if before['processes']['core'] == processes['core']:
+            raise ValueError('Restart Core in the same clone before running p13-after')
+    elif before_path.exists() or (out / 'before-started.json').exists():
+        raise ValueError('A before attempt exists. Review it before creating another ticket.')
+
+    prefix = '/api/v2/workspaces/' + POLARIS
+    with httpx.Client(base_url=P13_BASE_URL, trust_env=False, timeout=15) as client:
+        session = authenticated(client, home=stand_home)['session']
+        epoch = session['recovery_epoch']
+        if action == 'p13-after':
+            if epoch != before['recovery_epoch']:
+                raise ValueError('PostgreSQL recovery epoch changed across the restart')
+            tid = str(UUID(before['ticket_id']))
+            card = p13_http(client, 'GET', f'{prefix}/tickets/{tid}', 200)
+            if card != before['card']:
+                raise ValueError('The saved card changed across the restart')
+            receipt = after_path
+            details = {'status': 'restart_verified', 'ticket_id': tid,
+                       'card': card, 'core_before': before['processes']['core']}
+        else:
+            capability = p13_http(client, 'GET', prefix + '/capabilities', 200)
+            if not capability['prediction_ready']:
+                raise ValueError('The clean stand is not ready for Polaris predictions')
+            keys = {step: str(uuid4()) for step in ('create', 'predict', 'save')}
+            p13_write_json(out / 'before-started.json',
+                           {'control_sha256': control_sha, 'idempotency_keys': keys})
+            def command(method, path, status, step, **kwargs):
+                headers = {'Idempotency-Key': keys[step], 'X-CSRF-Token': session['csrf_token'],
+                           'X-Recovery-Epoch': epoch}
+                return p13_http(client, method, path, status, headers=headers, **kwargs)
+
+            ticket = command('POST', prefix + '/tickets', 201, 'create', json=control['probe'])
+            tid = str(UUID(ticket['ticket_id']))
+            path = f'{prefix}/tickets/{tid}'
+            prediction = command('POST', path + '/predict', 200, 'predict')['prediction']
+            comparisons = prediction_parity(prediction, control['direct'])
+            priority = 'high' if prediction['priority'] != 'high' else 'low'
+            saved = command('PUT', path + '/decision', 201, 'save', json={
+                'expected_version': '0', 'prediction_id': prediction['id'],
+                'department': prediction['department'], 'priority': priority})
+            card = p13_http(client, 'GET', path, 200)
+            if (card['latest_prediction'] != prediction or card['current_decision'] != saved['decision']
+                    or card['decision_version'] != saved['decision_version']
+                    or card['current_decision']['priority'] != priority):
+                raise ValueError('The original prediction or saved correction was not preserved')
+            receipt = before_path
+            details = {'status': 'before_saved', 'ticket_id': tid, 'card': card, 'comparisons': comparisons}
+        p13_write_json(receipt, {**details, 'recovery_epoch': epoch, 'control_sha256': control_sha,
+                                 'processes': processes, 'new_fits': 0, 'final_test_read': False})
+        client.post('/api/v1/session/logout', headers={'X-CSRF-Token': session['csrf_token']})
+    return {k: v for k, v in details.items() if k != 'card'} | {
+        'report': str(receipt), 'prediction_priority': card['latest_prediction']['priority'],
+        'saved_priority': card['current_decision']['priority']}
+
+
+def p13_final_receipt():
+    from services.ml_runtime import BUNDLE_SHA, checked
+
+    bundle = HOME / 'models'
+    manifest = json.loads(checked(bundle, 'manifest.json', BUNDLE_SHA))
+    metadata = json.loads(checked(bundle, 'metadata.json', manifest['files']['metadata.json']['sha256']))
+    version = metadata['model_version']
+    out = ROOT / 'artifacts/praktikum13' / version
+    receipt = json.loads((out / 'receipt.json').read_text(encoding='utf-8'))
+    pins = receipt['pins']
+    if (pins['model_version'] != version or pins['bundle'] != manifest['bundle_id']
+            or pins['expected_rows'] != 2000 or receipt['final_test_read'] is not True
+            or receipt['new_fits'] != 0):
+        raise ValueError('Expected the receipt from the frozen 2,000-row Polaris final evaluation')
+    return out, receipt
+
+
+def p13_split_bytes(name, receipt):
+    historical = subprocess.check_output(
+        ['git', '--no-replace-objects', 'show', f'{P13_SPLIT_SHA}:reports/split_metadata.json'],
+        cwd=ROOT, timeout=15)
+    if hashlib.sha256(historical).hexdigest() != receipt['pins']['split_metadata_sha256']:
+        raise ValueError('Historical split metadata does not match the final receipt')
+    expected = json.loads(historical)['sha256'][name]
+    path = ROOT / 'data' / f'{name}.csv'
+    if path.resolve() != path:
+        raise ValueError(f'Unexpected path for the Polaris {name} CSV')
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f'The Polaris {name} CSV fingerprint changed')
+    return data
+
+
+def p13_error_review():
+    """Prepare one local routing case from the sealed Polaris final result."""
+    import csv
+    import io
+
+    out, receipt = p13_final_receipt()
+    version = receipt['pins']['model_version']
+    summary = json.loads((out / 'quality.json').read_text(encoding='utf-8'))
+    raw = (out / 'predictions_test.csv').read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != receipt['predictions_sha256']:
+        raise ValueError('The saved Polaris final predictions do not match the receipt')
+    table = list(csv.DictReader(io.StringIO(raw.decode('utf-8'), newline='')))
+    errors = [row for row in table if row['department'] != row['department_pred']]
+    if len(table) != 2000 or len(errors) != summary['errors']['wrong_team'] or not errors:
+        raise ValueError('Routing case inventory changed or the error group is empty')
+    selected = min(errors, key=lambda row: row['id'])
+    counts = {'wrong_team': len(errors),
+              'missed': sum(row['priority'] == 'critical' and row['priority_pred'] != 'critical' for row in table),
+              'alarms': sum(row['priority'] != 'critical' and row['priority_pred'] == 'critical' for row in table)}
+    if counts != summary['errors']:
+        raise ValueError('The saved predictions do not match the final aggregate report')
+
+    case_path = out / 'routing-case.private.json'
+    provenance = {'model_version': version, 'predictions_sha256': digest, 'id': selected['id'],
+                  'expected_department': selected['department'], 'predicted_department': selected['department_pred']}
+    if case_path.exists():
+        saved = json.loads(case_path.read_text(encoding='utf-8'))
+        if any(saved[key] != value for key, value in provenance.items()):
+            raise ValueError('The local case belongs to a different prediction receipt')
+        final_reread = False
+    else:
+        print('Reads the frozen Polaris test CSV to verify its SHA-256 and extracts one misrouted example.')
+        confirmation = input('For the local error review type REVIEW_ONE_POLARIS_ROUTING_ERROR_ONLY: ')
+        if confirmation != 'REVIEW_ONE_POLARIS_ROUTING_ERROR_ONLY':
+            raise PermissionError('Final CSV review was not confirmed')
+        data = p13_split_bytes('test', receipt)
+        rows = csv.DictReader(io.StringIO(data.decode('utf-8-sig'), newline=''))
+        case = next((row for row in rows if row['id'] == selected['id']), None)
+        if not case or case['department'] != selected['department'] or case['priority'] != selected['priority']:
+            raise ValueError('The selected example does not match the saved prediction')
+        p13_write_json(case_path, {**provenance, 'subject': case['subject'], 'text': case['text']})
+        final_reread = True
+    return {'status': 'routing_case_ready_for_local_review', 'report': str(case_path),
+            'expected_department': provenance['expected_department'],
+            'predicted_department': provenance['predicted_department'], 'errors': counts,
+            'final_csv_read_for_review': final_reread, 'new_fits': 0, 'inference_calls': 0}
+
+
+def p13_stability():
+    """Compare both frozen recommendations on three validation input pairs."""
+    import csv
+    import io
+    from itertools import islice
+    from services.ml_runtime import TARGETS
+
+    out, receipt = p13_final_receipt()
+    path = out / 'stability.csv'
+    if path.exists():
+        raise FileExistsError(f'Whitespace check already saved at {path}')
+
+    print('Reads Polaris validation to verify its SHA-256 and predicts on three whitespace pairs.')
+    confirmation = input('For the local check type CHECK_THREE_POLARIS_VALIDATION_WHITESPACE_PAIRS_ONLY: ')
+    if confirmation != 'CHECK_THREE_POLARIS_VALIDATION_WHITESPACE_PAIRS_ONLY':
+        raise PermissionError('Validation whitespace check was not confirmed')
+
+    data = p13_split_bytes('validation', receipt)
+    rows = csv.DictReader(io.StringIO(data.decode('utf-8-sig'), newline=''))
+    if rows.fieldnames != ['id', 'subject', 'text', *TARGETS]:
+        raise ValueError('Unexpected Polaris validation CSV schema')
+    sample = list(islice((row for row in rows if ' ' in row['text'].strip()), 3))
+    if len(sample) != 3 or len({row['id'] for row in sample}) != 3 or any(not row['id'] for row in sample):
+        raise ValueError('Expected three distinct validation cases with internal spaces')
+    original = [{key: row[key] for key in ('subject', 'text')} for row in sample]
+    modified = [{**item, 'text': item['text'].replace(' ', '   ')} for item in original]
+    input_changed = [before['text'].strip() != after['text'].strip()
+                     for before, after in zip(original, modified, strict=True)]
+    if not all(input_changed):
+        raise ValueError('The whitespace transformation did not change all inputs')
+
+    version = receipt['pins']['model_version']
+    predictions = direct_prediction(original + modified, batch=True)
+    if len(predictions) != 6 or any(item['model_version'] != version for item in predictions):
+        raise ValueError('Unexpected response from the frozen Polaris models')
+    pairs = []
+    for row, changed, before, after in zip(sample, input_changed, predictions[:3], predictions[3:], strict=True):
+        result = {'id': row['id'], 'input_changed': changed}
+        for task in TARGETS:
+            result[task] = before[task]
+            result[f'{task}_new'] = after[task]
+            result[f'{task}_changed'] = before[task] != after[task]
+        pairs.append(result)
+    with path.open('x', encoding='utf-8', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(pairs[0]), lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(pairs)
+    return {'status': 'stability_checked', 'report': str(path), 'model_version': version,
+            'pairs': len(pairs), 'changed_inputs': sum(input_changed),
+            'changed_labels': {task: sum(row[f'{task}_changed'] for row in pairs) for task in TARGETS},
+            'validation_read': True, 'final_test_read': False, 'new_fits': 0}
+
+
+def p13_endava_final_receipt():
+    from services.endava_quality import OUT, SIZES, pins
+
+    directory = OUT / 'final'
+    receipt = json.loads((directory / 'receipt.json').read_bytes())
+    if receipt['pins'] != pins() or receipt['expected_rows'] != SIZES['test']:
+        raise ValueError('Saved Endava final result differs from the pinned profile')
+    return directory, receipt
+
+
+def p13_endava_split(name):
+    import csv
+    import io
+    from services.endava_quality import SPLIT_ROOT, SPLIT_METADATA_SHA
+    from services.ml_runtime import checked
+    from src.ml.endava_data import COLUMNS
+
+    metadata = json.loads(checked(SPLIT_ROOT, 'metadata.json', SPLIT_METADATA_SHA))
+    raw = checked(SPLIT_ROOT, f'{name}.csv', metadata['splits'][name]['sha256'])
+    rows = csv.DictReader(io.StringIO(raw.decode('utf-8-sig'), newline=''))
+    if rows.fieldnames != COLUMNS:
+        raise ValueError(f'Unexpected Endava {name} CSV schema')
+    return rows
+
+
+def p13_endava_error_review():
+    import csv
+    import io
+    from collections import Counter
+
+    directory, receipt = p13_endava_final_receipt()
+    raw = (directory / 'predictions_test.csv').read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != receipt['predictions_sha256']:
+        raise ValueError('Endava final predictions do not match the receipt')
+    rows = sorted(csv.DictReader(io.StringIO(raw.decode('utf-8'), newline='')), key=lambda row: row['id'])
+    if len(rows) != receipt['expected_rows']:
+        raise ValueError('Unexpected Endava prediction count')
+    missed = [row for row in rows if row['urgency'] == '0' and row['urgency_pred'] != '0']
+    alarms = [row for row in rows if row['urgency'] != '0' and row['urgency_pred'] == '0']
+    wrong_category = [row for row in rows if row['category'] != row['category_pred']]
+    changes = Counter((row['category'], row['category_pred']) for row in wrong_category)
+    pair = changes.most_common(1)[0][0] if changes else None
+    route = [row for row in wrong_category if (row['category'], row['category_pred']) == pair]
+    selected = {'missed_u0': missed[:5], 'false_u0': alarms[:2], 'wrong_category': route[:1]}
+
+    path = directory.parent / 'error-cases.private.json'
+    if path.exists():
+        if json.loads(path.read_bytes())['predictions_sha256'] != digest:
+            raise ValueError('Local examples are from a different Endava final run')
+        final_read = False
+    else:
+        print('Verifies the archived Endava test CSV and extracts only the selected examples for local review.')
+        confirmation = input('For the local review type REVIEW_ENDAVA_FINAL_ERROR_CASES_ONLY: ')
+        if confirmation != 'REVIEW_ENDAVA_FINAL_ERROR_CASES_ONLY':
+            raise PermissionError('Endava final case review was not confirmed')
+        chosen_ids = {row['id'] for group in selected.values() for row in group}
+        original = {row['id']: row for row in p13_endava_split('test') if row['id'] in chosen_ids}
+        if set(original) != chosen_ids:
+            raise ValueError('Error examples do not match the archived Endava test IDs')
+        examples = {}
+        for group, cases in selected.items():
+            examples[group] = []
+            for row in cases:
+                actual = original[row['id']]
+                if any(actual[task] != row[task] for task in ('category', 'ticket_type', 'urgency')):
+                    raise ValueError('An Endava example does not match the saved labels')
+                examples[group].append({**row, 'subject': actual['subject'], 'text': actual['text']})
+        p13_write_json(path, {'predictions_sha256': digest, 'examples': examples})
+        final_read = True
+    return {'status': 'error_cases_ready', 'report': str(path),
+            'error_counts': {'missed_u0': len(missed), 'false_u0': len(alarms),
+                             'wrong_category': len(wrong_category)},
+            'review_counts': {group: len(cases) for group, cases in selected.items()},
+            'category_pair': pair, 'final_csv_read_for_review': final_read, 'new_fits': 0}
+
+
+def p13_endava_stability():
+    import csv
+    from itertools import islice
+    from services.demo import DemoEndava, ENDAVA_MODELS
+
+    directory, _ = p13_endava_final_receipt()
+    path = directory.parent / 'stability.csv'
+    if path.exists():
+        raise FileExistsError(f'Whitespace check already saved at {path}')
+    print('Verifies the Endava validation CSV and compares both versions of three inputs.')
+    confirmation = input('For the local check type CHECK_THREE_ENDAVA_VALIDATION_WHITESPACE_PAIRS_ONLY: ')
+    if confirmation != 'CHECK_THREE_ENDAVA_VALIDATION_WHITESPACE_PAIRS_ONLY':
+        raise PermissionError('Endava validation whitespace check was not confirmed')
+
+    sample = list(islice((row for row in p13_endava_split('validation') if ' ' in row['text'].strip()), 3))
+    if len(sample) != 3:
+        raise ValueError('Expected three Endava validation texts with internal spaces')
+    results = []
+    demo = DemoEndava()
+    try:
+        for row in sample:
+            modified = row['text'].replace(' ', '   ')
+            if row['text'].strip() == modified.strip():
+                raise ValueError('Whitespace transformation did not change an Endava input')
+            before = demo.predict_labels(row['subject'], row['text'])
+            after = demo.predict_labels(row['subject'], modified)
+            result = {'id': row['id'], 'input_changed': True}
+            for task in ENDAVA_MODELS:
+                result[task] = before[task]
+                result[f'{task}_new'] = after[task]
+                result[f'{task}_changed'] = before[task] != after[task]
+            results.append(result)
+    finally:
+        demo.close()
+    with path.open('x', encoding='utf-8', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(results[0]), lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(results)
+    return {'status': 'stability_checked', 'report': str(path), 'changed_inputs': len(results),
+            'changed_labels': {task: sum(row[f'{task}_changed'] for row in results) for task in ENDAVA_MODELS},
+            'validation_read': True, 'final_test_read': False, 'new_fits': 0}
+
+
+def p13_endava_demo_check(*, after, stand=None):
+    import httpx
+    import psutil
+    from services.demo import ENDAVA_MODELS, TICKETS
+
+    directory, receipt = p13_endava_final_receipt()
+    preparation_bytes = (directory.parent / 'preparation.json').read_bytes()
+    preparation = json.loads(preparation_bytes)
+    if preparation['pins'] != receipt['pins']:
+        raise ValueError('Endava demo control differs from the evaluated profile')
+    control_sha = hashlib.sha256(preparation_bytes).hexdigest()
+    fixture = 'endava-outlook-failure'
+    probe = next({'subject': subject, 'text': text}
+                 for profile, code, subject, text, _ in TICKETS if profile == ENDAVA and code == fixture)
+    expected = preparation['controls'][fixture]
+
+    root = Path(stand).resolve() if stand else ROOT
+    build = {}
+    if stand:
+        revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True, timeout=10).strip()
+        main_revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, timeout=10).strip()
+        changes = subprocess.check_output(
+            ['git', 'status', '--porcelain', '--untracked-files=no'], cwd=root, text=True, timeout=15)
+        if root == ROOT or revision != main_revision or changes:
+            raise ValueError('Use a clean, separate clone at the same application commit')
+        for name in ('services/demo.py', 'services/demo_encoder.py'):
+            if hashlib.sha256((root / name).read_bytes()).hexdigest() != receipt['pins']['runtime_sha256'][name]:
+                raise ValueError('Clean clone Endava runtime differs from the evaluated profile')
+        build = {'application_sha': revision, 'stand_root': str(root)}
+
+    port = 8015 if stand else 8014
+    listeners = {conn.pid for conn in psutil.net_connections(kind='tcp')
+                 if conn.status == psutil.CONN_LISTEN and conn.laddr == ('127.0.0.1', port) and conn.pid}
+    if len(listeners) != 1:
+        raise ValueError(f'Expected one local Endava demo listener on {port}')
+    process = psutil.Process(listeners.pop())
+    if Path(process.cwd()).resolve() != root or 'services.demo:create_demo_app' not in process.cmdline():
+        raise ValueError('Start the isolated demo app from the selected checkout')
+    identity = {'pid': process.pid, 'started': process.create_time()}
+
+    out = directory.parent / ('deployment-clean' if stand else 'deployment')
+    out.mkdir(exist_ok=True)
+    before_path, after_path = out / 'before.json', out / 'after.json'
+    target = after_path if after else before_path
+    if target.exists():
+        raise FileExistsError(f'Endava demo check already saved at {target}')
+
+    base_url = f'http://127.0.0.1:{port}'
+    tickets = f'/api/v2/workspaces/{ENDAVA}/tickets'
+    headers = {'Origin': base_url} if stand else {}
+    with httpx.Client(base_url=base_url, headers=headers, timeout=120, trust_env=False) as client:
+        challenge = p13_http(client, 'GET', '/api/v2/auth/challenge', 200)
+        login = p13_http(client, 'POST', '/api/v2/auth/demo-login', 200, json={'role': 'operator'},
+                         headers={'X-CSRF-Token': challenge['csrf_token']})
+        if login['user']['role'] != 'operator':
+            raise ValueError('Unexpected Endava demo identity')
+        session = login['session']
+        epoch = session['recovery_epoch']
+        principal = session['principal_id']
+        if after:
+            before = json.loads(before_path.read_bytes())
+            if (before['operator_id'] != principal or before['recovery_epoch'] != epoch
+                    or before['control_sha256'] != control_sha or before['process'] == identity
+                    or any(before.get(key) != value for key, value in build.items())):
+                raise ValueError('Restart the same Endava demo with the same database and control')
+            tid = str(UUID(before['ticket_id']))
+            card = p13_http(client, 'GET', f'{tickets}/{tid}', 200)
+            if card != before['card']:
+                raise ValueError('The saved Endava card changed across the restart')
+            status = 'restart_verified'
+            suggestion = before['suggestion']
+        else:
+            attempt = out / 'before-attempt.json'
+            context = {'operator_id': principal, 'recovery_epoch': epoch, 'control_sha256': control_sha, **build}
+            if attempt.exists():
+                saved_attempt = json.loads(attempt.read_bytes())
+                if saved_attempt['context'] != context:
+                    raise ValueError('The earlier demo attempt belongs to another operator, database or control')
+                keys = saved_attempt['keys']
+            else:
+                keys = {step: str(uuid4()) for step in ('create', 'save')}
+                p13_write_json(attempt, {'context': context, 'keys': keys})
+            headers = {'X-CSRF-Token': session['csrf_token'], 'X-Recovery-Epoch': epoch}
+            created = p13_http(client, 'POST', tickets, 201, json=probe,
+                               headers={**headers, 'Idempotency-Key': keys['create']})
+            tid = str(UUID(created['ticket_id']))
+            suggestion = p13_http(client, 'GET', f'/api/v2/demo/endava/tickets/{tid}/suggestion', 200)
+            if suggestion['models'] != ENDAVA_MODELS or any(suggestion[key] != value for key, value in expected.items()):
+                raise ValueError('Endava demo API and the direct synthetic control disagree')
+            decision = {**expected, 'urgency': '1', 'expected_version': '0', 'prediction_id': None}
+            saved = p13_http(client, 'PUT', f'{tickets}/{tid}/decision', 201, json=decision,
+                             headers={**headers, 'Idempotency-Key': keys['save']})
+            card = p13_http(client, 'GET', f'{tickets}/{tid}', 200)
+            if (card['current_decision'] != saved['decision'] or card['decision_version'] != saved['decision_version']
+                    or card['current_decision']['urgency'] != '1' or card['latest_prediction'] is not None):
+                raise ValueError('Unexpected Endava saved card or suggestion persistence')
+            status = 'before_saved'
+
+        p13_write_json(target, {'status': status, 'ticket_id': tid, 'card': card, 'suggestion': suggestion,
+                                'control_sha256': control_sha, 'process': identity, 'operator_id': principal,
+                                'recovery_epoch': epoch, 'new_fits': 0, 'final_test_read': False, **build})
+        client.post('/api/v1/session/logout', headers={'X-CSRF-Token': session['csrf_token']})
+    return {'status': status, 'report': str(target), 'ticket_id': tid, **build,
+            'suggested_urgency': suggestion['urgency'], 'saved_urgency': card['current_decision']['urgency'],
+            'new_fits': 0, 'final_test_read': False}
+
+
 def add_cli(subparsers):
     parser = subparsers.add_parser('integration', help='Local Core/ML integration, no model training')
     parser.add_argument('action', choices=('configure', 'init-db', 'models-prepare', 'check', 'offline-on', 'offline-off',
-                                         'smoke', 'compare', 'submission', 'accounts-init', 'access-smoke', 'customer-smoke'))
+                                         'smoke', 'compare', 'submission', 'accounts-init', 'access-smoke', 'customer-smoke',
+                                         'demo-init', 'demo-portability', 'p13-control', 'p13-before', 'p13-after',
+                                         'p13-error-review', 'p13-stability', 'p13-endava-prepare',
+                                         'p13-endava-final', 'p13-endava-error-review', 'p13-endava-stability',
+                                         'p13-endava-demo-before', 'p13-endava-demo-after'))
     parser.add_argument('--ticket', help='Existing Polaris UUID for compare')
-    parser.add_argument('--report', help='Local expanded smoke JSON for submission')
+    parser.add_argument('--report', help='Smoke JSON for submission or new output path for demo-portability')
+    parser.add_argument('--baseline', help='Windows JSON report for the Linux demo-portability probe')
+    parser.add_argument('--execution', help='Praktikum 13 deployment execution name')
+    parser.add_argument('--stand', help='Praktikum 13 clean clone path')
 
 
 def dispatch(args, root):
+    if args.action.startswith('p13-'):
+        if args.ticket or args.report or args.baseline:
+            raise ValueError('Options do not match the P13 action')
+        if args.action in ('p13-error-review', 'p13-stability'):
+            if args.execution or args.stand:
+                raise ValueError('P13 quality checks use the saved final receipt in the main repository')
+            result = p13_error_review() if args.action == 'p13-error-review' else p13_stability()
+        elif args.action in ('p13-endava-demo-before', 'p13-endava-demo-after'):
+            if args.execution:
+                raise ValueError('Endava demo checks do not use --execution')
+            result = p13_endava_demo_check(after=args.action == 'p13-endava-demo-after', stand=args.stand)
+        elif args.action.startswith('p13-endava-'):
+            from services import endava_quality
+            if args.execution or args.stand:
+                raise ValueError('Endava quality checks use the pinned profile C in the main repository')
+            checks = {'p13-endava-prepare': endava_quality.prepare, 'p13-endava-final': endava_quality.evaluate,
+                      'p13-endava-error-review': p13_endava_error_review, 'p13-endava-stability': p13_endava_stability}
+            result = checks[args.action]()
+        else:
+            result = p13_deployment(args.action, args.execution, args.stand)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print(args.action.upper().replace('-', '_') + '_OK_NO_FIT')
+        return
+    if args.execution or args.stand:
+        raise ValueError('--execution and --stand are for P13 deployment actions')
     from services.ml_runtime import prepare, inspect, check_environment
-    if (args.action != 'compare' and args.ticket) or (args.action != 'submission' and args.report):
-        raise ValueError('--ticket is for compare; --report is for submission')
+    if (args.ticket and args.action != 'compare') or (args.report and args.action not in ('submission', 'demo-portability')) \
+            or (args.baseline and args.action != 'demo-portability'):
+        raise ValueError('Options do not match the integration action')
     if args.action == 'configure':
         result = configure()
     elif args.action == 'accounts-init':
         result = accounts_init()
+    elif args.action == 'demo-init':
+        from services.demo import initialize_demo
+        result = initialize_demo()
+    elif args.action == 'demo-portability':
+        if not args.report:
+            raise ValueError('Provide a new --report path for demo-portability')
+        result = demo_portability(args.report, args.baseline)
     elif args.action == 'access-smoke':
         result = access_smoke()
     elif args.action == 'customer-smoke':

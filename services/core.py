@@ -6,9 +6,11 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID
 
 import anyio
@@ -79,7 +81,28 @@ class MLClient:
             raise Problem('MODEL_UNAVAILABLE') from None
 
 
-def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, testing=False):
+def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, testing=False, *,
+               demo_accounts=None, demo_gateway=None, demo_endava_factory=None):
+    demo = demo_accounts is not None
+    demo_endava = None
+    if demo:
+        from services.demo import DemoEndava
+        demo_endava = (demo_endava_factory or DemoEndava)()
+    if demo_gateway and not demo:
+        raise ValueError('A public demo gateway requires isolated demo accounts')
+    if demo_gateway:
+        origin = demo_gateway['origin']
+    elif demo:
+        port = int(os.environ.get('POLARIS_DEMO_PORT', '8012'))
+        if not 1 <= port <= 65535:
+            raise ValueError('POLARIS_DEMO_PORT must be a valid TCP port')
+        origin = f'http://127.0.0.1:{port}'
+    else:
+        origin = 'http://127.0.0.1:8000'
+    secure_cookies = demo_gateway is not None
+    session_cookie = 'polaris_demo_session' if demo else 'polaris_session'
+    login_cookie = 'polaris_demo_login' if demo else 'polaris_login'
+
     @asynccontextmanager
     async def lifespan(app):
         app.state.settings = settings if settings is not None else settings_file()
@@ -107,6 +130,8 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+            if demo_endava is not None:
+                await anyio.to_thread.run_sync(demo_endava.close)
             app.state.ml.close()
 
     app = FastAPI(title='Polaris Core V2', lifespan=lifespan)
@@ -125,11 +150,18 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     @app.middleware('http')
     async def local_boundary(request, call_next):
-        if not testing and (not request.client or request.client.host not in ('127.0.0.1', '::1')):
-            data = Problem('ACCESS_DENIED', 'Local development adapter accepts loopback only').data
+        peer = request.client.host if request.client else None
+        if demo_gateway:
+            permitted = peer == demo_gateway['peer'] and request.headers.get('host') == urlsplit(origin).netloc \
+                and hmac.compare_digest(request.headers.get('X-Polaris-Demo-Gateway', '').encode('utf-8'),
+                                        demo_gateway['key'].encode('ascii'))
+        else:
+            permitted = testing or peer in ('127.0.0.1', '::1')
+        if not permitted:
+            data = Problem('ACCESS_DENIED', 'Request did not arrive through the configured ingress').data
             return JSONResponse(data, status_code=403, media_type='application/problem+json', headers={'Cache-Control': 'no-store'})
-        origin = request.headers.get('Origin')
-        if origin and origin != 'http://127.0.0.1:8000':
+        request_origin = request.headers.get('Origin')
+        if request_origin and request_origin != origin:
             data = Problem('CSRF_VALIDATION_FAILED').data
             return JSONResponse(data, status_code=403, media_type='application/problem+json', headers={'Cache-Control': 'no-store'})
         response = await call_next(request)
@@ -144,11 +176,14 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
         return JSONResponse(error.data, status_code=503, media_type='application/problem+json')
 
     def session(request):
-        return app.state.store.session(request.cookies.get('polaris_session'))[0]
+        return app.state.store.session(request.cookies.get(session_cookie))[0]
+
+    def permissions(actor):
+        return access.permissions(actor['role'], demo=demo)
 
     def profile_access(request, profile):
         actor = session(request)
-        if not access.permissions(actor['role'])['read_tickets']:
+        if not permissions(actor)['read_tickets']:
             raise Problem('ACCESS_DENIED', 'Этот раздел доступен сотрудникам')
         if profile not in PROFILES:
             raise Problem('WORKSPACE_NOT_FOUND', effect_status='unknown')
@@ -156,7 +191,7 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     def command_context(request, profile, permission):
         actor = profile_access(request, profile)
-        if not access.permissions(actor['role'])[permission]:
+        if not permissions(actor)[permission]:
             raise Problem('ACCESS_DENIED', 'Действие недоступно для вашей роли', effect_status='unknown')
         return command_headers(request, actor)
 
@@ -193,14 +228,15 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     def session_body(actor):
         return {'principal_id': str(actor['principal_id']), 'recovery_epoch': app.state.store.epoch(),
-                'csrf_token': actor['csrf_token'], 'capabilities': access.permissions(actor['role'])}
+                'csrf_token': actor['csrf_token'], 'capabilities': permissions(actor)}
 
     @app.get('/api/v2/auth/challenge', tags=['Access'], response_model=access.ChallengeDTO,
              openapi_extra={'security': []})
     def login_challenge():
         nonce, cookie = access.challenge(app.state.settings['fingerprint_key'])
         response = JSONResponse({'csrf_token': nonce})
-        response.set_cookie('polaris_login', cookie, httponly=True, samesite='strict', max_age=600, path='/api/v2/auth')
+        response.set_cookie(login_cookie, cookie, httponly=True, samesite='strict', secure=secure_cookies,
+                            max_age=600, path='/api/v2/auth')
         return response
 
     @app.post('/api/v2/auth/login', tags=['Access'], response_model=access.IdentityDTO,
@@ -211,18 +247,53 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
                 'username': {'type': 'string', 'minLength': 3, 'maxLength': 32},
                 'password': {'type': 'string', 'minLength': 1, 'maxLength': 128, 'writeOnly': True}}}}}}})
     async def login(request: Request):
-        access.verify_challenge(app.state.settings['fingerprint_key'], request.cookies.get('polaris_login'),
-                                request.headers.get('X-CSRF-Token', ''))
-        body = await json_body(request)
+        body = await login_input(request)
         if not isinstance(body, dict) or set(body) != {'username', 'password'}:
             raise Problem('VALIDATION_ERROR', 'Укажите имя пользователя и пароль')
-        actor, token = await anyio.to_thread.run_sync(access.login, app.state.store, body['username'],
-            body['password'], request.cookies.get('polaris_session'))
+        return await login_response(request, body['username'], body['password'])
+
+    async def login_input(request):
+        access.verify_challenge(app.state.settings['fingerprint_key'], request.cookies.get(login_cookie),
+                                request.headers.get('X-CSRF-Token', ''))
+        return await json_body(request)
+
+    async def login_response(request, username, password):
+        actor, token = await anyio.to_thread.run_sync(access.login, app.state.store, username,
+            password, request.cookies.get(session_cookie))
         body = await anyio.to_thread.run_sync(session_body, actor)
         response = JSONResponse(access.IdentityDTO.model_validate({'user': access.user_dto(actor), 'session': body}).model_dump(mode='json'))
-        response.set_cookie('polaris_session', token, httponly=True, samesite='strict', max_age=28800)
-        response.delete_cookie('polaris_login', path='/api/v2/auth')
+        response.set_cookie(session_cookie, token, httponly=True, samesite='strict', secure=secure_cookies,
+                            max_age=28800)
+        response.delete_cookie(login_cookie, path='/api/v2/auth', secure=secure_cookies)
         return response
+
+    if demo:
+        @app.get('/api/v2/auth/demo-roles', include_in_schema=False)
+        def demo_roles():
+            return [{'role': role, 'display_name': account['display_name']} for role, account in demo_accounts.items()]
+
+        @app.post('/api/v2/auth/demo-login', include_in_schema=False)
+        async def demo_login(request: Request):
+            body = await login_input(request)
+            if not isinstance(body, dict) or set(body) != {'role'} or not isinstance(body['role'], str) \
+                    or body['role'] not in demo_accounts:
+                raise Problem('VALIDATION_ERROR', 'Выберите роль демонстрации')
+            account = demo_accounts[body['role']]
+            return await login_response(request, account['username'], account['password'])
+
+        @app.get('/api/v2/demo/endava/tickets/{id}/suggestion', include_in_schema=False)
+        def demo_endava_suggestion(id: UUID, request: Request):
+            actor = profile_access(request, 'endava-native-v1')
+            if not permissions(actor)['request_prediction']:
+                raise Problem('ACCESS_DENIED', 'Прогноз недоступен для вашей роли')
+            ticket = app.state.store.detail('endava-native-v1', str(id))['ticket']
+            try:
+                return demo_endava.suggest(ticket['subject'], ticket['text'])
+            except TimeoutError:
+                raise Problem('MODEL_TIMEOUT') from None
+            except Exception:
+                logging.exception('Endava benchmark C demo forecast failed')
+                raise Problem('MODEL_UNAVAILABLE', 'Не удалось загрузить или выполнить модели Endava для демо') from None
 
     @app.get('/api/v2/auth/me', tags=['Access'], response_model=access.IdentityDTO)
     def me(request: Request):
@@ -236,10 +307,10 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
 
     @app.get('/api/v1/session')
     def bootstrap(request: Request):
-        actor, token = app.state.store.session(request.cookies.get('polaris_session'))
+        actor, token = app.state.store.session(request.cookies.get(session_cookie))
         body = session_body(actor)
         response = reply('Session', 200, body)
-        response.set_cookie('polaris_session', token, httponly=True, samesite='strict', secure=False, max_age=28800)
+        response.set_cookie(session_cookie, token, httponly=True, samesite='strict', secure=secure_cookies, max_age=28800)
         return response
 
     @app.post('/api/v1/session/logout', status_code=204)
@@ -247,15 +318,15 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
         actor = session(request)
         if not hmac.compare_digest(request.headers.get('X-CSRF-Token', '').encode('utf-8'), actor['csrf_token'].encode('utf-8')):
             raise Problem('CSRF_VALIDATION_FAILED')
-        app.state.store.logout(request.cookies['polaris_session'])
+        app.state.store.logout(request.cookies[session_cookie])
         response = Response(status_code=204)
-        response.delete_cookie('polaris_session')
+        response.delete_cookie(session_cookie, secure=secure_cookies)
         return response
 
     @app.get('/api/v2/workspaces')
     def workspaces(request: Request):
         actor = session(request)
-        if not access.permissions(actor['role'])['read_tickets']:
+        if not permissions(actor)['read_tickets']:
             raise Problem('ACCESS_DENIED', 'Этот раздел доступен сотрудникам')
         return reply('WorkspaceList', 200, {'profiles': list(PROFILES)})
 
@@ -266,10 +337,10 @@ def create_app(settings=None, store_factory=PostgresStore, ml_factory=MLClient, 
         tasks = [{'task_id': task, 'domain_labels': spec['domain_labels'],
                   'trained_labels': list(spec['eligible_labels']) if ready else []}
                  for task, spec in PROFILES[profile_id]['tasks'].items()]
+        allowed = permissions(actor)
         return reply('Capabilities', 200, {'profile_id': profile_id, 'taxonomy_version': '1.0.0',
             'prediction_ready': ready, 'bundle_id': 'polaris-p09-0.1.0-prep.2' if ready else None,
-            'tasks': tasks, 'can_create': access.permissions(actor['role'])['create_ticket'],
-            'can_decide': access.permissions(actor['role'])['save_decision']})
+            'tasks': tasks, 'can_create': allowed['create_ticket'], 'can_decide': allowed['save_decision']})
 
     @app.post('/api/v2/workspaces/{profile_id}/tickets')
     async def create_ticket(profile_id: str, request: Request):

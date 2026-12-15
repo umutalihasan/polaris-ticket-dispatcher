@@ -6,15 +6,34 @@ import { api, ApiError, command, readPending, remember } from '../../shared/api'
 import type { Pending } from '../../shared/api';
 import { names } from '../../entities/ticket';
 import type { Profile, Session, Ticket, Detail, Capability, Values, Decision, Intake } from '../../entities/ticket';
+import { endavaFields, endavaFieldTitles, endavaLabel } from '../../entities/endava';
+import type { EndavaSuggestion } from '../../entities/endava';
 
-interface Props { session: Session; profile: Profile }
+interface Props { session: Session; profile: Profile; demo: boolean }
 const score = (n: number | null) => n === null ? 'Оценка недоступна' : (100 * n).toFixed(1) + '% (без калибровки)';
 
-export function Workspace({session, profile}: Props) {
+function EndavaGuide() {
+  return <details className="endava-guide">
+    <summary>Что означают Category, Type и Urgency</summary>
+    <dl>
+      <dt>Категория (Category)</dt><dd>Тема обращения. В исходном проекте встречаются поддержка приложений,
+        рабочих мест и инфраструктуры. В нашей выгрузке доступны коды категорий, а их соответствие названиям
+        не подтверждено.</dd>
+      <dt>Тип обращения (Type)</dt><dd>0 · Инцидент, то есть сбой в существующей услуге.
+        1 · Запрос на обслуживание, например установка программы или выдача доступа.</dd>
+      <dt>Срочность (Urgency)</dt><dd>Как быстро нужно отреагировать на инцидент.
+        0 · Высокая, 1 · Средняя, 2 · Низкая. Для запроса на обслуживание срочность не применяется.</dd>
+    </dl>
+  </details>;
+}
+
+export function Workspace({session, profile, demo}: Props) {
   const active = useRef(true);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const query = useQueryClient();
   const prefix = '/api/v2/workspaces/' + profile;
+  const endava = profile === 'endava-native-v1';
+  const demoEndava = endava && demo;
   const scope = [session.principal_id, session.recovery_epoch, profile];
   const [id, setId] = useState<string | null>(() => readPending(session, profile)?.ticketId
     ?? new URLSearchParams(location.search).get('ticket'));
@@ -36,6 +55,9 @@ export function Workspace({session, profile}: Props) {
     refetchInterval: query => (query.state.data?.pages.length ?? 1) === 1 ? 15000 : false});
   const detail = useQuery({queryKey: ['ticket', ...scope, id], queryFn: () => api<Detail>(prefix + '/tickets/' + id), enabled: !!id});
   const intake = useQuery({queryKey: ['intake', ...scope, id], queryFn: () => api<Intake>(prefix + '/tickets/' + id + '/intake'), enabled: !!id});
+  const suggestion = useMutation({mutationFn: (ticketId: string) =>
+    api<EndavaSuggestion>(`/api/v2/demo/endava/tickets/${encodeURIComponent(ticketId)}/suggestion`)});
+  const currentSuggestion = suggestion.variables === id ? suggestion.data : undefined;
   const busy = machine.matches('sending');
 
   useEffect(() => {
@@ -140,8 +162,8 @@ export function Workspace({session, profile}: Props) {
 
   return <section className="workspace">
     <div className="workspace-status"><span className={'status-pill ' + (capability.data?.prediction_ready ? 'success' : 'waiting')}>
-      {capability.data?.prediction_ready ? 'Модель доступна' : 'Ручная обработка'}</span>
-      <span className="hint">{profile === 'polaris-support-v1' ? 'Поддержка Polaris' : 'Endava: исходные коды классов'}</span></div>
+      {capability.data?.prediction_ready ? 'Модель доступна' : demoEndava ? 'Экспериментальный ML-прогноз' : 'Ручная обработка'}</span>
+      <span className="hint">{endava ? 'Endava · исходные коды классов' : 'Поддержка Polaris'}</span></div>
     {pending && <aside role="alert"><strong>Сначала уточните исход предыдущей команды</strong>
       <p>Ключ: {pending.key}. После перезагрузки исходные поля не сохраняются в браузере.</p>
       <button disabled={busy} onClick={reconcile}>Сверить команду</button>
@@ -179,32 +201,55 @@ export function Workspace({session, profile}: Props) {
         <button className="quiet" disabled={busy || !!pending} onClick={async () => {
           await detail.refetch(); setDraftFor(null); setValues({});
         }}>Обновить карточку и сбросить черновик</button>
-        <div className="model-card"><h3>✦ Рекомендация модели</h3>
+        {!endava && <div className="model-card"><h3>✦ Рекомендация модели</h3>
         {d.latest_prediction ? <div><p>{names[d.latest_prediction.department]} · {names[d.latest_prediction.priority]}</p>
           <p className="hint">Подразделение: {score(d.latest_prediction.department_confidence)}<br/>
             Приоритет: {score(d.latest_prediction.priority_confidence)}<br/>
             Версия модели: {d.latest_prediction.model_version}</p>
           <button disabled={busy || !!pending} onClick={apply}>Применить рекомендации</button></div> : <p>Прогноза пока нет.</p>}
-        {session.capabilities.request_prediction && <button disabled={busy || !!pending || !capability.data?.prediction_ready} onClick={() => perform('predict')}>Получить прогноз</button>}</div>
+        {session.capabilities.request_prediction && <button disabled={busy || !!pending || !capability.data?.prediction_ready} onClick={() => perform('predict')}>Получить прогноз</button>}</div>}
+        {demoEndava && session.capabilities.request_prediction && <div className="model-card">
+          <h3>Рекомендация модели Endava</h3>
+          <p className="hint">Модель использует тему и текст. Первый прогноз может занять больше времени.
+            Проверьте рекомендацию перед сохранением.</p>
+          <button disabled={busy || !!pending || suggestion.isPending} onClick={() => suggestion.mutate(d.ticket.id)}>
+            {suggestion.isPending ? 'Выполняем прогноз…' : 'Получить ML-прогноз'}</button>
+          {suggestion.variables === id && suggestion.error && <p className="error" role="alert">{suggestion.error.message}</p>}
+          {currentSuggestion && <>
+            <dl className="endava-result">{endavaFields.map(field => <div key={field}>
+              <dt>{endavaFieldTitles[field]}</dt><dd>{endavaLabel(field, currentSuggestion[field])}</dd>
+            </div>)}</dl>
+            <p className="hint">{currentSuggestion.reason}</p>
+            <p className="hint">Модели: {currentSuggestion.models.category} · {currentSuggestion.models.ticket_type}
+              {currentSuggestion.urgency && ` · ${currentSuggestion.models.urgency}`}</p>
+            <button disabled={busy || !!pending} onClick={() => {
+              const {category, ticket_type, urgency} = currentSuggestion;
+              setValues({category, ticket_type, urgency});
+              setBasis(null);
+            }}>Перенести в решение</button>
+          </>}
+        </div>}
         <h3>Решение оператора</h3>
+        {endava && <EndavaGuide/>}
         {capability.data?.tasks.map(task => {
           const current = values[task.task_id] ?? d.current_decision?.[task.task_id as keyof Decision] ?? '';
           const type = values.ticket_type ?? d.current_decision?.ticket_type;
           const restoring = pending?.kind === 'save_decision' && pending.ticketId === id;
-          return <label key={task.task_id}>{names[task.task_id]} <select disabled={busy || (!!pending && !restoring) || (task.task_id === 'urgency' && type === '1')}
-            value={typeof current === 'string' ? current : ''} onChange={e => setValues(old => ({...old,
-              [task.task_id]: e.target.value, ...(task.task_id === 'ticket_type' ? {urgency: null} : {})}))}>
-            <option value="">Выберите значение</option>{task.domain_labels.map(value =>
-              <option key={value} value={value}>{names[value] ?? value}</option>)}</select></label>;
+          const urgencyUnavailable = task.task_id === 'urgency' && type === '1';
+          return <label key={task.task_id}>{endava ? endavaFieldTitles[task.task_id as keyof typeof endavaFieldTitles] : names[task.task_id]} <select disabled={busy || (!!pending && !restoring) || urgencyUnavailable}
+            value={!urgencyUnavailable && typeof current === 'string' ? current : ''} onChange={e => setValues(old => ({...old,
+              [task.task_id]: e.target.value, ...(task.task_id === 'ticket_type' ? {urgency: ''} : {})}))}>
+            <option value="">{urgencyUnavailable ? 'Не применяется' : 'Выберите значение'}</option>{task.domain_labels.map(value =>
+              <option key={value} value={value}>{endava ? endavaLabel(task.task_id, value) : names[value] ?? value}</option>)}</select></label>;
         })}
-        <label className="check"><input type="checkbox" checked={basis === null} disabled={busy || !!pending}
-          onChange={e => setBasis(e.target.checked ? null : d.latest_prediction?.id ?? null)}/> Ручное решение без привязки к прогнозу</label>
+        {profile === 'polaris-support-v1' && <label className="check"><input type="checkbox" checked={basis === null} disabled={busy || !!pending}
+          onChange={e => setBasis(e.target.checked ? null : d.latest_prediction?.id ?? null)}/> Ручное решение без привязки к прогнозу</label>}
         <button className="primary" disabled={busy || !!pending || !capability.data || !session.capabilities.save_decision} onClick={() => perform('save_decision')}>Сохранить решение</button>
         {d.current_decision && <div className="saved-decision" aria-label="Сохранённое решение"><h3>✓ Сохранено на сервере</h3>
           <dl>{capability.data?.tasks.map(task => {
             const value = d.current_decision?.[task.task_id as keyof Decision];
-            return <div key={task.task_id}><dt>{names[task.task_id]}</dt><dd>
-              {typeof value === 'string' ? names[value] ?? value : 'Не применяется'}</dd></div>;
+            return <div key={task.task_id}><dt>{endava ? endavaFieldTitles[task.task_id as keyof typeof endavaFieldTitles] : names[task.task_id]}</dt><dd>
+              {endava ? endavaLabel(task.task_id, value ?? null) : typeof value === 'string' ? names[value] ?? value : 'Не применяется'}</dd></div>;
           })}</dl>
           <p className="hint">Ревизия {d.current_decision.revision} · {new Date(d.current_decision.created_at).toLocaleString()}<br/>
             {d.current_decision.operator_id === session.principal_id ? 'Сохранено вашим аккаунтом' : 'Сохранено другим сотрудником'}</p>

@@ -9,10 +9,11 @@ import subprocess
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from statistics import median
 from time import perf_counter
 from uuid import uuid4
 
-from services.protocol import POLARIS, Problem, ticket_text
+from services.protocol import ENDAVA, POLARIS, PROFILES, Problem, ticket_text
 
 
 class TicketTextTests(unittest.TestCase):
@@ -127,3 +128,106 @@ class PredictionLatencyTests(unittest.TestCase):
         self.assertIsNone(blocker, f'Incomplete measurement. Evidence: {evidence}')
         self.assertEqual(len(rows), samples)
         self.assertEqual(failed, 0, f'Latency or HTTP status failed. Evidence: {evidence}')
+
+
+@unittest.skipUnless(os.environ.get('POLARIS_DEMO_LATENCY_TEST') == '1',
+                     'Set POLARIS_DEMO_LATENCY_TEST=1 to measure the local Endava demo')
+class EndavaDemoLatencyTests(unittest.TestCase):
+    def test_first_and_ten_warm_predictions_cover_urgency(self):
+        import httpx
+
+        from services.demo import TICKETS
+
+        models = {'category': 'R4-EC04', 'ticket_type': 'ET-F03-W04-R00-M01-N00', 'urgency': 'R4-EU04'}
+        categories = PROFILES[ENDAVA]['tasks']['category']['eligible_labels']
+        samples, limit = 10, 2.0
+        base = 'http://127.0.0.1:8012'
+        fixtures = {(subject, text): code for profile, code, subject, text, _ in TICKETS if profile == ENDAVA}
+
+        with httpx.Client(base_url=base, trust_env=False, timeout=10) as client:
+            challenge = client.get('/api/v2/auth/challenge').raise_for_status().json()
+            manager = client.post('/api/v2/auth/demo-login', json={'role': 'manager'},
+                                  headers={'X-CSRF-Token': challenge['csrf_token']}).raise_for_status().json()
+            self.assertEqual(manager['user']['role'], 'manager')
+            self.assertTrue(manager['session']['capabilities']['request_prediction'])
+
+            ids, params = {}, {'limit': 100}
+            while True:
+                page = client.get(f'/api/v2/workspaces/{ENDAVA}/tickets', params=params).raise_for_status().json()
+                for ticket in page['items']:
+                    code = fixtures.get((ticket['subject'], ticket['text']))
+                    if code:
+                        ids.setdefault(code, ticket['id'])
+                if len(ids) == len(fixtures) or not page['next_cursor']:
+                    break
+                params['cursor'] = page['next_cursor']
+            self.assertEqual(set(ids), set(fixtures.values()), 'Run integration demo-init with the current sources')
+
+            def measure(code, timeout):
+                start = perf_counter()
+                try:
+                    response = client.get(f'/api/v2/demo/endava/tickets/{ids[code]}/suggestion', timeout=timeout)
+                except httpx.RequestError as error:
+                    return {'fixture': code, 'seconds': perf_counter() - start, 'status': type(error).__name__}
+                seconds = perf_counter() - start
+                try:
+                    result = response.json()
+                except ValueError:
+                    result = {}
+                if not isinstance(result, dict):
+                    result = {}
+                row = {'fixture': code, 'seconds': seconds, 'status': response.status_code}
+                if response.status_code != 200:
+                    return {**row, 'error': result.get('code')}
+                ticket_type = result.get('ticket_type')
+                urgency_valid = (ticket_type == '0' and result.get('urgency') in ('0', '1', '2')
+                                 or ticket_type == '1' and 'urgency' in result and result['urgency'] is None)
+                return {**row, 'models': result.get('models'), 'predicted_type': ticket_type,
+                        'urgency': result.get('urgency'),
+                        'valid': result.get('models') == models and result.get('category') in categories and urgency_valid}
+
+            first = measure('endava-vpn', 120)
+            probes, warm = [], []
+            selected = {}
+            if first.get('valid'):
+                selected[first['predicted_type']] = first['fixture']
+                for code in fixtures.values():
+                    if len(selected) == 2:
+                        break
+                    if code == first['fixture']:
+                        continue
+                    row = measure(code, 20)
+                    probes.append(row)
+                    if not row.get('valid'):
+                        break
+                    selected.setdefault(row['predicted_type'], code)
+
+            both_types = set(selected) == {'0', '1'}
+            if both_types:
+                for index in range(samples):
+                    expected_type = str(index % 2)
+                    row = measure(selected[expected_type], 20)
+                    row['valid'] = bool(row.get('valid')) and row.get('predicted_type') == expected_type
+                    warm.append(row)
+                    if not row['valid']:
+                        break
+
+        elapsed = [row['seconds'] for row in warm if row.get('valid')]
+        passed = len(elapsed) == samples and max(elapsed) <= limit
+        subjects = {code: subject for (subject, _), code in fixtures.items()}
+        print(json.dumps({
+            'base_url': base, 'role': 'manager', 'mode': 'first_request_then_both_type_branches',
+            'first': first, 'coverage_probes': probes,
+            'selected_subjects': {kind: subjects[code] for kind, code in selected.items()},
+            'warm': warm, 'warm_limit_seconds': limit,
+            'warm_median_seconds': median(elapsed) if elapsed else None,
+            'warm_max_seconds': max(elapsed) if elapsed else None,
+            'warm_type_0_count': sum(row.get('predicted_type') == '0' for row in warm),
+            'warm_type_1_count': sum(row.get('predicted_type') == '1' for row in warm),
+            'status': 'passed' if passed else 'failed',
+        }, indent=2), flush=True)
+        self.assertTrue(first.get('valid'), 'First response failed or did not return benchmark profile C')
+        self.assertTrue(all(row.get('valid') for row in probes), 'A coverage probe returned an invalid response')
+        self.assertTrue(both_types, 'Synthetic fixtures did not cover both predicted types. Urgency evidence is incomplete')
+        self.assertEqual(len(elapsed), samples, 'Warm responses must preserve the expected Type and Urgency branch')
+        self.assertTrue(passed, 'At least one warm request exceeded two seconds')

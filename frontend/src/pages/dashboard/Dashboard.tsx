@@ -1,25 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../shared/api';
 import { names } from '../../entities/ticket';
+import { endavaLabel } from '../../entities/endava';
 import type { Capability, Identity, Overview, Profile } from '../../entities/ticket';
 
-interface Props { identity: Identity; profile: Profile; teamOnly: boolean; onOpen: (id: string) => void; onQueue: () => void }
+interface Props { identity: Identity; profile: Profile; teamOnly: boolean; demo: boolean; onOpen: (id: string) => void; onQueue: () => void }
 const number = (value: number) => value.toLocaleString('ru-RU');
 
-function Distribution({items}: {items: {label: string; count: number}[]}) {
+function Distribution({items, label}: {items: {label: string; count: number}[]; label: (value: string) => string}) {
   const max = Math.max(1, ...items.map(x => x.count));
   return items.length ? <div className="distribution">{items.map(item => <div key={item.label}>
-    <div className="distribution-label"><span>{names[item.label] ?? (item.label === 'not_applicable' ? 'Не применяется' : item.label)}</span><strong>{number(item.count)}</strong></div>
+    <div className="distribution-label"><span>{label(item.label)}</span><strong>{number(item.count)}</strong></div>
     <div className="bar-track"><span style={{width: `${item.count / max * 100}%`}}/></div>
   </div>)}</div> : <div className="empty"><span>◌</span><p>Пока нет сохранённых решений</p></div>;
 }
 
-export function Dashboard({identity, profile, teamOnly, onOpen, onQueue}: Props) {
+export function Dashboard({identity, profile, teamOnly, demo, onOpen, onQueue}: Props) {
   const query = useQuery({queryKey: ['operations', identity.user.id, identity.session.recovery_epoch, profile],
     queryFn: () => api<Overview>('/api/v2/operations/overview?profile_id=' + profile)});
   const capability = useQuery({queryKey: ['capability', identity.user.id, identity.session.recovery_epoch, profile],
     queryFn: () => api<Capability>('/api/v2/workspaces/' + profile + '/capabilities')});
   const manager = identity.user.role === 'manager';
+  const endava = profile === 'endava-native-v1';
+  const title = (field: string) => (value: string) => endava ? endavaLabel(field, value)
+    : names[value] ?? (value === 'not_applicable' ? 'Не применяется' : value);
   if (query.isPending) return <div className="panel" role="status">Загружаем сводку…</div>;
   if (query.error) return <div className="panel error" role="alert">{query.error.message}<button onClick={() => query.refetch()}>Повторить</button></div>;
   const data = query.data;
@@ -33,7 +37,7 @@ export function Dashboard({identity, profile, teamOnly, onOpen, onQueue}: Props)
   </section>;
   return <div className="dashboard"><div className="overview-toolbar"><span className={'status-pill ' + (capability.data?.prediction_ready ? 'success' : 'waiting')}>
     {capability.isPending ? 'Проверяем готовность' : capability.error ? 'Готовность не подтверждена' :
-      capability.data?.prediction_ready ? 'Модель доступна' : 'Ручная обработка'}</span>
+      capability.data?.prediction_ready ? 'Модель доступна' : endava && demo ? 'Экспериментальный ML-прогноз' : 'Ручная обработка'}</span>
     <span className="hint">Обновлено {new Date(data.as_of).toLocaleTimeString('ru-RU')}</span>
     <button className="quiet" disabled={query.isFetching || capability.isFetching}
       onClick={() => { query.refetch(); capability.refetch(); }}>↻ Обновить сводку</button></div>
@@ -52,16 +56,16 @@ export function Dashboard({identity, profile, teamOnly, onOpen, onQueue}: Props)
           {data.daily.map(day => <div className="chart-column" key={day.day}><strong>{number(day.count)}</strong>
             <div className="chart-bar-space"><div style={{height: `${Math.max(day.count ? 3 : 0, day.count / max * 100)}%`}}/></div><small>{day.day}</small></div>)}
         </div></section>
-        <section className="panel"><div className="panel-heading"><div><h2>{profile === 'polaris-support-v1' ? 'Маршруты решений' : 'Category решений'}</h2>
-          <p className="hint">Сохранённый выбор команды</p></div></div><Distribution items={data.distribution}/></section></div>
+        <section className="panel"><div className="panel-heading"><div><h2>{endava ? 'Категории обращений' : 'Маршруты решений'}</h2>
+          <p className="hint">Сохранённый выбор команды</p></div></div><Distribution items={data.distribution} label={title('category')}/></section></div>
       <div className="dashboard-grid"><section className="panel"><div className="panel-heading"><div><h2>Последние обращения</h2><p className="hint">Общая очередь команды</p></div>
         <button className="quiet" onClick={onQueue}>Все обращения →</button></div>
         {data.recent.length ? <div className="recent-list">{data.recent.map(ticket => <button key={ticket.id} onClick={() => onOpen(ticket.id)}>
           <span className="ticket-icon" aria-hidden="true">▤</span><span><strong>{ticket.subject}</strong><small>{new Date(ticket.created_at).toLocaleString('ru-RU')}
             {ticket.decision_id ? ' · ' + ticket.operator_name : ''}</small></span><span className={'status-pill ' + (ticket.decision_id ? 'success' : 'waiting')}>
               {ticket.decision_id ? 'Решение сохранено' : 'Ожидает решения'}</span></button>)}</div> : <div className="empty"><p>Очередь пока пуста</p><button onClick={onQueue}>Открыть рабочее место</button></div>}
-      </section><section className="panel"><div className="panel-heading"><div><h2>{profile === 'polaris-support-v1' ? 'Приоритеты решений' : 'Urgency решений'}</h2>
-        <p className="hint">{number(data.totals.manual)} решений без привязки к прогнозу</p></div></div><Distribution items={data.priorities}/>
+      </section><section className="panel"><div className="panel-heading"><div><h2>{endava ? 'Срочность обращений' : 'Приоритеты решений'}</h2>
+        <p className="hint">{number(data.totals.manual)} решений без привязки к прогнозу</p></div></div><Distribution items={data.priorities} label={title('urgency')}/>
         <p className="hint">Эти показатели описывают работу очереди, а не точность модели.</p></section></div>
       {manager && team}
     </>}

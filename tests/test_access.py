@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from services import access
 from services.core import create_app
-from services.protocol import POLARIS, ROOT, Problem
+from services.protocol import ENDAVA, POLARIS, ROOT, Problem
 from services.store import PostgresStore
 
 
@@ -85,6 +85,57 @@ class AccessHTTPTests(unittest.TestCase):
         result = self.client.get(self.prefix + '/capabilities').json()
         self.assertFalse(result['can_create'])
         self.assertTrue(result['can_decide'])
+
+    def test_demo_manager_can_request_predictions_for_both_profiles(self):
+        from services.demo import DemoEndava
+
+        self.actor['role'] = 'manager'
+        client = self.enterContext(TestClient(create_app({'fingerprint_key': 'ab' * 32},
+            lambda settings: self.store, lambda settings: self.ml, testing=True, demo_accounts={})))
+        client.cookies.set('polaris_demo_session', 'synthetic-token')
+        capabilities = client.get('/api/v2/auth/me').raise_for_status().json()['session']['capabilities']
+        self.assertTrue(capabilities['request_prediction'])
+        self.assertFalse(capabilities['create_ticket'])
+
+        tid = str(uuid4())
+        self.store.admit.return_value = {'response': (200, {'operation_id': str(uuid4()), 'prediction': {
+            'id': str(uuid4()), 'profile_id': POLARIS, 'bundle_id': 'polaris-p09-0.1.0-prep.2',
+            'taxonomy_version': '1.0.0', 'score_type': 'raw_class_probability',
+            'task_model_versions': {'department': 'synthetic', 'priority': 'synthetic'}, 'model_version': 'synthetic',
+            'department': 'engineering', 'priority': 'medium', 'department_confidence': .8,
+            'priority_confidence': None, 'created_at': datetime.now(timezone.utc).isoformat()}})}
+        polaris_path = f'{self.prefix}/tickets/{tid}/predict'
+        self.assertEqual(client.post(polaris_path, headers=self.headers).status_code, 200)
+        self.assertEqual(self.store.admit.call_args.args[0], self.actor['principal_id'])
+
+        self.store.detail.return_value = {'ticket': {'subject': 'Outage', 'text': 'Service is unavailable'}}
+        endava_path = f'/api/v2/demo/endava/tickets/{tid}/suggestion'
+        with patch.object(DemoEndava, 'suggest', return_value={'category': '4', 'ticket_type': '0', 'urgency': '1'}) as suggest:
+            self.assertEqual(client.get(endava_path).raise_for_status().json()['urgency'], '1')
+            self.store.detail.assert_called_once_with(ENDAVA, tid)
+            suggest.assert_called_once_with('Outage', 'Service is unavailable')
+            self.actor['role'] = 'customer'
+            self.assertEqual(client.get(endava_path).status_code, 403)
+            self.assertEqual(client.post(polaris_path, headers=self.headers).status_code, 403)
+            self.store.admit.assert_called_once()
+            suggest.assert_called_once()
+
+    def test_portfolio_gateway_requires_the_bound_peer_host_and_key(self):
+        origin = 'https://polaris.umutyagcioglu.com'
+        gateway = {'origin': origin, 'peer': '10.0.2.2', 'key': 'a' * 64}
+        app = create_app({'fingerprint_key': 'ab' * 32}, lambda settings: self.store, lambda settings: self.ml,
+                         testing=True, demo_accounts={}, demo_gateway=gateway, demo_endava_factory=Mock)
+        with TestClient(app, base_url=origin, client=('10.0.2.2', 16000)) as client:
+            path = '/api/v2/auth/challenge'
+            self.assertEqual(client.get(path).status_code, 403)
+            headers = {'X-Polaris-Demo-Gateway': gateway['key']}
+            self.assertEqual(client.get(path, headers={**headers, 'Host': 'umutyagcioglu.com'}).status_code, 403)
+            self.assertEqual(client.get(path, headers={**headers, 'Origin': 'https://files.umutyagcioglu.com'}).status_code, 403)
+            response = client.get(path, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            self.assertIn('Secure', response.headers['set-cookie'])
+        with TestClient(app, base_url=origin, client=('127.0.0.1', 16000)) as client:
+            self.assertEqual(client.get(path, headers=headers).status_code, 403)
 
     def test_anonymous_overview_never_queries_business_data(self):
         with patch.object(access, 'overview') as overview:

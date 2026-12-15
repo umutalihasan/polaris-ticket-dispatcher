@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { api, ApiError, resetAccessGeneration } from '../shared/api';
+import { api, ApiError, appBase, resetAccessGeneration } from '../shared/api';
 import type { Identity, Profile } from '../entities/ticket';
 import { Workspace } from '../pages/workspace/Workspace';
 import { Dashboard } from '../pages/dashboard/Dashboard';
@@ -12,7 +12,15 @@ import './style.css';
 const client = new QueryClient({defaultOptions: {
   queries: {retry: false, refetchOnWindowFocus: false}, mutations: {retry: false}
 }});
+const demoMode = location.origin === 'http://127.0.0.1:8012' || appBase === '/projeler/risk/demo/';
 type View = 'overview' | 'tickets' | 'team';
+type DemoRole = Identity['user']['role'];
+type DemoAccount = {role: DemoRole; display_name: string};
+const demoDescriptions: Record<DemoRole, {title: string; description: string}> = {
+  customer: {title: 'Клиент', description: 'Создаёт обращение и следит за его статусом'},
+  operator: {title: 'Оператор', description: 'Обрабатывает очередь и сохраняет решение'},
+  manager: {title: 'Руководитель', description: 'Просматривает сводку и уточняет решение'}
+};
 function Mark() { return <span className="brand-mark" aria-hidden="true">✦</span>; }
 
 function Login({onLogin}: {onLogin: (value: Identity) => void}) {
@@ -21,13 +29,15 @@ function Login({onLogin}: {onLogin: (value: Identity) => void}) {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError('');
+  const demo = useQuery({queryKey: ['demo-roles'], queryFn: () => api<DemoAccount[]>('/api/v2/auth/demo-roles'),
+    enabled: demoMode});
+  async function signIn(path: string, credentials: {username: string; password: string} | {role: DemoRole}) {
+    setBusy(true); setError('');
     try {
       const challenge = await api<{csrf_token: string}>('/api/v2/auth/challenge');
-      const value = await api<Identity>('/api/v2/auth/login', {method: 'POST',
+      const value = await api<Identity>(path, {method: 'POST',
         headers: {'Content-Type': 'application/json', 'X-CSRF-Token': challenge.csrf_token},
-        body: JSON.stringify({username, password})});
+        body: JSON.stringify(credentials)});
       setPassword(''); onLogin(value);
     } catch (e) {
       setPassword('');
@@ -35,14 +45,31 @@ function Login({onLogin}: {onLogin: (value: Identity) => void}) {
         e instanceof ApiError ? e.problem.detail : 'Не удалось подключиться. Проверьте соединение.');
     } finally { setBusy(false); }
   }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void signIn('/api/v2/auth/login', {username, password});
+  }
   return <main className="login-layout">
-    <section className="login-story"><a className="brand" href="/"><Mark/>POLARIS<span>WORKSPACE</span></a>
+    <section className="login-story"><a className="brand" href={appBase}><Mark/>POLARIS<span>WORKSPACE</span></a>
       <div className="orbit" aria-hidden="true"><i/><i/><i/><span>✦</span></div>
       <div><p className="eyebrow">ЕДИНОЕ РАБОЧЕЕ ПРОСТРАНСТВО</p><h1>Каждое обращение.<br/>На своём месте.</h1>
         <p>Рекомендации помогают выбрать маршрут.<br/>Люди принимают решения.</p></div>
       <small>Поддержка · Операции · Контроль</small>
     </section>
-    <section className="login-form"><div className="login-card"><span className="pill">Вход в Polaris</span>
+    <section className="login-form"><div className="login-card">{demoMode ? <>
+      <span className="pill">Демо Polaris</span><h2>Выберите роль</h2>
+      <p className="hint">Войдите в учебный кабинет. Для смены роли выйдите из текущего аккаунта.</p>
+      {demo.isPending ? <p className="hint" role="status">Загружаем роли…</p> : demo.data?.length ?
+        <div className="demo-roles">{demo.data.map(account => <button key={account.role} type="button" disabled={busy}
+        onClick={() => void signIn('/api/v2/auth/demo-login', {role: account.role})}>
+        <strong>{demoDescriptions[account.role].title} <span>{account.display_name}</span></strong>
+        <small>{demoDescriptions[account.role].description}</small>
+      </button>)}</div> : <>
+        <p className="error" role="alert">Не удалось загрузить роли демо.</p>
+        <button type="button" className="quiet" disabled={demo.isFetching} onClick={() => void demo.refetch()}>Повторить</button>
+      </>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </> : <><span className="pill">Вход в Polaris</span>
       <h2>С возвращением</h2><p className="hint">Войдите, чтобы открыть свой кабинет.</p>
       <form onSubmit={submit}>
         <label htmlFor="username">Имя пользователя</label><input id="username" name="username" autoComplete="username"
@@ -52,7 +79,7 @@ function Login({onLogin}: {onLogin: (value: Identity) => void}) {
         <label className="check"><input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)}/>Показать пароль</label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="primary login-submit" disabled={busy} type="submit">{busy ? 'Входим…' : 'Войти'}<span>→</span></button>
-      </form><p className="login-note">Для клиентов и команды поддержки.</p>
+      </form><p className="login-note">Для клиентов и команды поддержки.</p></>}
     </div><small>Polaris Ticket Dispatcher</small></section>
   </main>;
 }
@@ -70,7 +97,7 @@ function App() {
   useEffect(() => { localStorage.setItem('polaris-theme', dark ? 'dark' : 'light'); }, [dark]);
   useEffect(() => {
     let active = true;
-    api<Identity>('/api/v2/auth/me').then(value => { if (active) setIdentity(value); }).catch(e => {
+    api<Identity | undefined>('/api/v2/auth/me').then(value => { if (active) setIdentity(value ?? null); }).catch(e => {
       if (active && !(e instanceof ApiError && e.status === 401)) setError('Сервис недоступен. Проверьте запуск приложения.');
     }).finally(() => { if (active) setLoading(false); });
     function expired() { resetAccessGeneration(); client.clear(); setIdentity(null); setError(''); }
@@ -87,7 +114,8 @@ function App() {
     setLogoutBusy(true); setError('');
     try {
       await api('/api/v1/session/logout', {method: 'POST', headers: {'X-CSRF-Token': identity.session.csrf_token}});
-      resetAccessGeneration(); client.clear(); setIdentity(null); setView('overview'); history.replaceState(null, '', '/');
+      resetAccessGeneration(); client.clear(); setIdentity(null); setView('overview');
+      setProfile('polaris-support-v1'); setTicketSeed(null); history.replaceState(null, '', appBase);
     } catch (e) { setError((e as Error).message); } finally { setLogoutBusy(false); }
   }
   const manager = identity?.user.role === 'manager';
@@ -98,7 +126,7 @@ function App() {
       }}/></> : identity.user.role === 'customer' ? <CustomerPortal key={identity.user.id + identity.session.recovery_epoch}
         identity={identity} dark={dark} onTheme={() => setDark(!dark)} onLogout={logout} logoutBusy={logoutBusy} logoutError={error}/>
         : <div className="app-shell">
-      <aside className="sidebar"><a href="/" className="brand"><Mark/>POLARIS<span>WORKSPACE</span></a>
+      <aside className="sidebar"><a href={appBase} className="brand"><Mark/>POLARIS<span>WORKSPACE</span></a>
         <p className="sidebar-label">РАБОЧЕЕ ПРОСТРАНСТВО</p><nav aria-label="Основная навигация">
           {([['overview', '◫', 'Обзор'], ['tickets', '▤', 'Обращения'], ...(manager ? [['team', '♧', 'Команда']] : [])] as string[][])
             .map(([id, icon, title]) => <button key={id} aria-current={view === id ? 'page' : undefined}
@@ -122,7 +150,7 @@ function App() {
           {allowed.isPending && <p role="status">Загружаем доступные профили…</p>}
           {allowed.data?.profiles.includes(profile) && (view === 'tickets' ? <Workspace
             key={identity.user.id + identity.session.recovery_epoch + profile + ticketSeed}
-            session={identity.session} profile={profile}/> : <Dashboard identity={identity} profile={profile}
+            session={identity.session} profile={profile} demo={demoMode}/> : <Dashboard identity={identity} profile={profile} demo={demoMode}
               teamOnly={view === 'team'} onOpen={openTicket} onQueue={() => setView('tickets')}/>)}
         </main><footer className="app-footer">Polaris Workspace<span>Рекомендация модели и решение человека хранятся отдельно</span></footer>
       </div></div>}

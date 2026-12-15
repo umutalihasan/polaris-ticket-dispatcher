@@ -9,7 +9,7 @@ Polaris pipeline: Department PD-F03-W04-R02-M00-N00 (LR) и
 Priority PP-F03-W03-R00-M01-N00 (LinearSVC). Synthetic reload совпал 2/2.
 Bundle preparation, F2/F3 review, F4 и разрешённый Polaris G1/G2 завершены с
 ограничениями. При экспорте H пользователь исполнил все 6 ячеек; HTML и локальный
-ZIP готовы. Интеграция API предстоит; independent final test закрыт.
+ZIP готовы. В №13 замороженные модели Polaris выполнили пороги на 2 000 синтетических final обращениях. [Протокол качества и развёртывания](verification.md#p13).
 Endava Category specialists, structural Urgency, retrieval и U02 screening не прошли.
 Последний разрешённый fixed chi2/HGB cycle тоже не улучшил historical references:
 9 classifiers +18 feature fits завершены, run/verify и research ZIP готовы.

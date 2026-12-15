@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../../shared/api';
+import { api, ApiError, appBase } from '../../shared/api';
 import type { CustomerTicket, Identity } from '../../entities/ticket';
 
 interface Props { identity: Identity; dark: boolean; onTheme: () => void; onLogout: () => void; logoutBusy: boolean; logoutError: string }
@@ -91,13 +91,13 @@ export function CustomerPortal({identity, dark, onTheme, onLogout, logoutBusy, l
     finally { if (active.current) setBusy(false); }
   }
   const ticket = detail.data;
-  return <div className="customer-shell"><header className="customer-header"><a className="brand" href="/"><span className="brand-mark" aria-hidden="true">✦</span>
+  return <div className="customer-shell"><header className="customer-header"><a className="brand" href={appBase}><span className="brand-mark" aria-hidden="true">✦</span>
     POLARIS<span>ПОДДЕРЖКА</span></a><div className="customer-account"><span>{identity.user.display_name}</span>
       <button className="theme-button" onClick={onTheme}>{dark ? '☀ Светлая тема' : '☾ Тёмная тема'}</button>
       <button disabled={logoutBusy} onClick={onLogout}>Выйти</button></div></header>
     <main className="customer-content"><section className="customer-welcome"><div><p className="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p>
       <h1>Поддержка рядом.</h1><p>Расскажите, что случилось. Здесь сохраняются ваши обращения и их текущий статус.</p></div>
-      <button className="primary" disabled={busy || !!pending} onClick={() => {setComposing(true); history.replaceState(null, '', '/');}}>＋ Новое обращение</button></section>
+      <button className="primary" disabled={busy || !!pending} onClick={() => {setComposing(true); history.replaceState(null, '', appBase);}}>＋ Новое обращение</button></section>
       {logoutError && <p role="alert" className="error">{logoutError}</p>}
       {pending && <aside className="customer-recovery" role="alert"><h2>Уточните результат предыдущей отправки</h2>
         <p>При потере соединения обращение могло сохраниться. Сначала проверьте отправку, чтобы не создать повтор.</p>

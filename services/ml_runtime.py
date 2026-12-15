@@ -131,9 +131,10 @@ def prepare(repo, package):
             'model_objects_loaded': 0, 'new_fits': 0, 'validation_read': False, 'final_test_read': False}
 
 
-def check_environment(manifest, files):
+def check_environment(manifest, files, *, linux_probe=False):
     runtime = manifest['supported_runtime']
-    require(platform.system() == runtime['os'] and platform.machine() == runtime['machine']
+    target = ('Linux', 'x86_64') if linux_probe else (runtime['os'], runtime['machine'])
+    require((platform.system(), platform.machine()) == target
             and platform.python_implementation() == runtime['implementation']
             and platform.python_version() == runtime['python']
             and struct.calcsize('P') * 8 == runtime['bits'], 'Training/runtime platform mismatch')
@@ -144,10 +145,10 @@ def check_environment(manifest, files):
 
 
 class ModelRuntime:
-    def __init__(self, package):
+    def __init__(self, package, *, linux_probe=False):
         package = Path(package).resolve()
         manifest, self.metadata, files, _ = inspect(package)
-        check_environment(manifest, files)
+        check_environment(manifest, files, linux_probe=linux_probe)
         runtime = (package / 'runtime/code').resolve()
         for name, module in tuple(sys.modules.items()):
             if name == 'src' or name.startswith('src.'):
@@ -184,11 +185,17 @@ class ModelRuntime:
 
 
 if __name__ == '__main__':
-    require(sys.argv[1:] == ['--direct'], 'Use the project integration CLI')
+    args = sys.argv[1:]
+    require(args in (['--direct'], ['--demo-parity'], ['--demo-parity', '--linux-probe']),
+            'Use the project integration CLI')
     raw = sys.stdin.buffer.read(32769)
     require(len(raw) <= 32768, 'Oversized direct request')
     body = json.loads(raw)
-    require(isinstance(body, dict) and set(body) == {'subject', 'text'}
-            and all(isinstance(v, str) for v in body.values()), 'Invalid direct input')
-    result = ModelRuntime(ROOT / 'artifacts/praktikum10/models').predict(body)
+    rows = [body] if args == ['--direct'] else body
+    require(isinstance(rows, list) and 1 <= len(rows) <= 20 and all(
+        isinstance(row, dict) and set(row) == {'subject', 'text'} and all(isinstance(v, str) for v in row.values())
+        for row in rows), 'Invalid direct input')
+    runtime = ModelRuntime(ROOT / 'artifacts/praktikum10/models', linux_probe='--linux-probe' in args)
+    predictions = [runtime.predict(row) for row in rows]
+    result = predictions[0] if args == ['--direct'] else predictions
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))

@@ -26,6 +26,48 @@ def inference():
         'department': 'engineering', 'priority': 'high', 'department_confidence': .75, 'priority_confidence': None}
 
 
+class DemoEndavaTests(unittest.TestCase):
+    def test_benchmark_c_reuses_one_vector_and_gates_urgency(self):
+        import numpy as np
+        from scipy.sparse import csr_matrix
+        from services.demo import DemoEndava, ENDAVA_MODELS
+
+        type_pipeline = Mock()
+        category, urgency = {}, {}
+        for pipeline, classes in ((category, ['4', '5']), (urgency, ['0', '1'])):
+            features = Mock()
+            features.transform.return_value = csr_matrix([[2.0]])
+            classifier = Mock(n_features_in_=769, classes_=classes)
+            classifier.predict_proba.return_value = np.array([[0.25, 0.75]])
+            pipeline.update(features=features, classifier=classifier)
+
+        demo = DemoEndava()
+        demo.encoder = Mock(return_value=[1.0] + [0.0] * 767)
+        models = {'category': category, 'ticket_type': type_pipeline, 'urgency': urgency}
+        with patch('services.demo.endava_demo_models', return_value=models):
+            type_pipeline.predict.return_value = ['1']
+            request = demo.suggest('New access', 'Please create an account.')
+            self.assertEqual((request['category'], request['ticket_type'], request['urgency']), ('5', '1', None))
+            urgency['classifier'].predict_proba.assert_not_called()
+            demo.encoder.assert_called_once_with('New access', 'Please create an account.')
+
+            demo.encoder.reset_mock()
+            type_pipeline.predict.return_value = ['0']
+            incident = demo.suggest('Service outage', 'The application is down.')
+            self.assertEqual((incident['category'], incident['ticket_type'], incident['urgency']), ('5', '0', '1'))
+            self.assertEqual(incident['models'], ENDAVA_MODELS)
+            demo.encoder.assert_called_once_with('Service outage', 'The application is down.')
+            for pipeline in (category, urgency):
+                matrix = pipeline['classifier'].predict_proba.call_args.args[0]
+                self.assertEqual((matrix.shape, matrix[0, 0], matrix[0, 1]), ((1, 769), 2.0, 1.0))
+
+    def test_encoder_keeps_subject_head_and_body_head_tail(self):
+        from services.demo_encoder import chunk_ranges
+
+        self.assertEqual(chunk_ranges(2800, 1), [(0, 510)])
+        self.assertEqual(chunk_ranges(2800, 4), [(0, 510), (510, 1020), (2040, 2550), (2550, 2800)])
+
+
 class CoreHTTPTests(unittest.TestCase):
     def setUp(self):
         self.store = Mock()
